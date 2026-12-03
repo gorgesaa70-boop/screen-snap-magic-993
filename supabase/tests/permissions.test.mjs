@@ -2471,4 +2471,40 @@ commit;`);
   await expectOk("a phone signed in to a new account moves to it", async () => { await as(U.applicant, "select public.register_push_device('" + TOK + "', 'android')"); return sys("select user_id from public.push_devices where token='" + TOK + "'"); }, (r) => r[0].user_id === U.applicant);
   await expectOk("sign-out removes it", async () => { await as(U.applicant, "select public.unregister_push_device('" + TOK + "')"); return sys("select count(*)::int n from public.push_devices where token='" + TOK + "'"); }, (r) => r[0].n === 0);
   }
+  console.log("\nRelease 57: the WhatsApp dispatch calls the site only when there is work");
+  {
+    // A fixed minute that isn't a quarter hour, and one that is.
+    const AT = `date_trunc('hour', now()) + interval '7 minutes'`, Q = `date_trunc('hour', now()) + interval '15 minutes'`;
+    const due = (at = AT) => sys(`select public.wa_dispatch_due(${at}) d`).then((r) => r[0].d);
+    await sys(`update public.notifications set whatsapp_status = 'skipped' where whatsapp_status = 'pending'`);
+    await sys(`update public.notifications set push_status = 'skipped' where push_status = 'pending'`);
+    await sys(`update public.wa_outbox set status = 'skipped' where status = 'pending'`);
+    await expectOk("nothing waiting: no call to the site", () => due(), (d) => d === false);
+    await expectOk("…but every quarter hour it calls anyway", () => due(Q), (d) => d === true);
+    const nid = (await sys(`insert into public.notifications (user_id, type, title, message, whatsapp_status) values ('${U.admin}', 'admin', 'اختبار', 'اختبار', 'pending') returning id`))[0].id;
+    await expectOk("a WhatsApp copy waiting: it calls", () => due(), (d) => d === true);
+    await sys(`update public.notifications set whatsapp_status = 'sent', push_status = 'pending', created_at = now() - interval '2 days' where id = '${nid}'`);
+    await expectOk("an old device push (2 days) doesn't count", () => due(), (d) => d === false);
+    await sys(`update public.notifications set created_at = now() where id = '${nid}'`);
+    await expectOk("a recent device push does", () => due(), (d) => d === true);
+    await sys(`update public.notifications set push_status = 'sent' where id = '${nid}'`);
+    const oid = (await sys(`insert into public.wa_outbox (kind, phone, title, message) values ('customer', '201000000057', 'اختبار', 'اختبار') returning id`))[0].id;
+    await expectOk("a message to someone without an account: it calls", () => due(), (d) => d === true);
+    await sys(`update public.wa_outbox set status = 'sent' where id = '${oid}'`);
+    await expectOk("lead scoring columns missing: the check still works", () => due(), (d) => d === false);
+    // On the live site these columns were added outside the migrations.
+    await sys(`alter table public.leads add column if not exists ai_scored_at timestamptz, add column if not exists ai_score_attempts integer not null default 0`);
+    await sys(`update public.leads set ai_scored_at = now() where ai_scored_at is null`); // leads from the checks above
+    const lid = (await sys(`insert into public.leads (name, phone, created_at) values ('اختبار تقييم', '01055500057', date_trunc('hour', now()) + interval '2 minutes') returning id`))[0].id;
+    const clearNotes = () => sys(`update public.notifications set whatsapp_status = case when whatsapp_status = 'pending' then 'skipped' else whatsapp_status end, push_status = case when push_status = 'pending' then 'skipped' else push_status end where whatsapp_status = 'pending' or push_status = 'pending'`);
+    await clearNotes(); // a new lead notifies the team; only the lead itself should count here
+    await sys(`update public.wa_outbox set status = 'skipped' where status = 'pending'`);
+    await expectOk("a new lead waiting for its AI score: it calls", () => due(), (d) => d === true);
+    await sys(`update public.leads set created_at = date_trunc('hour', now()) - interval '2 hours' where id = '${lid}'`);
+    await expectOk("an older unscored lead waits for the quarter-hour call", () => due(), (d) => d === false);
+    await sys(`update public.leads set created_at = date_trunc('hour', now()) + interval '2 minutes', ai_score_attempts = 3 where id = '${lid}'`);
+    await expectOk("a lead that failed 3 times doesn't count", () => due(), (d) => d === false);
+    await expectOk("the cron call stays safe without pg_net", () => sys(`select public.call_wa_dispatch()`));
+    await expectErr("nobody else can run the check", () => as(U.admin, `select public.wa_dispatch_due()`));
+  }
 }
