@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { LEAD_HEADERS, MAX_LEADS, leadFields, parseLeadsSheet, type LeadImport } from "@/lib/leads-import";
 import { ColumnMapper, readSheetFile, shiftRows } from "./ColumnMapper";
 import { LEAD_SOURCES } from "@/components/site/data";
@@ -50,7 +51,7 @@ export function LeadsImport({ existingPhones, onDone }: { existingPhones: string
     }));
     let saved = 0;
     for (let i = 0; i < rows.length; i += 200) {
-      const { error } = await supabase.from("leads").insert(rows.slice(i, i + 200));
+      const { error } = await supabase.from("leads").insert(rows.slice(i, i + 200) as Database["public"]["Tables"]["leads"]["Insert"][]);
       if (error) { setBusy(false); toast.error(error.message); if (saved) { toast.info(`اتضاف ${saved} عميل قبل الخطأ`); onDone(); } return; }
       saved += rows.slice(i, i + 200).length;
     }
