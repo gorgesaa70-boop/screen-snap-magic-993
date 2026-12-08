@@ -18,6 +18,7 @@ export function LeadsImport({ existingPhones, onDone }: { existingPhones: string
   // Any file layout (e.g. an export from another CRM) goes through «طابق الأعمدة» first.
   const [raw, setRaw] = useState<{ rows: unknown[][]; file: string } | null>(null);
   const [withDups, setWithDups] = useState(false);
+  const [toValunivo, setToValunivo] = useState(true);
   const [busy, setBusy] = useState(false);
 
   function template() {
@@ -44,6 +45,8 @@ export function LeadsImport({ existingPhones, onDone }: { existingPhones: string
     const rows = toAdd.map((l) => ({
       name: l.name, phone: l.phone, kind: "request", source: l.source, original_source: l.source, campaign: l.campaign,
       source_note: "رفع من Excel", property_type: l.property_type, area: l.area, budget: l.budget, details: l.details,
+      // release 58: only sent when it is ticked (the column exists only after the release — left out when ticked)
+      ...(toValunivo ? {} : { valunivo_sync: false }),
     }));
     let saved = 0;
     for (let i = 0; i < rows.length; i += 200) {
@@ -93,6 +96,10 @@ export function LeadsImport({ existingPhones, onDone }: { existingPhones: string
               </table>
             </div>
           )}
+          <label className="flex items-center gap-2 text-xs font-bold text-primary">
+            <input type="checkbox" className="size-4" checked={toValunivo} onChange={(e) => setToValunivo(e.target.checked)} />
+            ابعت لـ VALUNIVO <span className="font-normal text-muted-foreground">(شيلها لو العملاء دول متسجلين هناك أصلاً)</span>
+          </label>
           <button disabled={busy || !toAdd.length} onClick={save} className={btnPrimary}>{busy ? "..." : `إضافة ${toAdd.length} عميل`}</button>
         </div>
       )}
