@@ -1854,6 +1854,7 @@ export type Database = {
           updated_at: string
           utm: Json | null
           via_broker_id: string | null
+          valunivo_sync: boolean
           visit_at: string | null
           wanted_lead_id: string | null
           wanted_note: string | null
@@ -1922,6 +1923,7 @@ export type Database = {
           updated_at?: string
           utm?: Json | null
           via_broker_id?: string | null
+          valunivo_sync?: boolean
           visit_at?: string | null
           wanted_lead_id?: string | null
           wanted_note?: string | null
@@ -1990,6 +1992,7 @@ export type Database = {
           updated_at?: string
           utm?: Json | null
           via_broker_id?: string | null
+          valunivo_sync?: boolean
           visit_at?: string | null
           wanted_lead_id?: string | null
           wanted_note?: string | null
