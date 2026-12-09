@@ -14,6 +14,76 @@ const STATE: Record<Send["status"], [string, string]> = {
   ok: ["وصل", "text-teal"], sent: ["في الطريق", "text-muted-foreground"], failed: ["موصلش", "text-destructive"],
 };
 
+type Account = { id: string; name: string; type: string; sync: boolean; active: boolean; listings: number };
+const TYPE: Record<string, string> = { developer: "مطور", individual: "وسيط فرد", office: "شركة وساطة", owner: "مالك" };
+type Filter = "all" | "developer" | "broker" | "on" | "off";
+const FILTERS: [Filter, string][] = [["all", "الكل"], ["developer", "مطورين"], ["broker", "وسطاء"], ["on", "بيروح"], ["off", "مش بيروح"]];
+
+/** Release 59: the admin picks, account by account, whose listing/project leads and owner chats go to VALUNIVO. */
+function ValunivoAccounts() {
+  const q = useQuery({
+    queryKey: ["valunivo-accounts"],
+    queryFn: async () => { const { data, error } = await rpc("valunivo_accounts"); if (error) throw error; return data as Account[]; },
+  });
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [busy, setBusy] = useState(false);
+  async function set(ids: string[], on: boolean) {
+    if (!ids.length) return;
+    setBusy(true);
+    const { error } = await rpc("valunivo_set_accounts", { _ids: ids, _on: on });
+    setBusy(false);
+    if (error) { toast.error(/valunivo_set_accounts/.test(error.message) ? "محتاج تحديث قاعدة البيانات (إصدار 59)" : error.message); return; }
+    toast.success(ids.length === 1 ? (on ? "هيروح VALUNIVO" : "مش هيروح VALUNIVO") : `اتغيّر ${ids.length} حساب`);
+    void q.refetch();
+  }
+
+  if (q.isLoading) return null;
+  if (q.error || !q.data) return <p className="text-sm text-destructive">اختيار الحسابات محتاج تحديث قاعدة البيانات (إصدار 59).</p>;
+  const s = search.trim().toLowerCase();
+  const rows = q.data.filter((a) =>
+    (!s || a.name.toLowerCase().includes(s))
+    && (filter === "all" || (filter === "developer" ? a.type === "developer" : filter === "broker" ? a.type === "individual" || a.type === "office"
+      : filter === "on" ? a.sync : !a.sync)));
+  const onCount = q.data.filter((a) => a.sync).length;
+  return (
+    <div className="rounded-2xl border bg-card p-4 md:p-6">
+      <p className="text-sm font-bold text-primary">مين ليدزه تروح VALUNIVO؟ <span className="font-normal text-muted-foreground">({onCount} من {q.data.length} بيروح)</span></p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        الحساب اللي «مش بيروح»: ليدز إعلاناته ومشاريعه ومحادثات عملائه معاه بتفضل عنده هنا بس. «اطلب عقارك» و«اعرض عقارك» والاستثمار واللي بتضيفه بنفسك بيروحوا دايماً.
+        أي حساب جديد: المطور والمالك بيبدأوا «بيروح»، والوسيط «مش بيروح».
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <input className={`${inputCls} max-w-xs`} placeholder="ابحث بالاسم" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {FILTERS.map(([k, l]) => (
+          <button key={k} onClick={() => setFilter(k)} className={`rounded-full border px-3 py-1 text-xs font-bold ${filter === k ? "border-primary bg-primary text-primary-foreground" : "text-primary"}`}>{l}</button>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs">
+        <button disabled={busy || !rows.some((a) => !a.sync)} onClick={() => set(rows.filter((a) => !a.sync).map((a) => a.id), true)} className="font-bold text-teal underline disabled:opacity-40">شغّل اللي ظاهرين ({rows.filter((a) => !a.sync).length})</button>
+        <button disabled={busy || !rows.some((a) => a.sync)} onClick={() => set(rows.filter((a) => a.sync).map((a) => a.id), false)} className="font-bold text-destructive underline disabled:opacity-40">وقّف اللي ظاهرين ({rows.filter((a) => a.sync).length})</button>
+      </div>
+      {rows.length === 0 ? <p className="mt-3 text-xs text-muted-foreground">مفيش حسابات بالبحث ده.</p> : (
+        <ul className="mt-3 max-h-96 divide-y overflow-y-auto text-sm">
+          {rows.map((a) => (
+            <li key={a.id} className="flex items-center justify-between gap-2 py-2">
+              <span className="min-w-0">
+                <b className="text-primary">{a.name}</b>
+                <span className="ms-2 rounded-full bg-muted px-2 py-0.5 text-xs">{TYPE[a.type] ?? a.type}</span>
+                <span className="ms-2 text-xs text-muted-foreground">{a.listings} إعلان/مشروع{!a.active && " · مش مفعّل"}</span>
+              </span>
+              <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs font-bold">
+                <span className={a.sync ? "text-teal" : "text-muted-foreground"}>{a.sync ? "بيروح" : "مش بيروح"}</span>
+                <input type="checkbox" role="switch" className="size-4" disabled={busy} checked={a.sync} onChange={(e) => set([a.id], e.target.checked)} />
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /**
  * لوحة الإدارة ← الإعدادات ← الربط مع VALUNIVO (release 58): every new lead and WhatsApp message goes to the office's
  * sales system by itself. The admin pastes VALUNIVO's key (from its «الربط» screen), turns it on and can test it.
@@ -58,7 +128,7 @@ export function ValunivoAdmin() {
           {s.has_key && <span className="ms-2 text-xs font-normal text-muted-foreground">المفتاح {s.key_hint}</span>}</p>
         <p className="mt-1 text-xs text-muted-foreground">
           وهو شغّال: كل ليد جديد (استفسار، طلب، اعرض عقارك، استثمار، واللي بتضيفه يدوي أو من Excel) بيروح VALUNIVO لوحده ويتوزع على السيلز هناك،
-          وكل رسالة واتساب على رقم الشركة بتظهر في الليد بتاعها هناك. ليدز عقارات الوسطاء ومحادثات أصحاب الإعلانات مش بتتبعت.
+          وكل رسالة واتساب على رقم الشركة بتظهر في الليد بتاعها هناك. ليدز إعلانات ومشاريع كل مطور أو وسيط بتمشي على اختيارك في القايمة تحت.
           لو حاجة موصلتش بعد 3 محاولات بيوصلك إشعار باسم العميل.
         </p>
         {!s.net && <p className="mt-2 text-xs font-bold text-destructive">خدمة الإرسال (pg_net) مش متاحة في قاعدة البيانات — مفيش حاجة هتتبعت.</p>}
@@ -88,6 +158,8 @@ export function ValunivoAdmin() {
           </p>
         )}
       </div>
+
+      <ValunivoAccounts />
 
       <div className="rounded-2xl border bg-card p-4 md:p-6">
         <p className="text-sm font-bold text-primary">آخر 24 ساعة: {s.sent_today} اتبعت{s.failed_today > 0 && <span className="text-destructive"> · {s.failed_today} موصلش</span>}</p>

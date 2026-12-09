@@ -110,12 +110,61 @@ export default async function ({ as, sys, expectOk, expectErr, exec }) {
     await sys(`insert into public.wa_messages (phone, direction, sender, body, wa_message_id) values ('201010000002','out','bot','أيوه متاحة','wamid.B')`);
     return lastPost();
   }, (p) => p.body.record.sender === "bot" && p.body.record.direction === "out");
-  await expectOk("a chat handed to a listing owner is NOT posted", async () => {
+  await expectOk("a chat with an owner who is ON: the client's message goes, the owner's own reply doesn't", async () => {
     const n = await count();
     await sys(`insert into public.wa_messages (phone, direction, sender, body) values ('201010000020','in','customer','للمالك')`);
     await sys(`insert into public.wa_messages (phone, direction, sender, body) values ('201010000020','out','owner','رد المالك')`);
     return (await count()) - n;
+  }, (d) => d === 1);
+  await sys(`insert into public.wa_conversations (phone, name) values ('201010000021','عميل مع وسيط')`);
+  await sys(`update public.wa_conversations set owner_broker_id = '${BRK}' where phone = '201010000021'`);
+  await expectOk("a chat with a broker who is OFF is NOT posted", async () => {
+    const n = await count();
+    await sys(`insert into public.wa_messages (phone, direction, sender, body) values ('201010000021','in','customer','للوسيط')`);
+    return (await count()) - n;
   }, (d) => d === 0);
+
+  console.log("\nVALUNIVO: the admin picks the accounts");
+  const DEV = "b0000000-0000-0000-0000-000000000003";
+  const OFC = "b0000000-0000-0000-0000-000000000004";
+  await sys(`insert into public.brokers (id, slug, name, phone, account_type, is_active) values
+    ('${DEV}','dev','مطور','201000000020','developer', true), ('${OFC}','ofc','مكتب','201000000021','office', true)`);
+  const proj = (await sys(`insert into public.projects (developer_id, name, city, area) values ('${DEV}','مشروع المطور','برج العرب','الحي الأول') returning id`))[0].id;
+  const unit = (await sys(`insert into public.project_units (project_id, unit_type, size, price) values ('${proj}','شقة',120,1000000) returning id`))[0].id;
+  const sent = async (fn) => { const n = await count(); await fn(); return (await count()) - n; };
+  await expectOk("starting point by type: brokers/offices off, developers/owners on", () => sys(`select account_type, valunivo_sync from public.brokers order by id`),
+    (r) => r.every((x) => x.valunivo_sync === !["individual", "office"].includes(x.account_type)));
+  await expectOk("the admin's list shows every account with its listings", () => as(U.admin, `select public.valunivo_accounts() as a`),
+    (r) => r[0].a.length === 4 && r[0].a.find((x) => x.id === BRK).listings === 1 && r[0].a.find((x) => x.id === DEV).listings === 1
+      && r[0].a.find((x) => x.id === BRK).sync === false);
+  await expectErr("an employee can't see the list", () => as(U.staff, `select public.valunivo_accounts()`));
+  await expectErr("an employee can't change it", () => as(U.staff, `select public.valunivo_set_accounts(array['${BRK}']::uuid[], true)`));
+  await expectOk("a broker can't switch himself on", async () => {
+    await as(U.broker, `update public.brokers set valunivo_sync = true where id = '${BRK}'`).catch(() => {});
+    return sys(`select valunivo_sync from public.brokers where id = '${BRK}'`);
+  }, (r) => r[0].valunivo_sync === false);
+  await expectOk("a lead on a developer's project unit (developer ON) is sent with the project", async () => {
+    await as(null, `insert into public.leads (name, phone, project_id, project_unit_id, kind) values ('عميل المشروع','01010000030','${proj}','${unit}','inquiry')`);
+    return lastPost();
+  }, (p) => p.body.record.phone === "01010000030" && p.body.record.project_name === "مشروع المطور");
+  await expectOk("the admin turns the developer off → his project leads stay", async () => {
+    await as(U.admin, `select public.valunivo_set_accounts(array['${DEV}']::uuid[], false)`);
+    return sent(() => as(null, `insert into public.leads (name, phone, project_unit_id, kind) values ('بعد الإيقاف','01010000031','${unit}','inquiry')`));
+  }, (d) => d === 0);
+  await expectOk("the admin turns the broker on → his listing leads go", async () => {
+    await as(U.admin, `select public.valunivo_set_accounts(array['${BRK}']::uuid[], true)`);
+    return sent(() => as(null, `insert into public.leads (name, phone, property_id, kind) values ('عميل الوسيط 2','01010000032','${pBRK}','inquiry')`));
+  }, (d) => d === 1);
+  await expectOk("…and his chats too", () => sent(() => sys(`insert into public.wa_messages (phone, direction, sender, body) values ('201010000021','in','customer','تاني')`)), (d) => d === 1);
+  await expectOk("the owner turned off → his listing leads stay", async () => {
+    await as(U.admin, `select public.valunivo_set_accounts(array['${OWN}']::uuid[], false)`);
+    return sent(() => as(null, `insert into public.leads (name, phone, property_id, kind) values ('عميل مالك 2','01010000033','${pOWN}','inquiry')`));
+  }, (d) => d === 0);
+  await expectOk("a lead with no listing (اطلب عقارك) always goes", () => sent(() => as(null, `insert into public.leads (name, phone, kind) values ('طلب حر','01010000034','request')`)), (d) => d === 1);
+  await expectOk("a new broker signing up starts off, a new developer on (even if he asks)", async () => {
+    await sys(`insert into public.brokers (slug, name, phone, account_type, valunivo_sync) values ('nb','جديد','201000000030','individual', true), ('nd','مطور جديد','201000000031','developer', null)`);
+    return sys(`select slug, valunivo_sync from public.brokers where slug in ('nb','nd') order by slug`);
+  }, (r) => r[0].valunivo_sync === false && r[1].valunivo_sync === true);
 
   console.log("\nVALUNIVO: answers, retries and the admin's alert");
   const sendOf = async (phone) => (await sys(`select s.* from public.valunivo_sends s where s.kind = 'lead' and s.payload->'record'->>'phone' = '${phone}'`))[0];
