@@ -23,6 +23,7 @@ export default async function ({ as, sys, expectOk, expectErr, exec }) {
   const pend = (await sys(`insert into public.projects (developer_id, name, city, area, review_status) values ('${DEV}','مشروع لسه بيتراجع','برج العرب','x','pending') returning id`))[0].id;
   const prop = async (broker, title) => (await sys(`insert into public.properties (broker_id, title, price, type, area, city, status, review_status, size)
       values (${broker ? `'${broker}'` : "null"}, '${title}', 2000000, 'شقة', 'الحي الأول', 'برج العرب', 'بيع', 'approved', 150) returning id`))[0].id;
+  await sys(`update public.malls set is_active = false where is_active`);   // the seeded malls stay out of these checks
   const pVA = await prop(null, "شقة فاليو"), pBRK = await prop(BRK, "شقة الوسيط");
   const posts = async () => sys(`select * from net.posts order by id`);
   const run = () => sys(`select public.valunivo_catalog_run() as n`);
@@ -60,7 +61,7 @@ export default async function ({ as, sys, expectOk, expectErr, exec }) {
   }, (p) => p.length === 1 && p[0].body.type === "UPDATE" && p[0].body.record.price === 1100000);
   await expectOk("an edit VALUNIVO doesn't care about → nothing sent", async () => {
     const n = (await posts()).length;
-    await sys(`update public.properties set description = 'وصف جديد' where id = '${pVA}'`);
+    await sys(`update public.properties set is_featured = true where id = '${pVA}'`);
     await run();
     return sentSince(n);
   }, (p) => p.length === 0);
@@ -117,4 +118,42 @@ export default async function ({ as, sys, expectOk, expectErr, exec }) {
   await expectErr("an employee can't press it", () => as(U.staff, `select public.valunivo_catalog_resync()`));
   await expectErr("an employee can't run the sender", () => as(U.staff, `select public.valunivo_catalog_run()`));
   await expectErr("a visitor can't read the queue", () => as(null, `select * from public.valunivo_queue`));
+
+  console.log("\nVALUNIVO catalog: what a listing carries (release 61)");
+  const cmp = (await sys(`insert into public.compounds (name, city, area, review_status, is_active) values ('كمبوند الياسمين','برج العرب','الحي الأول','approved', true) returning id`))[0].id;
+  await expectOk("a broker's listing: his account id + name, VA- code, photos, description, no owner data", async () => {
+    const n = (await posts()).length;
+    await sys(`insert into public.properties (broker_id, title, price, type, area, city, status, review_status, size, compound_id, description, images)
+      values ('${BRK}', 'شقة في كمبوند', 1500000, 'شقة', 'الحي الأول', 'برج العرب', 'بيع', 'approved', 110, '${cmp}', 'دور تاني بحري',
+        array['https://cdn.example.com/a.jpg','https://cdn.example.com/b.jpg'])`);
+    await run();
+    return (await sentSince(n)).find((x) => x.body.table === "properties")?.body.record;
+  }, (r) => r && r.broker_id === BRK && r.broker_name === "وسيط" && /^VA-\d+$/.test(r.code) && r.description === "دور تاني بحري"
+    && r.images.length === 2 && r.compound_name === "كمبوند الياسمين" && r.project_id === cmp && r.owner_phone === undefined);
+  await expectOk("Value Aqar's own listing from «اعرض عقارك» carries the owner's name and phone", async () => {
+    const lead = (await sys(`insert into public.leads (name, phone, kind) values ('صاحب الشقة','01010000099','listing') returning id`))[0].id;
+    const n = (await posts()).length;
+    await sys(`insert into public.properties (title, price, type, area, city, status, review_status, size, owner_lead_id)
+      values ('شقة مالك', 900000, 'شقة', 'الحي الأول', 'برج العرب', 'إيجار', 'approved', 90, '${lead}')`);
+    await run();
+    return (await sentSince(n)).find((x) => x.body.table === "properties")?.body.record;
+  }, (r) => r && r.owner_name === "صاحب الشقة" && r.owner_phone === "01010000099" && r.broker_id === undefined && r.purpose === "إيجار");
+  await expectOk("a mall goes to VALUNIVO's projects ('mall_projects', before the units)", async () => {
+    const n = (await posts()).length;
+    const mall = (await sys(`insert into public.malls (name, developer_id, location, is_active) values ('مول النخبة','${DEV}','برج العرب', true) returning id`))[0].id;
+    await as(U.admin, `select public.valunivo_set_accounts(array['${DEV}']::uuid[], true)`);
+    await sys(`insert into public.properties (broker_id, mall_id, title, price, type, area, city, status, review_status, size)
+      values ('${DEV}', '${mall}', 'محل 12', 3000000, 'محل', 'الحي الأول', 'برج العرب', 'بيع', 'approved', 40)`);
+    await run();
+    return [mall, await sentSince(n)];
+  }, ([mall, p]) => p[0].body.table !== "properties" && p.some((x) => x.body.table === "mall_projects" && x.body.record.id === mall && x.body.record.name === "مول النخبة" && x.body.record.developer === "مطور النخبة")
+    && p.some((x) => x.body.table === "properties" && x.body.record.title === "محل 12" && x.body.record.project_id === mall && x.body.record.mall_name === "مول النخبة"));
+  await expectOk("a mall switched off → removed, and its listings move out of it", async () => {
+    const n = (await posts()).length;
+    await sys(`update public.malls set is_active = false where name = 'مول النخبة'`);
+    await run();
+    return sentSince(n);
+  }, (p) => p.some((x) => x.body.type === "DELETE" && x.body.table === "mall_projects")
+    && p.some((x) => x.body.table === "properties" && x.body.record.title === "محل 12" && x.body.record.project_id === undefined));
+  await expectOk("the box counts malls with the projects", () => as(U.admin, `select public.valunivo_status() s`), (r) => typeof r[0].s.catalog.projects === "number");
 }
