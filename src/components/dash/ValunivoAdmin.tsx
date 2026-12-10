@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Field, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 
 type Send = { id: number; kind: "lead" | "wa" | "test"; label: string | null; status: "sent" | "ok" | "failed"; attempts: number; http_status: number | null; error: string | null; answer: string | null; created_at: string };
-type Status = { active: boolean; url: string; has_key: boolean; key_hint: string | null; net: boolean; sent_today: number; failed_today: number; recent: Send[] };
+type Status = { active: boolean; url: string; has_key: boolean; key_hint: string | null; net: boolean; sent_today: number; failed_today: number; recent: Send[];
+  catalog?: { projects: number; units: number; properties: number; queued: number; failed_today: number } };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- types regenerate after release 58 is applied
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as any).rpc(fn, args);
@@ -13,6 +14,36 @@ const KIND: Record<Send["kind"], string> = { lead: "ليد", wa: "واتساب",
 const STATE: Record<Send["status"], [string, string]> = {
   ok: ["وصل", "text-teal"], sent: ["في الطريق", "text-muted-foreground"], failed: ["موصلش", "text-destructive"],
 };
+
+/** Release 60: projects, compounds, units and listings in VALUNIVO («الربط» there lists them). */
+function ValunivoCatalog({ c, active, onDone }: { c: NonNullable<Status["catalog"]>; active: boolean; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  async function resync() {
+    setBusy(true);
+    const { data, error } = await rpc("valunivo_catalog_resync");
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`اتحط ${data ?? 0} حاجة في الطابور — بتتبعت لوحدها (حوالي 150 كل دقيقة)`);
+    onDone();
+  }
+  return (
+    <div className="rounded-2xl border bg-card p-4 md:p-6">
+      <p className="text-sm font-bold text-primary">المشاريع والعقارات في VALUNIVO</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        المشاريع والكمبوندات ووحداتها والعقارات المنشورة بتتبعت لوحدها وتتحدّث مع كل تعديل، عشان تظهر في شاشة «الربط» هناك
+        (قاعدة توزيع لكل مشروع أو عقار، و«تبنّي» المشروع بيدخّل وحداته المخزون). بيمشي على اختيارك في «مين ليدزه تروح VALUNIVO؟».
+      </p>
+      <div className="mt-3 flex flex-wrap gap-4 text-sm">
+        <span><b className="text-primary">{c.projects}</b> مشروع/كمبوند</span>
+        <span><b className="text-primary">{c.units}</b> وحدة</span>
+        <span><b className="text-primary">{c.properties}</b> عقار</span>
+        {c.queued > 0 && <span className="text-muted-foreground">{active ? `${c.queued} في الطريق…` : `${c.queued} مستنيين تشغيل الربط`}</span>}
+        {c.failed_today > 0 && <span className="text-destructive">{c.failed_today} موصلوش النهارده</span>}
+      </div>
+      <button disabled={busy || !active} onClick={resync} className={`${btnOutline} mt-3`}>ابعت المشاريع والعقارات من الأول</button>
+    </div>
+  );
+}
 
 type Account = { id: string; name: string; type: string; sync: boolean; active: boolean; listings: number };
 const TYPE: Record<string, string> = { developer: "مطور", individual: "وسيط فرد", office: "شركة وساطة", owner: "مالك" };
@@ -158,6 +189,8 @@ export function ValunivoAdmin() {
           </p>
         )}
       </div>
+
+      {s.catalog && <ValunivoCatalog c={s.catalog} active={s.active} onDone={() => void q.refetch()} />}
 
       <ValunivoAccounts />
 
