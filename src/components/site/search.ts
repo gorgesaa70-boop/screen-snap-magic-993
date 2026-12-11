@@ -2,8 +2,8 @@ import { TYPES_FOR, type Property } from "./data";
 import { IND_TYPES } from "./industrial";
 
 /** «فلاتر أكتر»: pay = "installment" (installments only), maxDown = highest down payment, rooms = at least, finishing. */
-export type Filters = { video?: string; verified?: string; type: string; status: string; area: string; min: string; max: string; city?: string; group?: string; pay?: string; maxDown?: string; rooms?: string; finishing?: string; place?: string };
-export const emptyFilters: Filters = { video: "", verified: "", type: "", status: "", area: "", min: "", max: "", city: "", group: "", pay: "", maxDown: "", rooms: "", finishing: "", place: "" };
+export type Filters = { video?: string; verified?: string; type: string; status: string; area: string; min: string; max: string; city?: string; group?: string; pay?: string; maxDown?: string; rooms?: string; finishing?: string; place?: string; minSize?: string; maxSize?: string };
+export const emptyFilters: Filters = { video: "", verified: "", type: "", status: "", area: "", min: "", max: "", city: "", group: "", pay: "", maxDown: "", rooms: "", finishing: "", place: "", minSize: "", maxSize: "" };
 /** How many of the extra filters are set (shown on the «فلاتر أكتر» button). */
 export const extraCount = (f: Filters) => [f.video, f.verified, f.pay, f.maxDown, f.rooms, f.finishing].filter(Boolean).length;
 
@@ -41,6 +41,9 @@ export function applyFilters(list: Property[], f: Filters) {
   const max = f.max ? Number(f.max) : null;
   const maxDown = f.maxDown ? Number(f.maxDown) : null;
   const rooms = f.rooms ? Number(f.rooms) : null;
+  // Size (m²): from the typed search only («150 متر» = 130–170).
+  const minSize = f.minSize ? Number(f.minSize) : null;
+  const maxSize = f.maxSize ? Number(f.maxSize) : null;
   return list.filter(
     (p) =>
       (!f.type || canonicalType(p.type) === f.type) &&
@@ -56,6 +59,8 @@ export function applyFilters(list: Property[], f: Filters) {
       (maxDown === null || (!!p.installments && (p.installments.down ?? 0) <= maxDown)) &&
       (rooms === null || (p.rooms ?? 0) >= rooms) &&
       (!f.finishing || p.finishing === f.finishing) &&
+      (minSize === null || (p.size ?? 0) >= minSize) &&
+      (maxSize === null || ((p.size ?? 0) > 0 && p.size <= maxSize)) &&
       (!place || loosePlace(`${p.city} ${p.area} ${p.place ?? ""}`).includes(place)),
   );
 }

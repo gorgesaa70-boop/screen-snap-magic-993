@@ -13,6 +13,7 @@ type Ev = "view" | "dwell" | "photos" | "video" | "share" | "save" | "unsave" | 
 type Row = { e: Ev; k: ItemKind | "search"; id?: string; v?: Record<string, string | number> };
 
 const OFF_KEY = "va_personal";
+export const ACTIVE_KEY = "va_vaie_active";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|preview/i;
 
@@ -33,6 +34,8 @@ function flush() {
   if (timer) { clearTimeout(timer); timer = null; }
   if (!queue.length) return;
   const rows = queue.splice(0, 40);
+  // Remember that this device has activity, so the home page asks for its profile (and other visitors never do).
+  try { localStorage.setItem(ACTIVE_KEY, String(Date.now())); } catch { /* private mode */ }
   void supabase.rpc("track_events", { _device: getDeviceId(), _events: rows }).then(() => {}, () => {});
   if (queue.length) flush();
 }
@@ -87,7 +90,7 @@ export function notePhoto(index: number) {
 
 /** The search the visitor ran (only the filters, never free personal text). */
 export function trackSearch(f: Record<string, string | number | null | undefined>) {
-  const keep = ["type", "group", "status", "area", "city", "min", "max", "pay", "finishing", "rooms", "maxDown"] as const;
+  const keep = ["type", "group", "status", "area", "city", "min", "max", "pay", "finishing", "rooms", "maxDown", "minSize", "maxSize"] as const;
   const v: Record<string, string> = {};
   for (const k of keep) { const x = f[k]; if (x !== undefined && x !== null && String(x).trim()) v[k] = String(x).trim().slice(0, 60); }
   if (Object.keys(v).length) push({ e: "search", k: "search", v });

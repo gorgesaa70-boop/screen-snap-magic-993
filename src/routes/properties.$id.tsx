@@ -20,11 +20,14 @@ import { AlertButton, FavoriteButton, ShareButton, VerifiedBadge } from "@/compo
 import { PropertyCard } from "@/components/site/Sections";
 import { CompareButton } from "@/components/site/CompareBar";
 import { ListingVideo } from "@/components/site/ListingVideo";
-import { TYPE_GROUPS } from "@/components/site/search";
+import { TYPE_GROUPS, canonicalType } from "@/components/site/search";
 import { pageHead, unavailableHead, breadcrumbs, priceText, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { ContactActions } from "@/components/site/ContactActions";
 import { trackContact, trackView } from "@/lib/track";
 import { useItemView } from "@/lib/vaie";
+import { usePersonal } from "@/lib/vaie-personal";
+import { similarTo } from "@/lib/vaie-rank";
+import { fetchSearchEverything } from "@/components/site/search-everything";
 import { ReferButton } from "@/components/site/ReferButton";
 import { ReportButton } from "@/components/site/ReportButton";
 import { landingOf, landingPath, landingTitle } from "@/lib/landings";
@@ -270,17 +273,12 @@ function RentDetails({ p }: { p: Property }) {
 function Similar({ p }: { p: Property }) {
   useLang();
   // Same family of types only (an apartment never suggests land).
-  const sameGroup = Object.values(TYPE_GROUPS).find((g) => g.includes(p.type)) ?? [p.type];
-  const q = useQuery({
-    queryKey: ["similar", p.id],
-    queryFn: async () => {
-      const { data } = await supabase.from("properties").select("*").eq("review_status", "approved").eq("category", "residential")
-        .eq("status", p.status).eq("city", p.city).in("type", sameGroup).neq("id", p.id).gte("price", p.price * 0.7).lte("price", p.price * 1.3).limit(24);
-      const rows = (data ?? []).map(toProperty);
-      const score = (x: Property) => (x.type === p.type ? 0 : 2) + (x.area === p.area ? 0 : 1);
-      return rows.sort((a, b) => score(a) - score(b)).slice(0, 3);
-    },
-  });
+  const sameGroup = Object.values(TYPE_GROUPS).find((g) => g.includes(canonicalType(p.type))) ?? [canonicalType(p.type)];
+  // From the cached search list: listings, mall units and compound / project units alike, closest first;
+  // the visitor's own interests only break ties (and only when personalisation is on).
+  const all = useQuery({ queryKey: ["search-everything"], queryFn: fetchSearchEverything });
+  const { profile } = usePersonal();
+  const q = { data: all.data ? similarTo(p, all.data, sameGroup, profile) : undefined };
   const range = (f: number) => String(Math.round((p.price * f) / 1000) * 1000);
   return (
     <section className="mt-10 border-t pt-6">

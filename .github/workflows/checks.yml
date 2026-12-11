@@ -53,3 +53,7 @@ jobs:
         run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie.test.mjs
         env:
           PGLITE_DIR: ${{ runner.temp }}/pglite
+      - name: Intelligence engine ranking checks (release 65)
+        run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie-ranking.test.mjs
+        env:
+          PGLITE_DIR: ${{ runner.temp }}/pglite

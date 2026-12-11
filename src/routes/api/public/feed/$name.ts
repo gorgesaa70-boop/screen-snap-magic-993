@@ -15,6 +15,7 @@ const loaders: Record<FeedName, () => Promise<unknown>> = {
   opportunities: async () => (await import("@/lib/investments")).fetchOpportunities(),
   projects: async () => (await import("@/components/site/projects")).fetchProjects(),
   compounds: async () => (await import("@/components/site/compounds")).fetchCompoundCards(),
+  vaie: async () => (await import("@/lib/vaie-personal")).queryVaiePublic(),
 };
 
 // Per server instance: the last answer, and the query in flight so a burst of visitors shares one database call.
