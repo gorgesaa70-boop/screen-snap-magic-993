@@ -7,6 +7,7 @@ import { useNotifications, NOTIF_TYPES } from "@/hooks/useNotifications";
 import { useMe } from "@/hooks/useAuth";
 import { WhatsappPrefs } from "@/components/site/WhatsappPrefs";
 import { PushPrefs } from "@/components/site/PushPrefs";
+import { SmartPrefs } from "@/components/site/SmartPrefs";
 
 export const Route = createFileRoute("/_authenticated/notifications")({
   head: () => ({
@@ -33,6 +34,7 @@ function NotificationsPage() {
     <DashShell title="الإشعارات" isAdmin={!!me?.isAdmin}>
       <PushPrefs />
       <WhatsappPrefs isBroker={!!(me?.isBroker || me?.isAdmin)} />
+      {me && !me.isBroker && !me.isAdmin && <SmartPrefs />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {(["all", "unread"] as const).map((f) => (
           <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-4 py-2 text-sm font-bold ${filter === f ? "bg-primary text-primary-foreground" : "bg-background text-foreground/75"}`}>

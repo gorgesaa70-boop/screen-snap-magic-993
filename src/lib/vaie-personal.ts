@@ -3,21 +3,23 @@
  * visitor's interest profile (one small call, only for devices that have activity, kept 10 minutes).
  * Anything missing or switched off → null, and the page shows the usual order.
  */
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { viaFeed } from "@/lib/feed";
 import { getDeviceId } from "@/lib/track";
 import { ACTIVE_KEY, personalizationOn } from "@/lib/vaie";
 import { hasSignal, type Profile, type Weights } from "@/lib/vaie-rank";
+import { weightsFor, type AbTest } from "@/lib/vaie-ab";
 
-export type VaiePublic = { on: boolean; weights: Partial<Weights>; popular: Record<string, number> };
+export type VaiePublic = { on: boolean; weights: Partial<Weights>; popular: Record<string, number>; ab?: AbTest | null };
 const OFF: VaiePublic = { on: false, weights: {}, popular: {} };
 
 export async function queryVaiePublic(): Promise<VaiePublic> {
   const { data, error } = await supabase.rpc("vaie_public");
   if (error || !data || typeof data !== "object") return OFF; // release 65 not applied yet → old behaviour
   const d = data as Partial<VaiePublic>;
-  return { on: d.on === true, weights: d.weights ?? {}, popular: d.popular ?? {} };
+  return { on: d.on === true, weights: d.weights ?? {}, popular: d.popular ?? {}, ab: d.ab ?? null };
 }
 const fetchVaiePublic = () => viaFeed("vaie", queryVaiePublic).catch(() => OFF);
 
@@ -49,5 +51,13 @@ export function usePersonal() {
   const on = !!pub.data?.on;
   const prof = useQuery({ queryKey: ["vaie-profile"], queryFn: fetchProfile, enabled: on, staleTime: PROFILE_TTL });
   const profile = on && hasSignal(prof.data) ? prof.data : null;
-  return { pub: pub.data ?? OFF, profile };
+  // A running A/B test: this device ranks with its group's weights (the same group every visit).
+  const base = pub.data ?? OFF;
+  const withGroup = useMemo(() => {
+    let device: string | null = null;
+    if (base.ab && typeof window !== "undefined" && personalizationOn()) { try { device = getDeviceId(); } catch { /* ignore */ } }
+    const weights = weightsFor(base.weights, base.ab, device);
+    return weights === base.weights ? base : { ...base, weights };
+  }, [base]);
+  return { pub: withGroup, profile };
 }

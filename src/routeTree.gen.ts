@@ -68,6 +68,7 @@ import { Route as AuthenticatedMyCompoundsIdRouteImport } from './routes/_authen
 import { Route as ApiAppActionRouteImport } from './routes/api/app/$action'
 import { Route as PricesAreasAreaRouteImport } from './routes/prices.areas.$area'
 import { Route as PricesMallsIdRouteImport } from './routes/prices.malls.$id'
+import { Route as ApiPublicAlsoIdRouteImport } from './routes/api/public/also/$id'
 import { Route as ApiPublicFeedNameRouteImport } from './routes/api/public/feed/$name'
 import { Route as ApiPublicMetaLeadsRouteImport } from './routes/api/public/meta/leads'
 import { Route as ApiPublicNotificationsWhatsappDispatchRouteImport } from './routes/api/public/notifications/whatsapp-dispatch'
@@ -376,6 +377,11 @@ const PricesMallsIdRoute = PricesMallsIdRouteImport.update({
   path: '/prices/malls/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAlsoIdRoute = ApiPublicAlsoIdRouteImport.update({
+  id: '/api/public/also/$id',
+  path: '/api/public/also/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFeedNameRoute = ApiPublicFeedNameRouteImport.update({
   id: '/api/public/feed/$name',
   path: '/api/public/feed/$name',
@@ -485,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/api/app/$action': typeof ApiAppActionRoute
   '/prices/areas/$area': typeof PricesAreasAreaRoute
   '/prices/malls/$id': typeof PricesMallsIdRoute
+  '/api/public/also/$id': typeof ApiPublicAlsoIdRoute
   '/api/public/feed/$name': typeof ApiPublicFeedNameRoute
   '/api/public/meta/leads': typeof ApiPublicMetaLeadsRoute
   '/api/public/notifications/whatsapp-dispatch': typeof ApiPublicNotificationsWhatsappDispatchRoute
@@ -554,6 +561,7 @@ export interface FileRoutesByTo {
   '/api/app/$action': typeof ApiAppActionRoute
   '/prices/areas/$area': typeof PricesAreasAreaRoute
   '/prices/malls/$id': typeof PricesMallsIdRoute
+  '/api/public/also/$id': typeof ApiPublicAlsoIdRoute
   '/api/public/feed/$name': typeof ApiPublicFeedNameRoute
   '/api/public/meta/leads': typeof ApiPublicMetaLeadsRoute
   '/api/public/notifications/whatsapp-dispatch': typeof ApiPublicNotificationsWhatsappDispatchRoute
@@ -625,6 +633,7 @@ export interface FileRoutesById {
   '/api/app/$action': typeof ApiAppActionRoute
   '/prices/areas/$area': typeof PricesAreasAreaRoute
   '/prices/malls/$id': typeof PricesMallsIdRoute
+  '/api/public/also/$id': typeof ApiPublicAlsoIdRoute
   '/api/public/feed/$name': typeof ApiPublicFeedNameRoute
   '/api/public/meta/leads': typeof ApiPublicMetaLeadsRoute
   '/api/public/notifications/whatsapp-dispatch': typeof ApiPublicNotificationsWhatsappDispatchRoute
@@ -696,6 +705,7 @@ export interface FileRouteTypes {
     | '/api/app/$action'
     | '/prices/areas/$area'
     | '/prices/malls/$id'
+    | '/api/public/also/$id'
     | '/api/public/feed/$name'
     | '/api/public/meta/leads'
     | '/api/public/notifications/whatsapp-dispatch'
@@ -765,6 +775,7 @@ export interface FileRouteTypes {
     | '/api/app/$action'
     | '/prices/areas/$area'
     | '/prices/malls/$id'
+    | '/api/public/also/$id'
     | '/api/public/feed/$name'
     | '/api/public/meta/leads'
     | '/api/public/notifications/whatsapp-dispatch'
@@ -835,6 +846,7 @@ export interface FileRouteTypes {
     | '/api/app/$action'
     | '/prices/areas/$area'
     | '/prices/malls/$id'
+    | '/api/public/also/$id'
     | '/api/public/feed/$name'
     | '/api/public/meta/leads'
     | '/api/public/notifications/whatsapp-dispatch'
@@ -887,6 +899,7 @@ export interface RootRouteChildren {
   ApiAppActionRoute: typeof ApiAppActionRoute
   PricesAreasAreaRoute: typeof PricesAreasAreaRoute
   PricesMallsIdRoute: typeof PricesMallsIdRoute
+  ApiPublicAlsoIdRoute: typeof ApiPublicAlsoIdRoute
   ApiPublicFeedNameRoute: typeof ApiPublicFeedNameRoute
   ApiPublicMetaLeadsRoute: typeof ApiPublicMetaLeadsRoute
   ApiPublicNotificationsWhatsappDispatchRoute: typeof ApiPublicNotificationsWhatsappDispatchRoute
@@ -1313,6 +1326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricesMallsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/also/$id': {
+      id: '/api/public/also/$id'
+      path: '/api/public/also/$id'
+      fullPath: '/api/public/also/$id'
+      preLoaderRoute: typeof ApiPublicAlsoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/feed/$name': {
       id: '/api/public/feed/$name'
       path: '/api/public/feed/$name'
@@ -1467,6 +1487,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAppActionRoute: ApiAppActionRoute,
   PricesAreasAreaRoute: PricesAreasAreaRoute,
   PricesMallsIdRoute: PricesMallsIdRoute,
+  ApiPublicAlsoIdRoute: ApiPublicAlsoIdRoute,
   ApiPublicFeedNameRoute: ApiPublicFeedNameRoute,
   ApiPublicMetaLeadsRoute: ApiPublicMetaLeadsRoute,
   ApiPublicNotificationsWhatsappDispatchRoute:
