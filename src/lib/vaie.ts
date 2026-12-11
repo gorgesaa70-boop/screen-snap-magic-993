@@ -144,3 +144,14 @@ export async function setPersonalization(on: boolean) {
   if (error) throw error;
   try { if (on) localStorage.removeItem(OFF_KEY); else localStorage.setItem(OFF_KEY, "off"); } catch { /* private mode */ }
 }
+
+/**
+ * The leads table for a form on the site: the request carries this device's id in a header (x-va-device) so the
+ * new lead gets its buying-intent score (release 66). Nothing is sent when «خصّص تجربتي» is off. A header (not a
+ * column) so an older database simply ignores it and the lead still arrives.
+ */
+export function leadsTable() {
+  const q = supabase.from("leads");
+  try { if (personalizationOn()) q.headers.set("x-va-device", getDeviceId()); } catch { /* never block a lead */ }
+  return q;
+}

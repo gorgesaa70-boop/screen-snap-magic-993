@@ -12,6 +12,7 @@ import { MALL_UNIT_TYPES, type MallRow } from "./malls";
 import { inputCls, btnPrimary, btnOutline } from "./ui";
 import { FLOOR_LABEL, FLOOR_USE, FINISHING_KEYS, change3m, current, estimate, series, yieldPct, type IndexRow } from "./prices";
 import { trackMeta } from "@/lib/meta-pixel";
+import { leadsTable } from "@/lib/vaie";
 
 const money = (n: number | null | undefined) => (n ? `${formatPrice(n)} ${t("ج.م")}` : "—");
 /** Numbers stay on one line; the 3-month change drops under them on phones. */
@@ -134,7 +135,7 @@ export function PriceCalculator({ rows, ratios, malls, preset }: {
     const phone = cleanPhone(lead.phone);
     if (lead.name.trim().length < 2 || !phone) { toast.error(t("اكتب الاسم ورقم هاتف صحيح")); return; }
     setBusy(true);
-    const { error } = await supabase.from("leads").insert({
+    const { error } = await leadsTable().insert({
       name: lead.name.trim().slice(0, 100), phone, kind: "request", purpose: q.purpose,
       property_type: q.kind === "mall" ? q.unitType : q.resType, area: q.kind === "mall" ? mallName : q.area,
       details: `طلب تقييم من حاسبة الأسعار: ${what}${size ? ` — ${size} م²` : ""}${est ? ` — التقدير ${formatPrice(est.low)}–${formatPrice(est.high)} ج.م` : ""}`.slice(0, 1000),

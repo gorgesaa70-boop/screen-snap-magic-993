@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn((..._args: unknown[]) => Promise.resolve({ data: 1, error: null }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a), from: () => ({ headers: new Headers() }) } }));
 
 const ID = "11111111-2222-4333-8444-555555555555";
 const sent = () => rpc.mock.calls.filter((c) => c[0] === "track_events").flatMap((c) => (c[1] as { _events: { e: string; k: string; id?: string; v?: Record<string, string> }[] })._events);
@@ -51,5 +51,12 @@ describe("vaie tracking", () => {
     expect(localStorage.getItem("va_personal")).toBe("off");
     await m.setPersonalization(true);
     expect(localStorage.getItem("va_personal")).toBeNull();
+  });
+
+  it("a lead form carries this device in a header, and nothing when «خصّص تجربتي» is off", async () => {
+    const m = await import("@/lib/vaie");
+    expect(m.leadsTable().headers.get("x-va-device")).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    localStorage.setItem("va_personal", "off");
+    expect(m.leadsTable().headers.get("x-va-device")).toBeNull();
   });
 });

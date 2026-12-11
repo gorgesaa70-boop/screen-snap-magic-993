@@ -14,7 +14,7 @@ import { UNIT_STATUS, compoundCover, compoundWhere, developerLabel, fetchCompoun
 import { InstallmentCalc, ShareButton } from "@/components/site/CustomerTools";
 import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { amenitiesLabel, t, useLang } from "@/lib/i18n";
-import { focusUnit, trackCurrent, useItemView } from "@/lib/vaie";
+import { focusUnit, trackCurrent, useItemView, leadsTable } from "@/lib/vaie";
 import { ContactActions, contactNumber, pickScroll } from "@/components/site/ContactActions";
 import { ReferButton } from "@/components/site/ReferButton";
 import { ReportButton } from "@/components/site/ReportButton";
@@ -203,7 +203,7 @@ function CompoundInquiry({ compound, compoundId, unit, onClearUnit }: { compound
     if (name.trim().length < 2 || !cleanPhone(phone)) { toast.error(t("اكتب الاسم ورقم هاتف صحيح")); return; }
     setBusy(true);
     const about = `كمبوند: ${compound}${unit ? ` — وحدة${unitCodeOf("VC", unit) ? ` ${unitCodeOf("VC", unit)}` : ""}: ${unit.unit_type}${unit.code ? ` (${unit.code})` : ""}، ${unit.size} م²` : ""}`;
-    const { error } = await supabase.from("leads").insert({
+    const { error } = await leadsTable().insert({
       name: name.trim(), phone: cleanPhone(phone)!, kind: "request", original_source: "website",
       compound_id: compoundId, compound_unit_id: unit?.id ?? null,
       property_type: unit?.unit_type ?? null, budget: unit?.price ?? null,

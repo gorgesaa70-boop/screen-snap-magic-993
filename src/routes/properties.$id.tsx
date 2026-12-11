@@ -24,7 +24,7 @@ import { TYPE_GROUPS, canonicalType } from "@/components/site/search";
 import { pageHead, unavailableHead, breadcrumbs, priceText, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { ContactActions } from "@/components/site/ContactActions";
 import { trackContact, trackView } from "@/lib/track";
-import { useItemView } from "@/lib/vaie";
+import { useItemView, leadsTable } from "@/lib/vaie";
 import { usePersonal } from "@/lib/vaie-personal";
 import { similarTo } from "@/lib/vaie-rank";
 import { fetchSearchEverything } from "@/components/site/search-everything";
@@ -219,7 +219,7 @@ function InquiryForm({ propertyId }: { propertyId: string }) {
     e.preventDefault();
     if (name.trim().length < 2 || !cleanPhone(phone)) { toast.error(t("اكتب الاسم ورقم هاتف صحيح")); return; }
     setBusy(true);
-    const { error } = await supabase.from("leads").insert({ name: name.trim(), phone: cleanPhone(phone)!, details: details.trim().slice(0, 1000) || null, property_id: propertyId, kind: "inquiry", original_source: "website", utm: getAttribution() });
+    const { error } = await leadsTable().insert({ name: name.trim(), phone: cleanPhone(phone)!, details: details.trim().slice(0, 1000) || null, property_id: propertyId, kind: "inquiry", original_source: "website", utm: getAttribution() });
     if (!error) trackMeta("Lead");
     setBusy(false);
     if (error) { toast.error(t("ماتبعتش، جرّب تاني")); return; }
