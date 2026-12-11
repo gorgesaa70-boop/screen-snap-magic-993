@@ -17,6 +17,7 @@ export const NOTIF_TYPES: Record<string, string> = {
   request_status: "تحديث حالة",
   admin: "إداري",
   new_message: "رسالة",
+  smart: "اقتراح ليك",
 };
 
 /** Notifications of the signed-in user, kept live via Realtime. RLS limits rows to the owner. */

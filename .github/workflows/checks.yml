@@ -59,5 +59,7 @@ jobs:
           PGLITE_DIR: ${{ runner.temp }}/pglite
       - name: Intelligence engine intent checks (release 66)
         run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie-intent.test.mjs
+      - name: Intelligence engine smart notifications + A/B checks (release 67)
+        run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie-smart.test.mjs
         env:
           PGLITE_DIR: ${{ runner.temp }}/pglite

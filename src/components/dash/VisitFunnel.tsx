@@ -47,7 +47,7 @@ export function VisitFunnel() {
             <li key={label} className="grid grid-cols-[8.5rem_1fr_4.5rem] items-center gap-2 text-xs">
               <span className="font-bold text-foreground/80">{label}</span>
               <span className="h-5 rounded-md bg-secondary"><span className="block h-5 rounded-md bg-teal" style={{ width: `${Math.max(n ? 2 : 0, (100 * n) / top)}%` }} /></span>
-              <span className="text-end font-bold text-primary">{formatPrice(n)}{i > 0 && prev > 0 && <span className="ms-1 font-normal text-muted-foreground">{Math.round((100 * n) / prev)}%</span>}</span>
+              <span className="text-end font-bold text-primary">{formatPrice(n)}{i > 0 && prev > 0 && n <= prev && <span className="ms-1 font-normal text-muted-foreground">{formatPrice(Math.round((100 * n) / prev))}٪</span>}</span>
             </li>
           );
         })}
@@ -55,7 +55,7 @@ export function VisitFunnel() {
       <p className="mt-3 text-xs text-muted-foreground">
         نية الليدز: <b className="text-destructive">عالية {f.intent.high}</b> · متوسطة {f.intent.medium} · قليلة {f.intent.low} · من غير نشاط على الموقع {f.intent.none}
       </p>
-      <p className="mt-1 text-[11px] text-muted-foreground">«مهتمين» = حفظ أو قارن أو تواصل أو قعد دقيقة على عقار أو فتح 3 عقارات. الليد اللي اتقفل (اتلغى أو اتأجل) بيتحسب ليد بس.</p>
+      <p className="mt-1 text-[11px] text-muted-foreground">«مهتمين» = حفظ أو قارن أو تواصل أو قعد دقيقة على عقار أو فتح 3 عقارات. الليد اللي اتقفل (اتلغى أو اتأجل) بيتحسب ليد بس. الليدز ممكن تكون أكتر من الزوار، لأن فيه ليدز بتيجي من واتساب أو Excel أو من زوار قبل ما التتبع يبدأ.</p>
     </div>
   );
 }

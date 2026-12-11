@@ -4,7 +4,7 @@ import { t, useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { BedDouble, Bath, Maximize, MapPin, MessageCircle, ExternalLink, Wallet } from "lucide-react";
 import { PAYMENT_LABEL, monthlyFor } from "@/lib/installments";
@@ -28,6 +28,7 @@ import { useItemView, leadsTable } from "@/lib/vaie";
 import { usePersonal } from "@/lib/vaie-personal";
 import { similarTo } from "@/lib/vaie-rank";
 import { fetchSearchEverything } from "@/components/site/search-everything";
+import { fetchAlsoViewed } from "@/lib/vaie-also";
 import { ReferButton } from "@/components/site/ReferButton";
 import { ReportButton } from "@/components/site/ReportButton";
 import { landingOf, landingPath, landingTitle } from "@/lib/landings";
@@ -153,6 +154,7 @@ function PropertyPage() {
           {p.lat != null && p.lng != null && <PlaceMap lat={p.lat} lng={p.lng} />}
           <p className="mt-3 text-xs text-muted-foreground">{t("آخر تحديث:")} {formatDate(p.updated)}</p>
           <Similar p={p} />
+          <AlsoViewed p={p} />
         </div>
         <aside className="h-fit space-y-4 lg:sticky lg:top-20">
           {broker && (
@@ -266,6 +268,26 @@ function RentDetails({ p }: { p: Property }) {
       )}
       {facts.length > 0 && <ul className="flex flex-wrap gap-2 text-sm font-semibold text-primary">{facts.map((f) => <li key={f} className="rounded-lg bg-teal-soft px-3 py-1.5">{f}</li>)}</ul>}
     </div>
+  );
+}
+
+/** «اللي شافوا ده شافوا كمان» (release 67): units the same visitors also opened, from the cached lists; hidden when none. */
+function AlsoViewed({ p }: { p: Property }) {
+  useLang();
+  const all = useQuery({ queryKey: ["search-everything"], queryFn: fetchSearchEverything });
+  const ids = useQuery({ queryKey: ["vaie-also", p.id], queryFn: () => fetchAlsoViewed(p.id), staleTime: 10 * 60_000 });
+  const items = useMemo(() => {
+    if (!all.data || !ids.data?.length) return [];
+    const byId = new Map(all.data.map((x) => [x.id, x]));
+    return ids.data.map((id) => byId.get(id)).filter((x): x is Property => !!x && x.id !== p.id && !x.isDemo
+      && (x.availability ?? "available") === "available").slice(0, 3);
+  }, [all.data, ids.data, p.id]);
+  if (!items.length) return null;
+  return (
+    <section className="mt-8">
+      <h2 className="text-lg font-extrabold text-primary">{t("اللي شافوا العقار ده شافوا كمان")}</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((x) => <PropertyCard key={x.id} p={x} />)}</div>
+    </section>
   );
 }
 

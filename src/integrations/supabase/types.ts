@@ -2357,6 +2357,7 @@ export type Database = {
         Row: {
           created_at: string
           push_types: string[] | null
+          smart_enabled: boolean
           updated_at: string
           user_id: string
           whatsapp_enabled: boolean
@@ -2367,6 +2368,7 @@ export type Database = {
         Insert: {
           created_at?: string
           push_types?: string[] | null
+          smart_enabled?: boolean
           updated_at?: string
           user_id: string
           whatsapp_enabled?: boolean
@@ -2376,6 +2378,7 @@ export type Database = {
         Update: {
           created_at?: string
           push_types?: string[] | null
+          smart_enabled?: boolean
           updated_at?: string
           user_id?: string
           whatsapp_enabled?: boolean
@@ -6235,6 +6238,9 @@ export type Database = {
       vaie_quality: { Args: { _days?: number }; Returns: Json }
       vaie_public: { Args: Record<PropertyKey, never>; Returns: Json }
       vaie_funnel: { Args: { _days?: number }; Returns: Json }
+      vaie_also_viewed: { Args: { _id: string }; Returns: string[] }
+      vaie_ab_report: { Args: never; Returns: Json }
+      vaie_ab_set: { Args: { _name: string | null; _b?: Json }; Returns: Json }
       track_app_search: {
         Args: { _device: string; _label: string; _results: number }
         Returns: undefined

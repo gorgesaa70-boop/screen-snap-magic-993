@@ -10,6 +10,7 @@ const CUSTOMER_TYPES = [
   { id: "new_message", label: "رسالة جديدة في طلباتي" },
   { id: "request_status", label: "تحديث حالة طلبي" },
   { id: "saved_search_match", label: "عقار جديد مطابق لبحثي" },
+  { id: "smart", label: "نزول سعر أو وحدة تناسبني" },
 ];
 const BROKER_TYPES = [
   { id: "new_inquiry", label: "استفسار جديد عن عقار" },

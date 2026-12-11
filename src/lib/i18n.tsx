@@ -990,6 +990,7 @@ const EN: Record<string, string> = {
   "* حساب تقريبي من غير فوايد. نظام السداد الفعلي بيحدده المطوّر.": "* Rough estimate without interest. The developer sets the actual payment plan.",
   "سعر المتر:": "Price per m²:",
   "عقارات مشابهة": "Similar properties",
+  "اللي شافوا العقار ده شافوا كمان": "People who viewed this also viewed",
   "مفيش عقارات مشابهة دلوقتي — دوس «نبّهني» ونبلغك أول ما ينزل.": "No similar properties right now — tap “Notify me” and we’ll tell you when one is listed.",
   "استفسر واحسب القسط": "Ask & calculate",
   // Email sign-up
