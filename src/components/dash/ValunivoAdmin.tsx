@@ -6,7 +6,8 @@ import { Field, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 
 type Send = { id: number; kind: "lead" | "wa" | "test"; label: string | null; status: "sent" | "ok" | "failed"; attempts: number; http_status: number | null; error: string | null; answer: string | null; created_at: string };
 type Status = { active: boolean; url: string; has_key: boolean; key_hint: string | null; net: boolean; sent_today: number; failed_today: number; recent: Send[];
-  catalog?: { projects: number; units: number; properties: number; queued: number; failed_today: number } };
+  catalog?: { projects: number; units: number; properties: number; queued: number; failed_today: number };
+  inbound?: { today: number; failed_today: number; last_at: string | null; pulled_at: string | null; error: string | null } };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- types regenerate after release 58 is applied
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as any).rpc(fn, args);
@@ -16,7 +17,7 @@ const STATE: Record<Send["status"], [string, string]> = {
 };
 
 /** Release 60: projects, compounds, units and listings in VALUNIVO («الربط» there lists them). */
-function ValunivoCatalog({ c, active, onDone }: { c: NonNullable<Status["catalog"]>; active: boolean; onDone: () => void }) {
+function ValunivoCatalog({ c, inbound, active, onDone }: { c: NonNullable<Status["catalog"]>; inbound?: Status["inbound"]; active: boolean; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   async function resync() {
     setBusy(true);
@@ -40,6 +41,18 @@ function ValunivoCatalog({ c, active, onDone }: { c: NonNullable<Status["catalog
         {c.queued > 0 && <span className="text-muted-foreground">{active ? `${c.queued} في الطريق…` : `${c.queued} مستنيين تشغيل الربط`}</span>}
         {c.failed_today > 0 && <span className="text-destructive">{c.failed_today} موصلوش النهارده</span>}
       </div>
+      {inbound && (
+        <div className="mt-3 rounded-xl bg-muted/50 p-3 text-xs">
+          <p className="font-bold text-primary">اللي جاي من VALUNIVO</p>
+          <p className="mt-1 text-muted-foreground">الحجز والبيع والتأجير والسحب والتعديلات اللي بتتعمل في VALUNIVO بتظهر هنا لوحدها (كل دقيقة بالنهار، وكل نص ساعة بالليل).</p>
+          <div className="mt-2 flex flex-wrap gap-4">
+            <span><b className="text-primary">{inbound.today}</b> تعديل النهارده</span>
+            {inbound.last_at && <span className="text-muted-foreground">آخر واحد {new Date(inbound.last_at).toLocaleString("ar-EG")}</span>}
+            {inbound.failed_today > 0 && <span className="text-destructive">{inbound.failed_today} ماتطبقوش</span>}
+            {inbound.error && <span className="text-destructive">VALUNIVO مردش: {inbound.error}</span>}
+          </div>
+        </div>
+      )}
       <button disabled={busy || !active} onClick={resync} className={`${btnOutline} mt-3`}>ابعت المشاريع والعقارات من الأول</button>
     </div>
   );
@@ -190,7 +203,7 @@ export function ValunivoAdmin() {
         )}
       </div>
 
-      {s.catalog && <ValunivoCatalog c={s.catalog} active={s.active} onDone={() => void q.refetch()} />}
+      {s.catalog && <ValunivoCatalog c={s.catalog} inbound={s.inbound} active={s.active} onDone={() => void q.refetch()} />}
 
       <ValunivoAccounts />
 
