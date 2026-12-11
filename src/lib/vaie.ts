@@ -62,8 +62,22 @@ if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => { hiddenHooks.forEach((h) => h()); flush(); });
 }
 
-export const trackItem = (e: Exclude<Ev, "search" | "dwell" | "photos">, k: ItemKind, id: string | null | undefined) =>
-  id ? push({ e, k, id }, e === "contact" || e === "save" || e === "unsave") : undefined;
+/** Suggestion strips the control center measures (release 68): which one a unit was opened from. */
+export type RecSource = "for_you" | "continue" | "popular" | "similar" | "also";
+const pendingSource = new Map<string, { src: RecSource; at: number }>();
+/** Called when a card in a suggestion strip is clicked; the next view of that unit (within 2 minutes) carries it. */
+export function markSource(ids: (string | null | undefined)[], src: RecSource) {
+  const at = Date.now();
+  for (const id of ids) if (id) pendingSource.set(id, { src, at });
+}
+
+export const trackItem = (e: Exclude<Ev, "search" | "dwell" | "photos">, k: ItemKind, id: string | null | undefined) => {
+  if (!id) return undefined;
+  const s = e === "view" ? pendingSource.get(id) : undefined;
+  if (s) pendingSource.delete(id);
+  const v = s && Date.now() - s.at < 120_000 ? { src: s.src } : undefined;
+  return push(v ? { e, k, id, v } : { e, k, id }, e === "contact" || e === "save" || e === "unsave");
+};
 
 /** The item the visitor is looking at: the page's, or a unit picked on it (compound / project unit). */
 let pageItem: { k: ItemKind; id: string } | null = null;

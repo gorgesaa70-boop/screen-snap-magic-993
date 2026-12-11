@@ -24,7 +24,7 @@ import { TYPE_GROUPS, canonicalType } from "@/components/site/search";
 import { pageHead, unavailableHead, breadcrumbs, priceText, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { ContactActions } from "@/components/site/ContactActions";
 import { trackContact, trackView } from "@/lib/track";
-import { useItemView, leadsTable } from "@/lib/vaie";
+import { useItemView, leadsTable, markSource } from "@/lib/vaie";
 import { usePersonal } from "@/lib/vaie-personal";
 import { similarTo } from "@/lib/vaie-rank";
 import { fetchSearchEverything } from "@/components/site/search-everything";
@@ -286,7 +286,7 @@ function AlsoViewed({ p }: { p: Property }) {
   return (
     <section className="mt-8">
       <h2 className="text-lg font-extrabold text-primary">{t("اللي شافوا العقار ده شافوا كمان")}</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((x) => <PropertyCard key={x.id} p={x} />)}</div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((x) => <div key={x.id} onClickCapture={() => markSource([x.id, x.parentId], "also")}><PropertyCard p={x} /></div>)}</div>
     </section>
   );
 }
@@ -309,7 +309,7 @@ function Similar({ p }: { p: Property }) {
         <AlertButton filters={{ status: p.status, type: p.type, city: p.city, area: p.area === p.city ? "" : p.area, min: range(0.8), max: range(1.2) }} />
       </div>
       {q.data && q.data.length > 0 ? (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{q.data.map((x) => <PropertyCard key={x.id} p={x} />)}</div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{q.data.map((x) => <div key={x.id} onClickCapture={() => markSource([x.id, x.parentId], "similar")}><PropertyCard p={x} /></div>)}</div>
       ) : q.data ? <p className="mt-3 text-sm text-muted-foreground">{t("مفيش عقارات مشابهة دلوقتي — دوس «نبّهني» ونبلغك أول ما ينزل.")}</p> : null}
     </section>
   );

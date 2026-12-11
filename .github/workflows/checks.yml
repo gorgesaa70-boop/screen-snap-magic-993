@@ -65,3 +65,7 @@ jobs:
         run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie-smart.test.mjs
         env:
           PGLITE_DIR: ${{ runner.temp }}/pglite
+      - name: Intelligence engine control center checks (release 68)
+        run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie-control.test.mjs
+        env:
+          PGLITE_DIR: ${{ runner.temp }}/pglite
