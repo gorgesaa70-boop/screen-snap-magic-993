@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Check, X, Star, Phone, Pencil, Trash2 } from "lucide-react";
 import { AvailabilitySelect, DeleteButton } from "@/components/dash/ManageActions";
@@ -61,6 +61,7 @@ import { createBrokerAccount, deleteAccountAsAdmin, notifySearchEnginesSoon, set
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 import { cleanPhone } from "@/lib/phone";
 import { thumb } from "@/lib/images";
+import { AVAILABILITY, availabilityOf } from "@/components/site/availability";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "لوحة الإدارة | فاليو عقار" }, { name: "robots", content: "noindex" }] }),
@@ -419,15 +420,129 @@ function NewBroker({ onDone }: { onDone: () => void }) {
 const CATEGORY_LABEL: Record<string, string> = { "": "كل الأنواع", residential: "سكني وتجاري", mall: "وحدات المولات", industrial: "صناعي" };
 const PAGE = 50;
 
+/** Malls and compounds (all, active or not): picture, name, developer, for the «كل العقارات» cards. */
+function useListingPlaces() {
+  return useQuery({
+    queryKey: [ADMIN_KEY, "listing-places"],
+    queryFn: async () => {
+      const [m, c] = await Promise.all([
+        supabase.from("malls").select("id, name, images, logo_url, developer_id"),
+        supabase.from("compounds").select("id, name, images, logo_url, developer_id, developer_name"),
+      ]);
+      if (m.error) throw m.error;
+      if (c.error) throw c.error;
+      return {
+        malls: new Map(m.data.map((x) => [x.id, x])),
+        compounds: new Map(c.data.map((x) => [x.id, x])),
+      };
+    },
+  });
+}
+type ListingPlaces = NonNullable<ReturnType<typeof useListingPlaces>["data"]>;
+
+/** A unit's number when its name is one (G5, G-5-3, F8, 12): short, no Arabic words. */
+const unitNo = (title: string) => {
+  const t = title.trim();
+  return t.length <= 15 && /^[A-Za-z0-9٠-٩][A-Za-z0-9٠-٩\-/. ]*$/.test(t) ? t : null;
+};
+const byUnit = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title, "ar", { numeric: true });
+
+/**
+ * «كل العقارات» grouped: a card per mall / compound (its picture, name, developer, and how many units are available,
+ * reserved and sold); tapping one opens its units, each with every action of the list. Listings in neither are last.
+ */
+function ListingGroups({ list, places, brokerName, open, onOpen, shown, onMore, row }: {
+  list: AdminProperty[]; places: ListingPlaces | undefined; brokerName: (id: string | null) => string;
+  open: string | null; onOpen: (g: string | null) => void; shown: number; onMore: () => void; row: (p: AdminProperty) => ReactNode;
+}) {
+  const keyOf = (p: AdminProperty) => p.mall_id ? `mall:${p.mall_id}` : p.compound_id ? `compound:${p.compound_id}` : "other";
+  const groups = new Map<string, AdminProperty[]>();
+  for (const p of list) { const k = keyOf(p); groups.set(k, [...(groups.get(k) ?? []), p]); }
+  const info = (k: string) => {
+    const [kind, id] = k.split(":") as ["mall" | "compound" | "other", string | undefined];
+    if (kind === "mall") {
+      const m = id ? places?.malls.get(id) : undefined;
+      return { kind: "مول", name: m?.name ?? "مول", developer: m ? brokerName(m.developer_id) : "—", img: m?.images?.[0] || m?.logo_url || null };
+    }
+    if (kind === "compound") {
+      const c = id ? places?.compounds.get(id) : undefined;
+      return { kind: "كمبوند", name: c?.name ?? "كمبوند", developer: c ? (c.developer_id ? brokerName(c.developer_id) : c.developer_name || "—") : "—", img: c?.images?.[0] || c?.logo_url || null };
+    }
+    return { kind: "", name: "عقارات منفصلة", developer: "مش في مول ولا كمبوند", img: null };
+  };
+  const counts = (ps: AdminProperty[]) => {
+    const n = { available: 0, reserved: 0, sold: 0 };
+    for (const p of ps) n[availabilityOf(p)]++;
+    return n;
+  };
+  const Counts = ({ ps }: { ps: AdminProperty[] }) => {
+    const n = counts(ps);
+    return (
+      <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+        <span className={`rounded-full px-2 py-0.5 ${AVAILABILITY.available.cls}`}>متاح {formatPrice(n.available)}</span>
+        <span className={`rounded-full px-2 py-0.5 ${AVAILABILITY.reserved.cls}`}>محجوز {formatPrice(n.reserved)}</span>
+        {n.sold > 0 && <span className={`rounded-full px-2 py-0.5 ${AVAILABILITY.sold.cls}`}>مباع {formatPrice(n.sold)}</span>}
+      </div>
+    );
+  };
+  const Pic = ({ img, className }: { img: string | null; className: string }) =>
+    img ? <img src={thumb(img) || img} alt="" loading="lazy" className={`${className} object-cover`} />
+      : <div className={`${className} grid place-items-center bg-secondary text-3xl`} aria-hidden>🏢</div>;
+
+  const units = open ? groups.get(open) : undefined;
+  if (open && units) {
+    const g = info(open);
+    const sorted = [...units].sort(byUnit);
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-3 rounded-2xl border bg-card p-3">
+          <button type="button" onClick={() => onOpen(null)} className={btnOutline}>→ رجوع</button>
+          <Pic img={g.img} className="size-16 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-extrabold text-primary">{g.kind && <span className="text-xs text-muted-foreground">{g.kind} · </span>}{g.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{g.developer} · {formatPrice(units.length)} وحدة</p>
+            <div className="mt-1"><Counts ps={units} /></div>
+          </div>
+        </div>
+        {sorted.slice(0, shown).map(row)}
+        {sorted.length > shown && <button className={`${btnOutline} w-full`} onClick={onMore}>عرض المزيد ({formatPrice(sorted.length - shown)})</button>}
+      </div>
+    );
+  }
+  const keys = [...groups.keys()].sort((a, b) => (a === "other" ? 1 : 0) - (b === "other" ? 1 : 0) || groups.get(b)!.length - groups.get(a)!.length);
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {keys.map((k) => {
+        const g = info(k), ps = groups.get(k)!;
+        return (
+          <button key={k} type="button" onClick={() => onOpen(k)} className="overflow-hidden rounded-2xl border bg-card text-start transition hover:border-teal hover:shadow-md">
+            <Pic img={g.img} className="h-36 w-full" />
+            <div className="space-y-1 p-3">
+              <p className="truncate font-extrabold text-primary">{g.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{g.kind ? `${g.kind} · ` : ""}{g.developer}</p>
+              <p className="text-xs font-bold text-primary">{formatPrice(ps.length)} وحدة</p>
+              <Counts ps={ps} />
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** «كل العقارات»: every listing, filtered by kind, review status, purpose, account and area, plus a search; each one editable. */
 function ReviewAdmin({ brokers, reload }: { brokers: AdminBroker[]; reload: () => void }) {
-  const [status, setStatus] = useState("pending");
+  // Opens on every listing grouped by mall / compound; «قيد المراجعة» is one tap away (the chip above the cards).
+  const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
   const [f, setF] = useState({ purpose: "", account: "", area: "", q: "" });
   const [shown, setShown] = useState(PAGE);
   const [locFor, setLocFor] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminProperty | null>(null);
+  const [view, setView] = useState<"groups" | "list">("groups");
+  const [group, setGroup] = useState<string | null>(null);
   const q = useAdminProperties({ status });
+  const places = useListingPlaces();
   const pingEngines = useServerFn(notifySearchEnginesSoon);
   const brokerName = (id: string | null) => brokers.find((b) => b.id === id)?.name ?? "—";
   const active = brokers.filter((b) => b.is_active).map((b) => ({ id: b.id, name: b.name }));
@@ -458,6 +573,58 @@ function ReviewAdmin({ brokers, reload }: { brokers: AdminBroker[]; reload: () =
       if (patch.review_status === "approved") void pingEngines().catch(() => {});
     }
   };
+  const row = (p: AdminProperty) => (
+      <div key={p.id} className="rounded-2xl border bg-card">
+      <div className="flex flex-col gap-3 p-3 md:flex-row md:items-center">
+        <a href={p.images[0] || p.image_url || "/demo/p1.jpg"} target="_blank" rel="noreferrer" className="relative shrink-0">
+          <img src={thumb(p.images[0] || p.image_url) || "/demo/p1.jpg"} alt="" loading="lazy" className="h-28 w-full rounded-xl object-cover md:h-20 md:w-28" />
+          {p.images.length > 1 && <span className="absolute bottom-1 left-1 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-bold text-primary">{p.images.length} صور</span>}
+        </a>
+        <div className="min-w-0 flex-1">
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${REVIEW[p.review_status].cls}`}>{REVIEW[p.review_status].label}</span>
+          {p.category !== "residential" && <span className="ms-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-bold text-primary">{CATEGORY_LABEL[p.category] ?? p.category}</span>}
+          {p.owner_lead_id && !p.broker_id && <span className="ms-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground">عرض مالك</span>}
+          {p.is_assignment && <span className="ms-1.5 rounded-full bg-[#e76f51] px-2.5 py-0.5 text-[11px] font-bold text-white">تنازل{p.asg_doc_checked_at ? " · العقد متراجع" : ""}</span>}
+          {(p.mall_id || p.compound_id) && unitNo(p.title) && <span className="ms-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground" dir="ltr">وحدة {unitNo(p.title)}</span>}
+          {p.listing_no != null && <span className="ms-1.5 text-[11px] font-bold text-muted-foreground" dir="ltr">VA-{p.listing_no}</span>}
+          <p className="mt-1 truncate font-bold text-primary"><a href={`/properties/${p.id}`} target="_blank" rel="noreferrer" className="hover:underline">{p.title}</a></p>
+          <p className="text-sm text-muted-foreground">{formatPrice(Number(p.price))} ج.م{PRICE_UNIT_LABEL[p.price_unit ?? ""] ?? ""} · {p.status} · {p.type} · {p.area === p.city ? p.city : `${p.area}، ${p.city}`} · {!p.broker_id && p.owner_lead_id ? "بدون وسيط" : brokerName(p.broker_id)}</p>
+          {p.is_assignment && <p className="text-xs font-semibold text-[#e76f51]">{p.asg_developer ?? "—"} · عقد {p.asg_contract_price != null ? formatPrice(Number(p.asg_contract_price)) : "—"} · مدفوع {p.asg_paid != null ? formatPrice(Number(p.asg_paid)) : "—"} · باقي {p.asg_remaining != null ? formatPrice(Number(p.asg_remaining)) : "—"}{p.asg_months ? ` على ${p.asg_months} شهر` : ""}</p>}
+          {(p.payment_method === "installment" || p.payment_method === "both") && <p className="text-xs font-semibold text-teal">{p.payment_method === "both" ? "كاش أو تقسيط" : "تقسيط"}{p.down_payment != null ? ` · مقدم ${formatPrice(Number(p.down_payment))}` : ""}{p.installment_years ? ` · ${p.installment_years} سنين` : ""}{p.monthly_installment != null ? ` · قسط ${formatPrice(Number(p.monthly_installment))}` : ""}</p>}
+          {p.owner && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="font-bold text-primary">المالك: {p.owner.name}</span>
+              <a href={`tel:+${p.owner.phone}`} dir="ltr" className="font-semibold text-primary underline">+{p.owner.phone}</a>
+              <a href={waLink(p.owner.phone, `مرحبًا ${p.owner.name}، معك فريق فاليو عقار بخصوص إعلانك: ${p.title}`)} target="_blank" rel="noreferrer" className="font-bold text-whatsapp">واتساب</a>
+              <span className={`text-xs font-bold ${p.owner.phone_verified ? "text-teal" : "text-muted-foreground"}`}>{p.owner.phone_verified ? "✓ رقم مؤكَّد" : "رقم غير مؤكَّد"}</span>
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {p.review_status !== "approved" && <button className={btnPrimary} onClick={() => upd(p.id, { review_status: "approved", review_note: null }, "تم الاعتماد")}><Check className="size-4" />اعتماد</button>}
+          {p.is_assignment && <AssignmentDocs propertyId={p.id} />}
+          <AvailabilitySelect p={p} onChanged={reload} />
+          <button className={btnOutline} onClick={() => setEditing(p)}><Pencil className="size-4" />تعديل</button>
+          <DeleteButton kind="property" id={p.id} name={p.title} onDone={reload} />
+          <button className={p.is_highlight ? btnPrimary : btnOutline} title={p.highlight_requested_at ? "الشركة طالبة ترشيحه" : "عرض بسعر مميز"} onClick={async () => {
+            if (p.is_highlight) { await upd(p.id, { is_highlight: false }, "اتشال من العروض المميزة"); return; }
+            const reason = prompt("ليه ده عرض بسعر مميز؟ (سطر واحد بيظهر للناس)", p.highlight_reason ?? ""); if (!reason?.trim()) return;
+            const y = prompt("عائد سنوي تقريبي % (اختياري — سيبه فاضي لو مفيش)", p.highlight_yield?.toString() ?? "");
+            await upd(p.id, { is_highlight: true, highlight_reason: reason.trim().slice(0, 160), highlight_yield: y && Number(y) > 0 ? Number(y) : null }, "اتضاف للعروض المميزة");
+          }}>{p.is_highlight ? "★ سعر مميز" : p.highlight_requested_at ? "★ مطلوب ترشيحه" : "☆ سعر مميز"}</button>
+          <button className={p.verified_at ? btnPrimary : btnOutline} title="فريق فاليو عقار عاين العقار على الطبيعة" onClick={async () => {
+            if (p.verified_at) { if (confirm("تشيل علامة «متحقق منه»؟")) await upd(p.id, { verified_at: null }, "اتشالت علامة متحقق منه"); return; }
+            const note = prompt("ملاحظة المعاينة (اختياري — بتظهر للناس، مثلاً: عاينه أحمد ومطابق للصور)", ""); if (note === null) return;
+            await upd(p.id, { verified_at: new Date().toISOString(), verified_note: note.trim().slice(0, 160) || null }, "اتعلّم «متحقق منه»");
+          }}>{p.verified_at ? "✓ متحقق منه" : "متحقق منه؟"}</button>
+          {p.review_status !== "rejected" && <button className={btnOutline} onClick={() => { const note = prompt(p.review_status === "approved" ? "سبب الإخفاء (يظهر للوسيط)" : "سبب الرفض (يظهر للوسيط)"); if (note === null) return; upd(p.id, { review_status: "rejected", review_note: note.slice(0, 500) || null }, p.review_status === "approved" ? "تم إخفاء العقار" : "تم الرفض"); }}><X className="size-4" />{p.review_status === "approved" ? "إخفاء" : "رفض"}</button>}
+          <button title="الموقع على الخريطة" onClick={() => setLocFor(locFor === p.id ? null : p.id)} className={`grid size-11 place-items-center rounded-xl border ${p.lat != null ? "text-teal" : "text-muted-foreground"}`} aria-label="الموقع على الخريطة">📍</button>
+          <button aria-label="تمييز" className={`grid size-11 place-items-center rounded-xl border ${p.is_featured ? "bg-teal text-accent-foreground" : "text-primary"}`} onClick={() => upd(p.id, { is_featured: !p.is_featured }, p.is_featured ? "أُلغي التمييز" : "تم التمييز")}><Star className="size-4" /></button>
+        </div>
+      </div>
+      {locFor === p.id && <LocationEditor id={p.id} initial={p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null} onDone={() => { setLocFor(null); reload(); }} />}
+      </div>
+  );
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -481,60 +648,27 @@ function ReviewAdmin({ brokers, reload }: { brokers: AdminBroker[]; reload: () =
           <option value="">كل المناطق</option>{areas.map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
       </div>
-      {!q.data ? <div className="h-40 animate-pulse rounded-2xl bg-muted" /> : <p className="text-xs font-bold text-muted-foreground">{formatPrice(list.length)} عقار</p>}
+      {!q.data ? <div className="h-40 animate-pulse rounded-2xl bg-muted" /> : (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full border bg-card p-0.5" role="group" aria-label="طريقة العرض">
+            {([["groups", "حسب المول / الكمبوند"], ["list", "القايمة"]] as const).map(([k, v]) => (
+              <button key={k} type="button" aria-pressed={view === k} onClick={() => { setView(k); setGroup(null); setShown(PAGE); }}
+                className={`h-8 rounded-full px-3 text-xs font-bold ${view === k ? "bg-primary text-primary-foreground" : "text-primary"}`}>{v}</button>
+            ))}
+          </div>
+          <p className="text-xs font-bold text-muted-foreground">{formatPrice(list.length)} عقار</p>
+          {status !== "pending" && all.some((p) => p.review_status === "pending") && (
+            <button type="button" onClick={() => { setStatus("pending"); setShown(PAGE); }} className="h-8 rounded-full bg-amber-100 px-3 text-xs font-bold text-amber-900">
+              {formatPrice(all.filter((p) => p.review_status === "pending").length)} قيد المراجعة
+            </button>
+          )}
+        </div>
+      )}
       {q.data && list.length === 0 && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{status === "pending" ? <>مفيش عقارات قيد المراجعة. <button className="font-bold text-primary underline" onClick={() => { setStatus(""); setShown(PAGE); }}>عرض كل الحالات</button></> : "لا توجد عقارات."}</p>}
-      {list.slice(0, shown).map((p) => (
-        <div key={p.id} className="rounded-2xl border bg-card">
-        <div className="flex flex-col gap-3 p-3 md:flex-row md:items-center">
-          <a href={p.images[0] || p.image_url || "/demo/p1.jpg"} target="_blank" rel="noreferrer" className="relative shrink-0">
-            <img src={thumb(p.images[0] || p.image_url) || "/demo/p1.jpg"} alt="" loading="lazy" className="h-28 w-full rounded-xl object-cover md:h-20 md:w-28" />
-            {p.images.length > 1 && <span className="absolute bottom-1 left-1 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-bold text-primary">{p.images.length} صور</span>}
-          </a>
-          <div className="min-w-0 flex-1">
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${REVIEW[p.review_status].cls}`}>{REVIEW[p.review_status].label}</span>
-            {p.category !== "residential" && <span className="ms-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-bold text-primary">{CATEGORY_LABEL[p.category] ?? p.category}</span>}
-            {p.owner_lead_id && !p.broker_id && <span className="ms-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground">عرض مالك</span>}
-            {p.is_assignment && <span className="ms-1.5 rounded-full bg-[#e76f51] px-2.5 py-0.5 text-[11px] font-bold text-white">تنازل{p.asg_doc_checked_at ? " · العقد متراجع" : ""}</span>}
-            {p.listing_no != null && <span className="ms-1.5 text-[11px] font-bold text-muted-foreground" dir="ltr">VA-{p.listing_no}</span>}
-            <p className="mt-1 truncate font-bold text-primary"><a href={`/properties/${p.id}`} target="_blank" rel="noreferrer" className="hover:underline">{p.title}</a></p>
-            <p className="text-sm text-muted-foreground">{formatPrice(Number(p.price))} ج.م{PRICE_UNIT_LABEL[p.price_unit ?? ""] ?? ""} · {p.status} · {p.type} · {p.area === p.city ? p.city : `${p.area}، ${p.city}`} · {!p.broker_id && p.owner_lead_id ? "بدون وسيط" : brokerName(p.broker_id)}</p>
-            {p.is_assignment && <p className="text-xs font-semibold text-[#e76f51]">{p.asg_developer ?? "—"} · عقد {p.asg_contract_price != null ? formatPrice(Number(p.asg_contract_price)) : "—"} · مدفوع {p.asg_paid != null ? formatPrice(Number(p.asg_paid)) : "—"} · باقي {p.asg_remaining != null ? formatPrice(Number(p.asg_remaining)) : "—"}{p.asg_months ? ` على ${p.asg_months} شهر` : ""}</p>}
-            {(p.payment_method === "installment" || p.payment_method === "both") && <p className="text-xs font-semibold text-teal">{p.payment_method === "both" ? "كاش أو تقسيط" : "تقسيط"}{p.down_payment != null ? ` · مقدم ${formatPrice(Number(p.down_payment))}` : ""}{p.installment_years ? ` · ${p.installment_years} سنين` : ""}{p.monthly_installment != null ? ` · قسط ${formatPrice(Number(p.monthly_installment))}` : ""}</p>}
-            {p.owner && (
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <span className="font-bold text-primary">المالك: {p.owner.name}</span>
-                <a href={`tel:+${p.owner.phone}`} dir="ltr" className="font-semibold text-primary underline">+{p.owner.phone}</a>
-                <a href={waLink(p.owner.phone, `مرحبًا ${p.owner.name}، معك فريق فاليو عقار بخصوص إعلانك: ${p.title}`)} target="_blank" rel="noreferrer" className="font-bold text-whatsapp">واتساب</a>
-                <span className={`text-xs font-bold ${p.owner.phone_verified ? "text-teal" : "text-muted-foreground"}`}>{p.owner.phone_verified ? "✓ رقم مؤكَّد" : "رقم غير مؤكَّد"}</span>
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {p.review_status !== "approved" && <button className={btnPrimary} onClick={() => upd(p.id, { review_status: "approved", review_note: null }, "تم الاعتماد")}><Check className="size-4" />اعتماد</button>}
-            {p.is_assignment && <AssignmentDocs propertyId={p.id} />}
-            <AvailabilitySelect p={p} onChanged={reload} />
-            <button className={btnOutline} onClick={() => setEditing(p)}><Pencil className="size-4" />تعديل</button>
-            <DeleteButton kind="property" id={p.id} name={p.title} onDone={reload} />
-            <button className={p.is_highlight ? btnPrimary : btnOutline} title={p.highlight_requested_at ? "الشركة طالبة ترشيحه" : "عرض بسعر مميز"} onClick={async () => {
-              if (p.is_highlight) { await upd(p.id, { is_highlight: false }, "اتشال من العروض المميزة"); return; }
-              const reason = prompt("ليه ده عرض بسعر مميز؟ (سطر واحد بيظهر للناس)", p.highlight_reason ?? ""); if (!reason?.trim()) return;
-              const y = prompt("عائد سنوي تقريبي % (اختياري — سيبه فاضي لو مفيش)", p.highlight_yield?.toString() ?? "");
-              await upd(p.id, { is_highlight: true, highlight_reason: reason.trim().slice(0, 160), highlight_yield: y && Number(y) > 0 ? Number(y) : null }, "اتضاف للعروض المميزة");
-            }}>{p.is_highlight ? "★ سعر مميز" : p.highlight_requested_at ? "★ مطلوب ترشيحه" : "☆ سعر مميز"}</button>
-            <button className={p.verified_at ? btnPrimary : btnOutline} title="فريق فاليو عقار عاين العقار على الطبيعة" onClick={async () => {
-              if (p.verified_at) { if (confirm("تشيل علامة «متحقق منه»؟")) await upd(p.id, { verified_at: null }, "اتشالت علامة متحقق منه"); return; }
-              const note = prompt("ملاحظة المعاينة (اختياري — بتظهر للناس، مثلاً: عاينه أحمد ومطابق للصور)", ""); if (note === null) return;
-              await upd(p.id, { verified_at: new Date().toISOString(), verified_note: note.trim().slice(0, 160) || null }, "اتعلّم «متحقق منه»");
-            }}>{p.verified_at ? "✓ متحقق منه" : "متحقق منه؟"}</button>
-            {p.review_status !== "rejected" && <button className={btnOutline} onClick={() => { const note = prompt(p.review_status === "approved" ? "سبب الإخفاء (يظهر للوسيط)" : "سبب الرفض (يظهر للوسيط)"); if (note === null) return; upd(p.id, { review_status: "rejected", review_note: note.slice(0, 500) || null }, p.review_status === "approved" ? "تم إخفاء العقار" : "تم الرفض"); }}><X className="size-4" />{p.review_status === "approved" ? "إخفاء" : "رفض"}</button>}
-            <button title="الموقع على الخريطة" onClick={() => setLocFor(locFor === p.id ? null : p.id)} className={`grid size-11 place-items-center rounded-xl border ${p.lat != null ? "text-teal" : "text-muted-foreground"}`} aria-label="الموقع على الخريطة">📍</button>
-            <button aria-label="تمييز" className={`grid size-11 place-items-center rounded-xl border ${p.is_featured ? "bg-teal text-accent-foreground" : "text-primary"}`} onClick={() => upd(p.id, { is_featured: !p.is_featured }, p.is_featured ? "أُلغي التمييز" : "تم التمييز")}><Star className="size-4" /></button>
-          </div>
-        </div>
-        {locFor === p.id && <LocationEditor id={p.id} initial={p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null} onDone={() => { setLocFor(null); reload(); }} />}
-        </div>
-      ))}
+      {view === "list" ? <>
+      {list.slice(0, shown).map(row)}
       {list.length > shown && <button className={`${btnOutline} w-full`} onClick={() => setShown(shown + PAGE)}>عرض المزيد ({formatPrice(list.length - shown)})</button>}
+      </> : q.data && <ListingGroups list={list} places={places.data} brokerName={brokerName} open={group} onOpen={(g) => { setGroup(g); setShown(PAGE); }} shown={shown} onMore={() => setShown(shown + PAGE)} row={row} />}
     </div>
   );
 }
