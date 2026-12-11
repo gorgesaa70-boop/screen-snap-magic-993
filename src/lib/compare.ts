@@ -33,6 +33,7 @@ export function toggleCompare(id: string) {
   if (ids.includes(id)) { write(ids.filter((x) => x !== id)); return true; }
   if (ids.length >= COMPARE_MAX) return false;
   write([...ids, id]);
+  if (typeof window !== "undefined") void import("./vaie").then((m) => m.trackItem("compare", "property", id)).catch(() => {});
   return true;
 }
 

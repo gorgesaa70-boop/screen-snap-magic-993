@@ -61,7 +61,11 @@ function queue(kind: Kind, id: string, now = false) {
 }
 
 export const trackView = (id: string) => queue("view", id, true);
-export const trackContact = (id: string) => queue("contact", id, true);
+export const trackContact = (id: string) => {
+  queue("contact", id, true);
+  // The intelligence engine's own record (loaded lazily; it skips bots and visitors who turned personalisation off).
+  if (typeof window !== "undefined") void import("./vaie").then((m) => m.trackItem("contact", "property", id)).catch(() => {});
+};
 
 /** Count a showing once the element is at least half on screen. */
 export function useImpression<T extends Element>(id: string | null | undefined) {

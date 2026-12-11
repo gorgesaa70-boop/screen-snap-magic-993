@@ -11,6 +11,7 @@ import { AvailabilityBadge, availabilityOf, byAvailability } from "@/components/
 import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { Gallery, PlaceMap } from "@/components/site/Gallery";
 import { t, useLang } from "@/lib/i18n";
+import { useItemView } from "@/lib/vaie";
 import { thumb } from "@/lib/images";
 import { ReportButton } from "@/components/site/ReportButton";
 
@@ -49,6 +50,7 @@ function MallPage() {
   const { id } = Route.useParams();
   const initial = Route.useLoaderData();
   const mall = useQuery({ queryKey: ["mall", id], queryFn: () => fetchMall(id), initialData: initial });
+  useItemView("mall", mall.data ? id : null);
   const units = useQuery({ queryKey: ["mall-units", id], queryFn: () => fetchMallUnits(id) });
   const brokerIds = [...new Set((units.data ?? []).map((u) => u.broker_id).filter(Boolean))] as string[];
   const brokers = useQuery({

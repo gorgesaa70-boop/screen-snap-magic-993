@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapPin, ChevronLeft, ChevronRight, Navigation } from "lucide-react";
 import { brandPin, createMap, googleMapsLink, loadLeaflet } from "@/lib/osm";
 import { t } from "@/lib/i18n";
+import { notePhoto } from "@/lib/vaie";
 import { thumb } from "@/lib/images";
 
 /** Read-only map with the brand pin (free OpenStreetMap) and a link that opens Google Maps for directions. */
@@ -34,6 +35,7 @@ export function PlaceMap({ lat, lng, label }: { lat: number; lng: number; label?
 /** Main photo with thumbnails; swipeable strip on phones. */
 export function Gallery({ images, title, children }: { images: string[]; title: string; children?: React.ReactNode }) {
   const [i, setI] = useState(0);
+  useEffect(() => { if (i) notePhoto(i); }, [i]);
   const go = (d: number) => setI((x) => (x + d + images.length) % images.length);
   return (
     <>

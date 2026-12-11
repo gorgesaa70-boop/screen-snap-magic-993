@@ -1,7 +1,7 @@
 import { cleanPhone } from "@/lib/phone";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { MapPin, CalendarClock, Wallet, CheckCircle2 } from "lucide-react";
 import { getAttribution } from "@/lib/attribution";
@@ -13,6 +13,7 @@ import { UNIT_STATUS, fetchProject, projectCover, type UnitRow } from "@/compone
 import { InstallmentCalc, ShareButton } from "@/components/site/CustomerTools";
 import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { amenitiesLabel, t, useLang } from "@/lib/i18n";
+import { focusUnit, trackCurrent, useItemView } from "@/lib/vaie";
 import { ContactActions, contactNumber, pickScroll } from "@/components/site/ContactActions";
 import { ReferButton } from "@/components/site/ReferButton";
 import { ReportButton } from "@/components/site/ReportButton";
@@ -51,6 +52,8 @@ function ProjectPage() {
   const q = useQuery({ queryKey: ["project", id], queryFn: () => fetchProject(id), initialData: initial });
   const [status, setStatus] = useState("available");
   const [picked, setPicked] = useState<UnitRow | null>(null);
+  useItemView("project", q.data ? id : null);
+  useEffect(() => { focusUnit("project_unit", picked?.id); }, [picked]);
   const units = useMemo(() => (q.data?.units ?? []).filter((u) => !status || u.status === status), [q.data, status]);
 
   if (!q.data) return <PageShell><div className="mx-auto max-w-md p-10 text-center"><h1 className="text-xl font-bold text-primary">{t("المشروع غير متاح")}</h1><Link to="/projects" className={`${btnOutline} mt-6`}>{t("كل المشروعات")}</Link></div></PageShell>;
@@ -170,7 +173,7 @@ function ProjectInquiry({ project, projectId, unit, onClearUnit }: { project: st
       property_type: unit?.unit_type ?? null, budget: unit?.price ?? null,
       details: [about, details.trim()].filter(Boolean).join("\n").slice(0, 1000), utm: getAttribution(),
     });
-    if (!error) trackMeta("Lead");
+    if (!error) { trackMeta("Lead"); trackCurrent("contact"); }
     setBusy(false);
     if (error) { toast.error(t("ماتبعتش، جرّب تاني")); return; }
     setDone(true);

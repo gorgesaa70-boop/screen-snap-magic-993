@@ -1,7 +1,7 @@
 import { cleanPhone } from "@/lib/phone";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { MapPin, CalendarClock, Wallet, CheckCircle2, Building2 } from "lucide-react";
 import { getAttribution } from "@/lib/attribution";
@@ -14,6 +14,7 @@ import { UNIT_STATUS, compoundCover, compoundWhere, developerLabel, fetchCompoun
 import { InstallmentCalc, ShareButton } from "@/components/site/CustomerTools";
 import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { amenitiesLabel, t, useLang } from "@/lib/i18n";
+import { focusUnit, trackCurrent, useItemView } from "@/lib/vaie";
 import { ContactActions, contactNumber, pickScroll } from "@/components/site/ContactActions";
 import { ReferButton } from "@/components/site/ReferButton";
 import { ReportButton } from "@/components/site/ReportButton";
@@ -55,6 +56,8 @@ function CompoundPage() {
   const [type, setType] = useState("");
   const [building, setBuilding] = useState("");
   const [picked, setPicked] = useState<CompoundUnitRow | null>(null);
+  useItemView("compound", q.data ? id : null);
+  useEffect(() => { focusUnit("compound_unit", picked?.id); }, [picked]);
   const all = useMemo(() => q.data?.units ?? [], [q.data]);
   const types = useMemo(() => [...new Set(all.map((u) => u.unit_type))], [all]);
   const buildings = useMemo(() => [...new Set(all.map((u) => u.building).filter((b): b is string => !!b))], [all]);
@@ -206,7 +209,7 @@ function CompoundInquiry({ compound, compoundId, unit, onClearUnit }: { compound
       property_type: unit?.unit_type ?? null, budget: unit?.price ?? null,
       details: [about, details.trim()].filter(Boolean).join("\n").slice(0, 1000), utm: getAttribution(),
     });
-    if (!error) trackMeta("Lead");
+    if (!error) { trackMeta("Lead"); trackCurrent("contact"); }
     setBusy(false);
     if (error) { toast.error(t("ماتبعتش، جرّب تاني")); return; }
     setDone(true);
