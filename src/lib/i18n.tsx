@@ -1206,6 +1206,12 @@ const EN: Record<string, string> = {
   "ابعت طلب سكن": "Send a housing request",
   "شوف كل مقدمي الخدمة": "See all service providers",
   "باقات الإعلان على فاليو عقار": "Advertising plans on Value Aqar",
+  "خصّص تجربتي": "Personalise my experience",
+  "بنتعلم من العقارات اللي بتفتحها وتحفظها وتدور عليها عشان نرشّحلك المناسب. مش بنبيع البيانات دي ولا بنستخدمها في إعلانات جهات تانية، وبتتمسح بعد 90 يوم.": "We learn from the listings you open, save and search for to suggest what suits you. We don't sell this data or use it for third-party ads, and it is deleted after 90 days.",
+  "هنمسح نشاطك المسجّل ومش هنسجّل تاني لحد ما تفتحها. متأكد؟": "We'll delete your recorded activity and stop recording until you turn it back on. Are you sure?",
+  "التخصيص اشتغل": "Personalisation is on",
+  "التخصيص اتقفل ونشاطك اتمسح": "Personalisation is off and your activity was deleted",
+  "حصلت مشكلة، جرّب تاني": "Something went wrong, try again",
 };
 
 /** «الخدمات» on a compound or project means its facilities, not the services section. */

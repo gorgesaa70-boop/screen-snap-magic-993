@@ -10,6 +10,7 @@ import { inputCls } from "./ui";
 import { t, useLang } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/seo";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
+import { trackCurrent, trackItem } from "@/lib/vaie";
 
 /** Favourites of the signed-in user (ids only), shared by every heart on the page. */
 export function useFavorites() {
@@ -27,6 +28,7 @@ export function useFavorites() {
       : await supabase.from("favorites").insert({ property_id: id });
     if (error) { toast.error(t("تعذّر الحفظ")); return; }
     toast.success(on ? t("اتشال من المفضلة") : t("اتحفظ في المفضلة ♥"));
+    trackItem(on ? "unsave" : "save", "property", id);
     qc.invalidateQueries({ queryKey: ["favorites"] });
   }
   return { ids: q.data ?? new Set<string>(), toggle };
@@ -56,6 +58,7 @@ export function ShareButton({ title }: { title: string }) {
   // Always the public domain, even when the page is opened from a preview or editor address.
   const url = typeof window === "undefined" ? "" : `${SITE_URL}${window.location.pathname}${window.location.search}`;
   async function share() {
+    trackCurrent("share");
     if (typeof navigator !== "undefined" && navigator.share) {
       try { await navigator.share({ title, url }); } catch { /* cancelled */ }
       return;

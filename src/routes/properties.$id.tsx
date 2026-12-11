@@ -24,6 +24,7 @@ import { TYPE_GROUPS } from "@/components/site/search";
 import { pageHead, unavailableHead, breadcrumbs, priceText, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { ContactActions } from "@/components/site/ContactActions";
 import { trackContact, trackView } from "@/lib/track";
+import { useItemView } from "@/lib/vaie";
 import { ReferButton } from "@/components/site/ReferButton";
 import { ReportButton } from "@/components/site/ReportButton";
 import { landingOf, landingPath, landingTitle } from "@/lib/landings";
@@ -91,6 +92,7 @@ function PropertyPage() {
   const q = useQuery({ queryKey: ["property", id], queryFn: () => fetchProperty(id), initialData: initial });
   const counted = q.data && !q.data.p.isDemo ? q.data.p.id : null;
   useEffect(() => { if (counted) trackView(counted); }, [counted]);
+  useItemView("property", counted);
   if (q.isLoading) return <PageShell><div className="mx-auto max-w-5xl p-6"><div className="aspect-video animate-pulse rounded-2xl bg-muted" /></div></PageShell>;
   if (!q.data) return <PageShell><div className="mx-auto max-w-md p-10 text-center"><h1 className="text-xl font-bold text-primary">{t("العقار غير متاح")}</h1><Link to="/" className={`${btnOutline} mt-6`}>{t("الرئيسية")}</Link></div></PageShell>;
   const { p, broker, sourceUrl, coBroke } = q.data;

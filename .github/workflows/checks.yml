@@ -49,3 +49,7 @@ jobs:
         run: node supabase/tests/run.mjs
         env:
           PGLITE_DIR: ${{ runner.temp }}/pglite
+      - name: Intelligence engine checks (release 64)
+        run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie.test.mjs
+        env:
+          PGLITE_DIR: ${{ runner.temp }}/pglite

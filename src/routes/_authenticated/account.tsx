@@ -10,6 +10,7 @@ import { PhoneOtp } from "@/components/auth/PhoneOtp";
 import { btnOutline, btnPrimary, inputCls } from "@/components/site/ui";
 import { useMe } from "@/hooks/useAuth";
 import { deleteMyAccount } from "@/lib/account.functions";
+import { PersonalizationCard } from "@/components/site/PersonalizationCard";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({ meta: [{ title: "حسابي | فاليو عقار" }, { name: "robots", content: "noindex" }] }),
@@ -40,6 +41,7 @@ function AccountPage() {
           )}
         </div>
         {user.email && !user.email.endsWith(".invalid") && <ChangePassword email={user.email} />}
+        <PersonalizationCard />
         <DeleteAccount isAdmin={!!me?.isAdmin} hasBusiness={!!me?.broker} />
         <p className="text-xs text-muted-foreground">
           <Link to="/privacy" className="font-bold text-primary hover:text-teal">سياسة الخصوصية</Link> · <Link to="/terms" className="font-bold text-primary hover:text-teal">شروط الاستخدام</Link>

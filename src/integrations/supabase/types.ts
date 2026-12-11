@@ -106,6 +106,9 @@ export type Database = {
       }
       app_settings: {
         Row: {
+          vaie_profiles: boolean
+          vaie_retention_days: number
+          vaie_tracking: boolean
           android_url: string | null
           announce_ar: string | null
           announce_en: string | null
@@ -6215,6 +6218,12 @@ export type Database = {
         Args: { _device: string; _platform: string }
         Returns: undefined
       }
+      link_my_device: { Args: { _device: string }; Returns: number }
+      my_interest_profile: { Args: { _device?: string }; Returns: Json }
+      my_personalization: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_personalization: { Args: { _device?: string; _on: boolean }; Returns: boolean }
+      track_events: { Args: { _device: string; _events: Json }; Returns: number }
+      vaie_quality: { Args: { _days?: number }; Returns: Json }
       track_app_search: {
         Args: { _device: string; _label: string; _results: number }
         Returns: undefined

@@ -11,6 +11,7 @@ import { formatPrice } from "@/components/site/data";
 import { DEAL_KINDS, OPP_KINDS, fetchOpportunity, investmentRange, oppNo } from "@/lib/investments";
 import { pageHead, unavailableHead, breadcrumbs } from "@/lib/seo";
 import { t, useLang } from "@/lib/i18n";
+import { useItemView } from "@/lib/vaie";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 import { ReportButton } from "@/components/site/ReportButton";
 
@@ -32,6 +33,7 @@ function OpportunityPage() {
   const { id } = Route.useParams();
   const initial = Route.useLoaderData();
   const q = useQuery({ queryKey: ["opportunity", id], queryFn: () => fetchOpportunity(id), initialData: initial });
+  useItemView("opportunity", q.data ? id : null);
   const { user } = useSessionUser();
   const access = useQuery({
     queryKey: ["opportunity-access", id, user?.id], enabled: !!user,

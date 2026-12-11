@@ -6,7 +6,7 @@ import { LEGAL_UPDATED, type LegalDoc } from "@/lib/legal-content";
 import { useLang } from "@/lib/i18n";
 
 /** Privacy / terms / account-deletion layout, in the visitor's language. The WhatsApp number is not printed. */
-export function LegalPage({ doc }: { doc: Record<"ar" | "en", LegalDoc> }) {
+export function LegalPage({ doc, extra }: { doc: Record<"ar" | "en", LegalDoc>; extra?: React.ReactNode }) {
   const { lang } = useLang();
   const d = doc[lang];
   const en = lang === "en";
@@ -27,6 +27,7 @@ export function LegalPage({ doc }: { doc: Record<"ar" | "en", LegalDoc> }) {
             )}
           </section>
         ))}
+        {extra}
         <div className="flex flex-wrap items-center gap-3 border-t pt-5">
           <a href={waLink(null, en ? "Hello Value Aqar" : "أهلاً فاليو عقار")} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-whatsapp px-5 text-sm font-bold text-primary-foreground hover:brightness-95">
             <MessageCircle className="size-4" />{en ? "Message us on WhatsApp" : "راسلنا على واتساب"}
