@@ -23,8 +23,10 @@ import { downPct } from "@/lib/installments";
 import { WhatsAppMark } from "./FloatingWhatsApp";
 import { thumb } from "@/lib/images";
 import { trackContact, useImpression } from "@/lib/track";
+import { usePersonal } from "@/lib/vaie-personal";
+import { rankResults } from "@/lib/vaie-rank";
 
-function SectionHead({ eyebrow, title, action }: { eyebrow: string; title: string; action?: React.ReactNode }) {
+export function SectionHead({ eyebrow, title, action }: { eyebrow: string; title: string; action?: React.ReactNode }) {
   return (
     <div className="mb-6 flex items-end md:mb-8 justify-between gap-4">
       <div>
@@ -172,7 +174,13 @@ export function FeaturedProperties({ filters, onClear }: { filters: Filters; onC
   const { data: properties = [], isLoading, isError } = filtered || everything.data ? everything : base;
   // Pins rotate per visit: picked once per list so the order doesn't jump while the visitor scrolls.
   const pins = useHomePins();
-  const results = useMemo(() => (filtered ? applyFilters(properties, filters) : withPins(properties, pins)), [filtered, properties, filters, pins]);
+  // Search results: in the order that fits this visitor best (when the engine knows them); the plain list keeps its pins and mix.
+  const { pub, profile } = usePersonal();
+  const results = useMemo(() => {
+    if (!filtered) return withPins(properties, pins);
+    const found = applyFilters(properties, filters);
+    return profile ? rankResults(found, profile, { weights: pub.weights, popularity: pub.popular }) : found;
+  }, [filtered, properties, filters, pins, profile, pub]);
   // Show a few first (the home page was very long on phones); more on request. Reset when the search changes.
   const step = filtered ? 12 : 6;
   const [shown, setShown] = useState(step);

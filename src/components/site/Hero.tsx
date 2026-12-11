@@ -9,6 +9,7 @@ import { CITY_NAMES, CITIES, FINISHING_LABEL, formatPrice, useLocations } from "
 import { applyFilters, emptyFilters, extraCount, GROUP_LABELS, isEmpty, SEARCH_TYPES_FOR, type Filters } from "./search";
 import { trackAppSearch } from "@/lib/app-metrics";
 import { trackSearch } from "@/lib/vaie";
+import { parseQuery } from "@/lib/query-parse";
 import { fetchSearchEverything } from "./search-everything";
 import { fetchOpportunities } from "@/lib/investments";
 import { LiveStrip } from "./LiveStrip";
@@ -32,9 +33,9 @@ const PURPOSES: [string, string][] = [["بيع", "للبيع"], ["إيجار", "
 /** Price range label per purpose: rent is monthly; summer compares the lowest price (usually per night). */
 const PRICE_LABEL: Record<string, string> = { "إيجار": "الإيجار الشهري من (ج.م)", "مصيف": "السعر من (ج.م، لليلة غالبًا)" };
 
-type Props = { draft: Filters; setDraft: (f: Filters) => void; onSearch: () => void; onClear: () => void };
+type Props = { draft: Filters; setDraft: (f: Filters) => void; onSearch: () => void; onClear: () => void; onSmart?: (f: Partial<Filters>) => void };
 
-export function Hero({ draft, setDraft, onSearch, onClear }: Props) {
+export function Hero({ draft, setDraft, onSearch, onClear, onSmart }: Props) {
   useLang();
   useLocations();
   const extras = extraCount(draft);
@@ -211,8 +212,45 @@ export function Hero({ draft, setDraft, onSearch, onClear }: Props) {
             </div>
           )}
         </div>
+        {onSmart && <TypedSearch onSmart={onSmart} />}
         {found && <LiveStrip list={found} />}
       </div>
     </section>
+  );
+}
+
+/** «اكتب طلبك»: one line in plain words → the same filters as the box above (no AI, works offline too). */
+function TypedSearch({ onSmart }: { onSmart: (f: Partial<Filters>) => void }) {
+  useLang();
+  const [text, setText] = useState("");
+  const [note, setNote] = useState<{ understood: string[]; unknown: string[] } | null>(null);
+  const go = () => {
+    const q = text.trim();
+    if (!q) return;
+    const r = parseQuery(q, CITIES);
+    setNote({ understood: r.understood, unknown: r.unknown });
+    if (!r.understood.length) return;
+    trackSearch(r.filters);
+    onSmart(r.filters);
+  };
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); go(); }} className="mt-2 px-1">
+      <div className="flex gap-2">
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={160} enterKeyHint="search"
+          aria-label={t("اكتب طلبك")} placeholder={t("أو اكتب طلبك… مثلاً: شقة في الحي التالت 3 أوض تقسيط تحت 2 مليون")}
+          className="h-10 min-w-0 flex-1 rounded-xl border bg-card px-3 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-teal focus-visible:outline-none" />
+        <button type="submit" aria-label={t("ابحث")} className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:brightness-110">
+          <Search className="size-4" />
+        </button>
+      </div>
+      {note && (
+        <p className="mt-1.5 text-xs text-muted-foreground" aria-live="polite">
+          {note.understood.length
+            ? <>{t("فهمت:")} <span className="font-bold text-primary">{note.understood.map((w) => t(w)).join(" · ")}</span></>
+            : t("مافهمتش الطلب، جرّب تكتب النوع والمنطقة والسعر.")}
+          {note.unknown.length > 0 && <> — {t("لسه مش بنفلتر بـ")} {note.unknown.map((w) => t(w)).join(" و")}</>}
+        </p>
+      )}
+    </form>
   );
 }

@@ -4,6 +4,9 @@ import { Navbar, MobileBar } from "@/components/site/Navbar";
 import { CompareBar } from "@/components/site/CompareBar";
 import { emptyFilters, TYPE_GROUPS, type Filters } from "@/components/site/search";
 import { Hero } from "@/components/site/Hero";
+import { PersonalStrips } from "@/components/site/PersonalStrips";
+import { usePersonal } from "@/lib/vaie-personal";
+import { sectionOrder } from "@/lib/vaie-rank";
 import { Categories, FeaturedProperties, PurposeStrip, InvestmentsStrip, HighlightsStrip, MallsStrip, RequestCTA, Brokers, BrokerServices, Footer } from "@/components/site/Sections";
 
 export const Route = createFileRoute("/")({
@@ -34,19 +37,29 @@ function Index() {
   const pick = (f: Partial<Filters>) => { const n = { ...emptyFilters, ...f }; setDraft(n); setFilters(n); go(); };
   // Header category links land here as /?cat=residential
   useEffect(() => { if (cat) pick({ group: cat }); }, [cat]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Returning visitors: the sections they care about come first (same order as before for everyone else).
+  const { profile } = usePersonal();
+  const strips = {
+    highlights: <HighlightsStrip />,
+    malls: <MallsStrip />,
+    invest: <InvestmentsStrip />,
+    rent: <PurposeStrip status="إيجار" eyebrow="شهري" title="أحدث عقارات للإيجار" onAll={() => pick({ status: "إيجار" })} />,
+    summer: <PurposeStrip status="مصيف" eyebrow="الساحل الشمالي" title="مصيف الساحل — شاليهات وفيلات" onAll={() => pick({ status: "مصيف" })} />,
+  };
+  const order = sectionOrder<keyof typeof strips>([
+    { id: "highlights" }, { id: "malls", kind: "mall" }, { id: "invest", kind: "opportunity" },
+    { id: "rent", purpose: "إيجار" }, { id: "summer", purpose: "مصيف" },
+  ], profile);
   return (
     <div className="min-h-screen">
       <Navbar />
       <main>
         {/* A hero search by type replaces any category group picked before. */}
-        <Hero draft={draft} setDraft={setDraft} onSearch={() => { setFilters(draft.type ? { ...draft, group: "" } : draft); go(); }} onClear={clear} />
+        <Hero draft={draft} setDraft={setDraft} onSearch={() => { setFilters(draft.type ? { ...draft, group: "" } : draft); go(); }} onClear={clear} onSmart={pick} />
         <Categories onPick={pick} status={draft.status} />
+        <PersonalStrips />
         <FeaturedProperties filters={filters} onClear={clear} />
-        <HighlightsStrip />
-        <MallsStrip />
-        <InvestmentsStrip />
-        <PurposeStrip status="إيجار" eyebrow="شهري" title="أحدث عقارات للإيجار" onAll={() => pick({ status: "إيجار" })} />
-        <PurposeStrip status="مصيف" eyebrow="الساحل الشمالي" title="مصيف الساحل — شاليهات وفيلات" onAll={() => pick({ status: "مصيف" })} />
+        {order.map((id) => <div key={id} className="contents">{strips[id]}</div>)}
         <RequestCTA />
         <Brokers />
         <BrokerServices />
