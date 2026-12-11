@@ -12,50 +12,79 @@ import { MALL_KINDS, fetchMalls, type MallRow } from "@/components/site/malls";
 import { inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 import { MallUnitForm } from "./MallUnitForm";
 import { MallUnitsImport } from "./MallUnitsImport";
+import { CardBoard, BoardDetail, UnitRow, unitCounts, unitFigures, unitNumber, byNumber, n, type BoardItem } from "./CardBoard";
 
 export function MallsAdmin({ properties, brokers, reload }: { properties: PropertyRow[]; brokers: BrokerRow[]; reload: () => void }) {
   const [editing, setEditing] = useState<PropertyRow | "new" | "import" | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const malls = useQuery({ queryKey: ["malls-all"], queryFn: () => fetchMalls(true) });
   const units = properties.filter((p) => p.category === "mall");
   const active = brokers.filter((b) => b.is_active).map((b) => ({ id: b.id, name: b.name }));
   const developers = brokers.filter((b) => b.account_type === "developer" && b.is_active).map((b) => ({ id: b.id, name: b.name }));
+  const devName = (id: string | null) => brokers.find((b) => b.id === id)?.name;
   const [name, setName] = useState("");
   if (editing === "import") return <MallUnitsImport brokers={active} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); reload(); }} />;
   if (editing) return <MallUnitForm brokers={active} initial={editing === "new" ? null : editing} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); reload(); }} />;
-  return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border bg-card p-4">
-        <h3 className="mb-3 font-extrabold text-primary">المولات</h3>
-        <form className="mb-4 flex gap-2" onSubmit={async (e) => {
-          e.preventDefault(); const n = name.trim(); if (n.length < 2) return;
-          const { error } = await supabase.from("malls").insert({ name: n, sort_order: (malls.data?.length ?? 0) + 1 });
-          if (error) toast.error(error.message.includes("duplicate") ? "المول موجود بالفعل" : error.message); else { setName(""); malls.refetch(); }
-        }}>
-          <input className={inputCls} placeholder="اسم مول جديد" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
-          <button className={btnOutline}>إضافة</button>
-        </form>
-        <div className="space-y-3">{malls.data?.map((m) => <MallEditor key={m.id} m={m} developers={developers} units={units.filter((u) => u.mall_id === m.id).length} others={(malls.data ?? []).filter((x) => x.id !== m.id)} onSaved={() => malls.refetch()} onDeleted={() => { malls.refetch(); reload(); }} />)}</div>
-      </div>
-      <div className="space-y-3">
-        <button onClick={() => setEditing("new")} className={btnPrimary}><Plus className="size-4" />إضافة وحدة في مول</button>
-        <button onClick={() => setEditing("import")} className={btnOutline}><FileSpreadsheet className="size-4" />رفع وحدات من Excel</button>
-        <ApproveMallUnits units={units} malls={malls.data ?? []} onDone={reload} />
-        {units.length === 0 && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">لا توجد وحدات بعد.</p>}
-        {units.map((p) => (
-          <div key={p.id} className="flex flex-col gap-2 rounded-2xl border bg-card p-3 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
-              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${REVIEW[p.review_status].cls}`}>{REVIEW[p.review_status].label}</span>
-              <p className="mt-1 truncate font-bold text-primary">{p.title}</p>
-              <p className="text-sm text-muted-foreground">{formatPrice(Number(p.price))} ج.م · {p.type} · {p.area}</p>
-            </div>
-            <div className="flex gap-2">
-              <button aria-label="تعديل" onClick={() => setEditing(p)} className="grid size-11 place-items-center rounded-xl border text-primary hover:bg-secondary"><Pencil className="size-4" /></button>
-              <AvailabilitySelect p={p} onChanged={reload} />
-              <button aria-label="حذف" onClick={async () => { if (await adminDelete("property", p.id, p.title)) reload(); }} className="grid size-11 place-items-center rounded-xl border text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /></button>
-            </div>
-          </div>
+  const item = (m: MallRow): BoardItem => {
+    const mine = units.filter((u) => u.mall_id === m.id);
+    const waiting = mine.filter((u) => u.review_status === "pending" || u.review_status === "draft").length;
+    return {
+      id: m.id, name: m.name, sub: `المطور: ${devName(m.developer_id) ?? "مش مربوط بحساب"}`, img: mallImages(m)[0] ?? null, at: m.created_at,
+      keys: [m.location, devName(m.developer_id)],
+      badges: [{ label: MALL_KINDS[m.kind ?? "commercial"] ?? "مول" }, m.is_active ? { label: "ظاهر", tone: "ok" as const } : { label: "مخفي", tone: "warn" as const },
+        ...(waiting ? [{ label: `${n(waiting)} للمراجعة`, tone: "warn" as const }] : [])],
+      ...unitFigures(unitCounts(mine.map((u) => u.availability))),
+    };
+  };
+  const all = malls.data ?? [];
+  const opened = open ? all.find((m) => m.id === open) : undefined;
+  if (opened) {
+    const mine = units.filter((u) => u.mall_id === opened.id)
+      .map((p) => ({ p, no: unitNumber(p.title, p.listing_no != null ? `VA-${p.listing_no}` : "—") }))
+      .sort((x, y) => byNumber(x.no, y.no));
+    return (
+      <BoardDetail item={item(opened)} onBack={() => setOpen(null)} actions={<button onClick={() => setEditing("new")} className={btnPrimary}><Plus className="size-4" />إضافة وحدة</button>}>
+        <MallEditor m={opened} developers={developers} units={mine.length} others={all.filter((x) => x.id !== opened.id)} onSaved={() => malls.refetch()} onDeleted={() => { setOpen(null); malls.refetch(); reload(); }} />
+        <ApproveMallUnits units={mine.map((x) => x.p)} malls={[opened]} onDone={reload} />
+        <h3 className="font-extrabold text-primary">الوحدات ({formatPrice(mine.length)})</h3>
+        {mine.length === 0 && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">لا توجد وحدات في المول ده بعد.</p>}
+        {mine.map(({ p, no }) => (
+          <UnitRow key={p.id} no={no} title={p.title} sub={`${formatPrice(Number(p.price))} ج.م · ${p.type}${p.floor ? ` · ${p.floor}` : ""}${p.listing_no != null ? ` · VA-${p.listing_no}` : ""}`}
+            status={<span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${REVIEW[p.review_status].cls}`}>{REVIEW[p.review_status].label}</span>}>
+            <button aria-label="تعديل" onClick={() => setEditing(p)} className="grid size-11 place-items-center rounded-xl border text-primary hover:bg-secondary"><Pencil className="size-4" /></button>
+            <AvailabilitySelect p={p} onChanged={reload} />
+            <button aria-label="حذف" onClick={async () => { if (await adminDelete("property", p.id, p.title)) reload(); }} className="grid size-11 place-items-center rounded-xl border text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /></button>
+          </UnitRow>
         ))}
-      </div>
+      </BoardDetail>
+    );
+  }
+  const loose = units.filter((u) => !u.mall_id || !all.some((m) => m.id === u.mall_id));
+  return (
+    <div className="space-y-4">
+      <CardBoard title="المولات" count={`${formatPrice(all.length)} مول · ${formatPrice(units.length)} وحدة`} loading={malls.isLoading} empty="مفيش مولات لسه."
+        searchHint="دوّر على مول أو مطور" onOpen={setOpen} items={all.map(item)}
+        actions={<>
+          <button onClick={() => setAdding(!adding)} className={btnPrimary}><Plus className="size-4" />إضافة مول</button>
+          <button onClick={() => setEditing("new")} className={btnOutline}><Plus className="size-4" />إضافة وحدة في مول</button>
+          <button onClick={() => setEditing("import")} className={btnOutline}><FileSpreadsheet className="size-4" />رفع وحدات من Excel</button>
+        </>}
+        toolbar={<>
+          {adding && (
+            <form className="flex gap-2 rounded-2xl border bg-card p-3" onSubmit={async (e) => {
+              e.preventDefault(); const nm = name.trim(); if (nm.length < 2) return;
+              const { error } = await supabase.from("malls").insert({ name: nm, sort_order: all.length + 1 });
+              if (error) toast.error(error.message.includes("duplicate") ? "المول موجود بالفعل" : error.message); else { setName(""); setAdding(false); malls.refetch(); }
+            }}>
+              <input className={inputCls} placeholder="اسم مول جديد" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus />
+              <button className={btnPrimary}>إضافة</button>
+            </form>
+          )}
+          <ApproveMallUnits units={units} malls={all} onDone={reload} />
+        </>}
+      />
+      {loose.length > 0 && <p className="text-xs font-bold text-amber-700">{formatPrice(loose.length)} وحدة مش مربوطة بمول — افتحها من «كل العقارات» واختار المول.</p>}
     </div>
   );
 }
