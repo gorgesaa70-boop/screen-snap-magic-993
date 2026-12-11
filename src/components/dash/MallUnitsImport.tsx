@@ -101,10 +101,10 @@ export function MallUnitsImport({ brokerId, brokers, remaining, onCancel, onDone
           {result.units.length > 0 && (
             <div className="max-h-64 overflow-auto rounded-xl border">
               <table className="w-full min-w-[760px] text-xs">
-                <thead className="sticky top-0 bg-secondary text-primary"><tr>{["صف", "المول", "الوحدة", "النوع", "الدور", "الغرض", "المساحة", "السعر", "راجع"].map((h) => <th key={h} className="p-2 text-start">{h}</th>)}</tr></thead>
+                <thead className="sticky top-0 bg-secondary text-primary"><tr>{["صف", "المول", "رقم الوحدة", "اسم الوحدة", "النوع", "الدور", "الغرض", "المساحة", "السعر", "راجع"].map((h) => <th key={h} className="p-2 text-start">{h}</th>)}</tr></thead>
                 <tbody>
                   {result.units.slice(0, 200).map((u) => (
-                    <tr key={u.row} className="border-t"><td className="p-2">{u.row}</td><td className="p-2">{u.area}</td><td className="p-2">{u.title}</td><td className="p-2">{u.type}</td><td className="p-2">{u.floor}</td><td className="p-2">{u.status}</td><td className="p-2">{formatPrice(u.size)}</td><td className="p-2">{formatPrice(u.price)}</td><td className="p-2 text-amber-700">{u.note ?? ""}</td></tr>
+                    <tr key={u.row} className="border-t"><td className="p-2">{u.row}</td><td className="p-2">{u.area}</td><td className="p-2" dir="ltr">{u.unit_no ?? ""}</td><td className="p-2">{u.title}</td><td className="p-2">{u.type}</td><td className="p-2">{u.floor}</td><td className="p-2">{u.status}</td><td className="p-2">{formatPrice(u.size)}</td><td className="p-2">{formatPrice(u.price)}</td><td className="p-2 text-amber-700">{u.note ?? ""}</td></tr>
                   ))}
                 </tbody>
               </table>

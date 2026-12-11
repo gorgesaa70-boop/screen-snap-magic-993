@@ -74,8 +74,18 @@ export default async function ({ as, sys, expectOk, expectErr, exec }) {
   await expectOk("units added in VALUNIVO are added here (project, compound) and a mall's waits for review", async () => [
     (await sys(`select code, unit_type, size, price, floor from public.project_units where project_id = '${proj}' and code = 'B-7'`))[0],
     (await sys(`select code from public.compound_units where compound_id = '${cmp}' and code = 'V-9'`))[0],
-    (await sys(`select review_status, broker_id, category, price from public.properties where mall_id = '${mall}'`))[0],
-  ], ([a, b, m]) => a && a.unit_type === "دوبلكس" && Number(a.size) === 210 && a.floor === "5" && b && m && m.review_status === "pending" && m.broker_id === DEV && m.category === "mall");
+    (await sys(`select review_status, broker_id, category, price, unit_no from public.properties where mall_id = '${mall}'`))[0],
+  ], ([a, b, m]) => a && a.unit_type === "دوبلكس" && Number(a.size) === 210 && a.floor === "5" && b && m && m.review_status === "pending" && m.broker_id === DEV && m.category === "mall" && m.unit_no === "S-12");
+  // release 63: a mall unit's number apart from its name
+  const mu = (await sys(`select id from public.properties where mall_id = '${mall}'`))[0].id;
+  await sys(`update public.properties set review_status = 'approved' where id = '${mu}'`);
+  await expectOk("a mall unit goes to VALUNIVO with its own number", () => sys(`select public.valunivo_item('property', '${mu}') r`), (r) => r[0].r.unit_no === "S-12");
+  await expectErr("a unit number is 30 characters at most", () => sys(`update public.properties set unit_no = repeat('x', 31) where id = '${mu}'`));
+  await sys(`insert into public.properties (broker_id, mall_id, title, price, type, category, area, city, status, size, review_status)
+    values ('${DEV}', '${mall}', 'G-5-3', 1, 'محل', 'mall', 'x', 'x', 'بيع', 1, 'draft'), ('${DEV}', '${mall}', 'محل واجهة رئيسية', 1, 'محل', 'mall', 'x', 'x', 'بيع', 1, 'draft')`);
+  await exec((await import("node:fs")).readFileSync("supabase/migrations/20261211200000_mall-unit-no.sql", "utf8"));
+  await expectOk("re-running release 63: a unit named by its number gets it, a named one doesn't", () => sys(`select title, unit_no from public.properties where title in ('G-5-3', 'محل واجهة رئيسية') order by title`),
+    (r) => r.length === 2 && r.find((x) => x.title === "G-5-3").unit_no === "G-5-3" && r.find((x) => x.title !== "G-5-3").unit_no === null);
   await expectOk("each change is logged once, unknown items skipped", () => sys(`select id, result from public.valunivo_inbound order by id`),
     (r) => r.length === 11 && r.filter((x) => x.result.startsWith("ok")).length === 9 && r[9].result === "skip: not found" && r[10].result.startsWith("skip"));
   await expectOk("the developer and the admins are told (reserved / sold / rented / withdrawn)", () => sys(`select user_id, type, title from public.notifications where title like 'VALUNIVO:%'`),
