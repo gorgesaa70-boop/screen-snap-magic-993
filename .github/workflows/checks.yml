@@ -57,3 +57,7 @@ jobs:
         run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie-ranking.test.mjs
         env:
           PGLITE_DIR: ${{ runner.temp }}/pglite
+      - name: Intelligence engine intent checks (release 66)
+        run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie-intent.test.mjs
+        env:
+          PGLITE_DIR: ${{ runner.temp }}/pglite

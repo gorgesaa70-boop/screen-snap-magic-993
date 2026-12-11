@@ -10,6 +10,7 @@ import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useMe } from "@/hooks/useAuth";
 import { DashShell } from "@/components/dash/DashShell";
 import { ContactOutcome, OUTCOME_LABEL, Timeline, logActivity } from "@/components/dash/LeadsBoard";
+import { IntentBox } from "@/components/dash/IntentBadge";
 import { DeadlineBadge } from "@/components/dash/Deadline";
 import { MEMBER_ROLES } from "@/components/dash/CompanyTeam";
 import { Field, inputCls, btnOutline, btnPrimary } from "@/components/site/ui";
@@ -144,6 +145,7 @@ function LeadPage() {
               <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">{stageLabel(l.stage, l.purpose)}</span>
             </div>
             <div className="mt-3"><PipelineSteps stage={l.stage} purpose={l.purpose} /></div>
+            <IntentBox l={l} />
             <div className="mt-3 flex flex-wrap gap-2">
               <a onClick={() => logActivity(l.id, "call", "اتصال بالعميل")} href={`tel:${l.phone}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-secondary px-3 text-sm font-bold text-primary" dir="ltr"><Phone className="size-4" />{l.phone}</a>
               <a onClick={() => logActivity(l.id, "whatsapp", "رسالة واتساب")} href={waLink(l.phone, `مرحبًا ${l.name}، معك فريق فاليو عقار`)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-whatsapp px-3 text-sm font-bold text-primary-foreground"><MessageCircle className="size-4" />واتساب</a>

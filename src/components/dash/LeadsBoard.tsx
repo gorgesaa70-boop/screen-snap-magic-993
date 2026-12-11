@@ -10,6 +10,7 @@ import { DeadlineBadge } from "./Deadline";
 import { LeadsBulkDelete } from "./LeadsBulkDelete";
 import { stageLabel, STAGES, STAGES_WITH_DATA, CLOSED_STAGES, LEAD_KINDS, LEAD_SOURCES, leadNo, formatPrice, formatDate, waLink, type BrokerRow, leadKindLabel } from "@/components/site/data";
 import { csvCell } from "@/lib/csv";
+import { IntentBox, IntentPill } from "./IntentBadge";
 
 export type LeadWithProp = {
   id: string;
@@ -41,6 +42,9 @@ export type LeadWithProp = {
   ai_score?: number | null;
   ai_summary?: string | null;
   ai_worth_call?: boolean | null;
+  intent_score?: number | null;
+  intent_confidence?: string | null;
+  intent_reasons?: unknown;
 };
 
 /** How many visible leads share each normalized phone number (duplicate warning, no merging). */
@@ -183,6 +187,7 @@ function LeadCard({ l, onStage, onNotes, onAssign, brokers, onFollowUp, due, dup
             <Link to="/leads/$id" params={{ id: l.id }} className="font-bold text-primary hover:text-teal" dir="ltr">{leadNo(l.lead_no)}</Link>
             {" · "}{LEAD_SOURCES[l.source ?? ""] ?? l.source}{" · "}{formatDate(l.created_at)}
           </p>
+          {l.intent_score != null && <p className="mt-1"><IntentPill l={l} /></p>}
           {dups > 0 && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive"><Users className="size-3" />الرقم ده موجود في {dups} طلب تاني</p>}
         </div>
         <select aria-label="مرحلة المتابعة" value={l.stage} onChange={(e) => onStage(e.target.value)} className={`${inputCls} h-10 w-auto`}>
@@ -201,6 +206,7 @@ function LeadCard({ l, onStage, onNotes, onAssign, brokers, onFollowUp, due, dup
           {l.ai_summary && <p className="mt-1">{l.ai_summary}</p>}
         </div>
       )}
+      <IntentBox l={l} />
       {l.admin_queue_at && <p className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-bold text-destructive">في طابور الإدارة — {l.admin_queue_reason ?? "محتاج إسناد"}</p>}
       {l.transfer_deadline_at && !l.first_response_at && <div className="mt-3"><DeadlineBadge at={l.transfer_deadline_at} /></div>}
       {!l.first_response_at && l.assigned_broker_id && <div className="mt-2"><ContactOutcome leadId={l.id} onDone={onChanged} /></div>}
@@ -252,13 +258,13 @@ export function LeadsBoard({ list, brokers, reload, canDelete = false }: { list:
     setNotified((p) => new Set([...p, ...fresh.map((l) => l.id)]));
   }, [dueList, notified]);
 
-  const [crm, setCrm] = useState<"all" | "queue" | "waiting" | "urgent">("all");
+  const [crm, setCrm] = useState<"all" | "queue" | "waiting" | "urgent" | "hot">("all");
   const soon = (l: LeadWithProp) => !!l.transfer_deadline_at && !l.first_response_at && new Date(l.transfer_deadline_at).getTime() - Date.now() < 20 * 60_000;
   const filtered = useMemo(() => {
     const s = search.trim();
     const no = Number(s.replace(/^va-?/i, "").replace(/^0+/, ""));
     return list.filter((l) =>
-      (crm === "all" || (crm === "queue" ? !!l.admin_queue_at && !l.assigned_broker_id : crm === "waiting" ? !l.first_response_at && !!l.assigned_broker_id && !CLOSED_STAGES.includes(l.stage) : soon(l))) &&
+      (crm === "all" || (crm === "hot" ? (l.intent_score ?? 0) >= 75 && !CLOSED_STAGES.includes(l.stage) : crm === "queue" ? !!l.admin_queue_at && !l.assigned_broker_id : crm === "waiting" ? !l.first_response_at && !!l.assigned_broker_id && !CLOSED_STAGES.includes(l.stage) : soon(l))) &&
       (kind === "all" || l.kind === kind) &&
       (stage === "all" || l.stage === stage) &&
       (source === "all" || l.source === source) &&
@@ -275,6 +281,7 @@ export function LeadsBoard({ list, brokers, reload, canDelete = false }: { list:
   const queueCount = list.filter((l) => l.admin_queue_at && !l.assigned_broker_id).length;
   const waitingCount = list.filter((l) => !l.first_response_at && l.assigned_broker_id && !CLOSED_STAGES.includes(l.stage)).length;
   const urgentCount = list.filter(soon).length;
+  const hotCount = list.filter((l) => (l.intent_score ?? 0) >= 75 && !CLOSED_STAGES.includes(l.stage)).length;
   const open = list.filter((l) => !CLOSED_STAGES.includes(l.stage)).length;
 
   return (
@@ -314,7 +321,7 @@ export function LeadsBoard({ list, brokers, reload, canDelete = false }: { list:
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="متابعة التواصل">
-        {([["all", "الكل", list.length], ["waiting", "مستنيين أول تواصل", waitingCount], ["urgent", "المهلة قربت تخلص", urgentCount], ...(brokers ? [["queue", "طابور الإدارة", queueCount] as const] : [])] as const).map(([id, label, n]) => (
+        {([["all", "الكل", list.length], ["waiting", "مستنيين أول تواصل", waitingCount], ["urgent", "المهلة قربت تخلص", urgentCount], ["hot", "نية عالية", hotCount], ...(brokers ? [["queue", "طابور الإدارة", queueCount] as const] : [])] as const).map(([id, label, n]) => (
           <button key={id} type="button" onClick={() => setCrm(id)} aria-pressed={crm === id}
             className={`h-9 rounded-full border px-3 text-xs font-bold transition ${crm === id ? "border-primary bg-primary text-primary-foreground" : id === "queue" && n ? "border-destructive text-destructive" : "bg-card text-primary hover:border-teal"}`}>{label} ({n})</button>
         ))}
@@ -370,7 +377,7 @@ export function LeadsBoard({ list, brokers, reload, canDelete = false }: { list:
   );
 }
 
-type SortKey = "lead_no" | "name" | "source" | "stage" | "created_at" | "follow_up_at";
+type SortKey = "lead_no" | "name" | "source" | "stage" | "created_at" | "follow_up_at" | "intent";
 
 /** Sortable table of leads; each row opens the lead's details page. */
 function LeadsTable({ list, brokers, counts }: { list: LeadWithProp[]; brokers?: BrokerRow[] | undefined; counts: Map<string, number> }) {
@@ -383,6 +390,7 @@ function LeadsTable({ list, brokers, counts }: { list: LeadWithProp[]; brokers?:
         case "source": return LEAD_SOURCES[l.source ?? ""] ?? "";
         case "stage": return Object.keys(STAGES).indexOf(l.stage);
         case "follow_up_at": return l.follow_up_at ?? "9999";
+        case "intent": return l.intent_score ?? -1;
         default: return l.created_at;
       }
     };
@@ -409,6 +417,7 @@ function LeadsTable({ list, brokers, counts }: { list: LeadWithProp[]; brokers?:
                 <p className="min-w-0 font-bold text-primary">{l.name}<span className="block text-xs font-normal text-muted-foreground">{leadKindLabel(l)} · <span dir="ltr">{leadNo(l.lead_no)}</span></span></p>
                 <span className="shrink-0 rounded-full bg-teal-soft px-2.5 py-0.5 text-[11px] font-bold text-primary">{stageLabel(l.stage, l.purpose)}</span>
               </div>
+              {l.intent_score != null && <p className="mt-1"><IntentPill l={l} /></p>}
               <p className="mt-2 text-sm" dir="ltr">{l.phone}{dups > 0 && <span className="ms-1 rounded-full bg-destructive/10 px-1.5 text-[10px] font-bold text-destructive">×{dups + 1}</span>}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {[LEAD_SOURCES[l.source ?? ""] ?? l.source, brokers ? brokers.find((b) => b.id === l.assigned_broker_id)?.name ?? (l.assigned_broker_id ? null : "غير مُسند") : null, formatDate(l.created_at)].filter(Boolean).join(" · ")}
@@ -424,7 +433,7 @@ function LeadsTable({ list, brokers, counts }: { list: LeadWithProp[]; brokers?:
     <div className="hidden overflow-x-auto rounded-2xl border bg-card md:block">
       <table className="w-full min-w-[820px] text-sm">
         <thead className="bg-secondary text-primary">
-          <tr>{th("lead_no", "الرقم")}{th("name", "العميل")}<th className="p-3 text-start font-bold">الهاتف</th>{th("source", "المصدر")}{th("stage", "المرحلة")}<th className="p-3 text-start font-bold">المسؤول</th>{th("follow_up_at", "المتابعة")}{th("created_at", "التاريخ")}</tr>
+          <tr>{th("lead_no", "الرقم")}{th("name", "العميل")}<th className="p-3 text-start font-bold">الهاتف</th>{th("source", "المصدر")}{th("stage", "المرحلة")}{th("intent", "النية")}<th className="p-3 text-start font-bold">المسؤول</th>{th("follow_up_at", "المتابعة")}{th("created_at", "التاريخ")}</tr>
         </thead>
         <tbody>
           {rows.map((l) => {
@@ -436,6 +445,7 @@ function LeadsTable({ list, brokers, counts }: { list: LeadWithProp[]; brokers?:
                 <td className="p-3" dir="ltr">{l.phone}{dups > 0 && <span className="ms-1 rounded-full bg-destructive/10 px-1.5 text-[10px] font-bold text-destructive" title="الرقم مكرر">×{dups + 1}</span>}</td>
                 <td className="p-3">{LEAD_SOURCES[l.source ?? ""] ?? l.source}</td>
                 <td className="p-3">{stageLabel(l.stage, l.purpose)}{l.transfer_deadline_at && !l.first_response_at && <span className="mt-1 block"><DeadlineBadge at={l.transfer_deadline_at} compact /></span>}{l.admin_queue_at && <span className="mt-1 block text-xs font-bold text-destructive">طابور الإدارة</span>}</td>
+                <td className="p-3">{l.intent_score != null ? <IntentPill l={l} /> : <span className="text-muted-foreground">—</span>}</td>
                 <td className="p-3">{brokers?.find((b) => b.id === l.assigned_broker_id)?.name ?? (l.assigned_broker_id ? "—" : "غير مُسند")}</td>
                 <td className={`p-3 ${l.follow_up_at && new Date(l.follow_up_at).getTime() < Date.now() ? "font-bold text-destructive" : ""}`}>{l.follow_up_at ? new Date(l.follow_up_at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : "—"}</td>
                 <td className="p-3 text-muted-foreground">{formatDate(l.created_at)}</td>

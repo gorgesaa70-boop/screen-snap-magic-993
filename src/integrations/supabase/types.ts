@@ -110,6 +110,7 @@ export type Database = {
           vaie_retention_days: number
           vaie_tracking: boolean
           vaie_ranking: boolean
+          vaie_intent: boolean
           vaie_weights: Json
           android_url: string | null
           announce_ar: string | null
@@ -1833,6 +1834,12 @@ export type Database = {
       }
       leads: {
         Row: {
+          device: string | null
+          intent_score: number | null
+          intent_confidence: string | null
+          intent_reasons: Json
+          intent_at: string | null
+          intent_notified_at: string | null
           admin_queue_at: string | null
           admin_queue_reason: string | null
           ai_score: number | null
@@ -6227,6 +6234,7 @@ export type Database = {
       track_events: { Args: { _device: string; _events: Json }; Returns: number }
       vaie_quality: { Args: { _days?: number }; Returns: Json }
       vaie_public: { Args: Record<PropertyKey, never>; Returns: Json }
+      vaie_funnel: { Args: { _days?: number }; Returns: Json }
       track_app_search: {
         Args: { _device: string; _label: string; _results: number }
         Returns: undefined

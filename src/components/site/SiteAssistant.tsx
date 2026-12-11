@@ -14,6 +14,7 @@ import { inputCls } from "./ui";
 import { HIDDEN, WhatsAppMark, useFloatingWhatsapp } from "./FloatingWhatsApp";
 import { CITY_NAMES, WHATSAPP_NUMBER, waLink, formatPrice, withUnitCode } from "./data";
 import { trackMeta } from "@/lib/meta-pixel";
+import { leadsTable } from "@/lib/vaie";
 
 type Purpose = "sale" | "rent" | "summer";
 /** What the visitor picked so far in the guided search. */
@@ -99,7 +100,7 @@ function ContactForm({ request, transcript, onDone }: { request: Request; transc
     if (name.trim().length < 2 || !p) { toast.error(t("اكتب الاسم ورقم هاتف صحيح")); return; }
     setBusy(true);
     const purpose = request["purpose"];
-    const { error } = await supabase.from("leads").insert({
+    const { error } = await leadsTable().insert({
       name: name.trim(), phone: p, kind: "request", original_source: "website", utm: getAttribution(),
       purpose: purpose === "sale" || purpose === "rent" || purpose === "summer" ? purpose : null,
       property_type: typeof request["property_type"] === "string" ? String(request["property_type"]).slice(0, 60) : null,
@@ -135,7 +136,7 @@ function ViewingForm({ p, onDone }: { p: ListingCard; onDone: () => void }) {
     const ph = cleanPhone(phone);
     if (name.trim().length < 2 || !ph) { toast.error(t("اكتب الاسم ورقم هاتف صحيح")); return; }
     setBusy(true);
-    const { error } = await supabase.from("leads").insert({
+    const { error } = await leadsTable().insert({
       name: name.trim(), phone: ph, kind: "inquiry", property_id: p.id, original_source: "website", utm: getAttribution(),
       details: `طلب معاينة من المساعد الذكي${p.code ? ` — ${p.code}` : ""}${when ? ` — الميعاد المناسب: ${when}` : ""}`,
     });

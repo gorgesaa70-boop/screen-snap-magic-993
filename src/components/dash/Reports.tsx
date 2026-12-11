@@ -11,6 +11,7 @@ import { CLOSED_STAGES, LEAD_SOURCES, STAGES, formatPrice } from "@/components/s
 import { displayStatus, remaining } from "@/lib/finance";
 import { formatWorkMinutes, workMinutes } from "@/lib/response-time";
 import { csvCell } from "@/lib/csv";
+import { VisitFunnel } from "./VisitFunnel";
 
 /**
  * Dashboard home + reports (item 19). Everything is computed from real rows the viewer may see —
@@ -226,6 +227,7 @@ export function Reports({ scope }: { scope: Scope }) {
 
       {tab === "overview" && (
         <div className="grid gap-4 lg:grid-cols-2">
+          {scope.seeAll && <VisitFunnel />}
           <div className="rounded-2xl border bg-card p-4">
             <p className="mb-2 font-bold text-primary">مسار العملاء (وصلوا للمرحلة دي أو بعدها)</p>
             <ResponsiveContainer width="100%" height={260}>
