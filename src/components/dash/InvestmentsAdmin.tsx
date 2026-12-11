@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Star, FileText, Pencil } from "lucide-react";
+import { Star, FileText, Pencil, Plus } from "lucide-react";
+import { CardBoard, BoardDetail, type BoardItem, type Tone } from "@/components/dash/CardBoard";
 import { DeleteButton } from "@/components/dash/ManageActions";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
@@ -31,36 +32,44 @@ export function InvestmentsAdmin({ isAdmin }: { isAdmin: boolean }) {
 
 function Opportunities({ isAdmin }: { isAdmin: boolean }) {
   const q = useQuery({ queryKey: ["admin-opportunities"], queryFn: async () => { const r = await supabase.rpc("admin_opportunities"); if (r.error) throw r.error; return r.data ?? []; } });
-  const [status, setStatus] = useState("pending");
+  const [status, setStatus] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const upd = async (id: string, patch: TablesUpdate<"investment_opportunities">, msg: string) => {
     const { error } = await supabase.from("investment_opportunities").update(patch).eq("id", id);
     if (error) toast.error(error.message); else { toast.success(msg); q.refetch(); }
   };
   const list = (q.data ?? []).filter((o) => !status || o.review_status === status);
+  const tone: Record<string, Tone> = { approved: "ok", pending: "warn", rejected: "bad", closed: "plain" };
+  const item = (o: Opp): BoardItem => ({
+    id: o.id, name: o.title, sub: `${oppNo(o.opp_no)} · ${o.area}، ${o.city}`, img: o.images?.[0] ?? null, at: o.created_at, keys: [oppNo(o.opp_no), o.activity, o.city, o.area],
+    badges: [{ label: OPP_KINDS[o.kind] ?? "فرصة" }, { label: STATUS[o.review_status]?.[0] ?? o.review_status, tone: tone[o.review_status] ?? "plain" },
+      ...(o.is_featured ? [{ label: "مميزة", tone: "ok" as const }] : [])],
+    tiles: [
+      { label: "العائد", value: o.expected_return ? `${o.expected_return}٪` : "—", tone: "ok" },
+      { label: "الاستثمار", value: investmentRange(o).replace(" ج.م", "") },
+      { label: "الصفقة", value: DEAL_KINDS[o.deal_kind] ?? "—" },
+    ],
+  });
+  const opened = open ? (q.data ?? []).find((o) => o.id === open) : undefined;
+  if (opened) return (
+    <BoardDetail item={item(opened)} onBack={() => setOpen(null)}>
+      <div className="rounded-2xl border bg-card"><OpportunityReview id={opened.id} o={opened} isAdmin={isAdmin} upd={upd} reload={() => { setOpen(null); void q.refetch(); }} /></div>
+    </BoardDetail>
+  );
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        {[["pending", "بانتظار المراجعة"], ["approved", "منشورة"], ["rejected", "مرفوضة"], ["closed", "مقفولة"], ["", "الكل"]].map(([k, l]) => (
-          <button key={k} onClick={() => setStatus(k!)} className={`h-9 rounded-full border px-3 text-xs font-bold ${status === k ? "border-primary bg-primary text-primary-foreground" : "text-primary"}`}>
-            {l} ({(q.data ?? []).filter((o) => !k || o.review_status === k).length})
-          </button>
-        ))}
-      </div>
-      {list.length === 0 && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">مفيش فرص هنا.</p>}
-      {list.map((o) => (
-        <div key={o.id} className="rounded-2xl border bg-card">
-          <button onClick={() => setOpen(open === o.id ? null : o.id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 p-4 text-start">
-            <span className="font-bold text-primary" dir="ltr">{oppNo(o.opp_no)}</span>
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${STATUS[o.review_status]?.[1]}`}>{STATUS[o.review_status]?.[0]}</span>
-            {o.is_featured && <span className="rounded-full bg-[#f2b84b] px-2 py-0.5 text-[11px] font-bold text-primary">مميزة</span>}
-            <span className="font-bold">{o.title}</span>
-            <span className="text-xs text-muted-foreground">{OPP_KINDS[o.kind]} · {o.activity} · {investmentRange(o)} · {formatDate(o.created_at)}</span>
-          </button>
-          {open === o.id && <OpportunityReview id={o.id} o={o} isAdmin={isAdmin} upd={upd} reload={() => { setOpen(null); void q.refetch(); }} />}
+    <CardBoard title="الفرص الاستثمارية" count={`${formatPrice((q.data ?? []).length)} فرصة · ${formatPrice((q.data ?? []).filter((o) => o.review_status === "pending").length)} بانتظار المراجعة`}
+      loading={q.isLoading} empty="مفيش فرص هنا." searchHint="دوّر بالعنوان أو الرقم أو المكان" items={list.map(item)} onOpen={setOpen}
+      actions={<Link to="/investments/new" className={btnPrimary}><Plus className="size-4" />إضافة فرصة</Link>}
+      toolbar={
+        <div className="flex flex-wrap gap-2">
+          {[["pending", "بانتظار المراجعة"], ["approved", "منشورة"], ["rejected", "مرفوضة"], ["closed", "مقفولة"], ["", "الكل"]].map(([k, l]) => (
+            <button key={k} onClick={() => setStatus(k!)} className={`h-9 rounded-full border px-3 text-xs font-bold ${status === k ? "border-primary bg-primary text-primary-foreground" : "text-primary"}`}>
+              {l} ({(q.data ?? []).filter((o) => !k || o.review_status === k).length})
+            </button>
+          ))}
         </div>
-      ))}
-    </div>
+      }
+    />
   );
 }
 

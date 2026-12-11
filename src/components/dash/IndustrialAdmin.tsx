@@ -7,31 +7,30 @@ import { REVIEW, formatPrice, type BrokerRow, type PropertyRow } from "@/compone
 import { fetchActivities, fetchZones } from "@/components/site/industrial";
 import { inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 import { IndustrialForm } from "./IndustrialForm";
+import { CardBoard, type BoardItem } from "./CardBoard";
 
 export function IndustrialAdmin({ properties, brokers, reload }: { properties: PropertyRow[]; brokers: BrokerRow[]; reload: () => void }) {
   const [editing, setEditing] = useState<PropertyRow | "new" | null>(null);
   const list = properties.filter((p) => p.category === "industrial");
   const active = brokers.filter((b) => b.is_active).map((b) => ({ id: b.id, name: b.name }));
   if (editing) return <IndustrialForm brokers={active} initial={editing === "new" ? null : editing} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); reload(); }} />;
+  const who = (p: PropertyRow) => brokers.find((b) => b.id === p.broker_id)?.name ?? "بدون وسيط";
+  const item = (p: PropertyRow): BoardItem => ({
+    id: p.id, name: p.title, sub: `${p.area}${p.listing_no != null ? ` · VA-${p.listing_no}` : ""} · ${who(p)}`, img: p.images?.[0] || p.image_url, at: p.created_at,
+    keys: [p.type, p.listing_no != null ? `va-${p.listing_no}` : null, who(p)],
+    badges: [{ label: p.type || "صناعي" }, { label: REVIEW[p.review_status].label, tone: p.review_status === "approved" ? "ok" : p.review_status === "rejected" ? "bad" : "warn" },
+      ...(p.availability && p.availability !== "available" ? [{ label: p.availability === "sold" ? "مباعة" : "محجوزة", tone: "warn" as const }] : [])],
+    tiles: [
+      { label: "المساحة", value: `${formatPrice(Number(p.size))} م²` },
+      { label: "السعر", value: formatPrice(Number(p.price)), tone: "ok" },
+      { label: "الغرض", value: p.status },
+    ],
+  });
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <button onClick={() => setEditing("new")} className={btnPrimary}><Plus className="size-4" />إضافة عقار صناعي</button>
-        {list.length === 0 && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">لا توجد عقارات صناعية بعد.</p>}
-        {list.map((p) => (
-          <div key={p.id} className="flex flex-col gap-2 rounded-2xl border bg-card p-3 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
-              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${REVIEW[p.review_status].cls}`}>{REVIEW[p.review_status].label}</span>
-              <p className="mt-1 truncate font-bold text-primary">{p.title}</p>
-              <p className="text-sm text-muted-foreground">{formatPrice(Number(p.price))} ج.م · {p.type} · {p.area} · {brokers.find((b) => b.id === p.broker_id)?.name ?? "بدون وسيط"}</p>
-            </div>
-            <div className="flex gap-2">
-              <button aria-label="تعديل" onClick={() => setEditing(p)} className="grid size-11 place-items-center rounded-xl border text-primary hover:bg-secondary"><Pencil className="size-4" /></button>
-              <button aria-label="حذف" onClick={async () => { if (!confirm("حذف العقار؟")) return; const { error } = await supabase.from("properties").delete().eq("id", p.id); if (error) toast.error(error.message); else reload(); }} className="grid size-11 place-items-center rounded-xl border text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /></button>
-            </div>
-          </div>
-        ))}
-      </div>
+      <CardBoard title="الصناعي" count={`${formatPrice(list.length)} عقار صناعي`} empty="لا توجد عقارات صناعية بعد." searchHint="دوّر بالاسم أو الكود أو الوسيط"
+        items={list.map(item)} onOpen={(id) => { const p = list.find((x) => x.id === id); if (p) setEditing(p); }}
+        actions={<button onClick={() => setEditing("new")} className={btnPrimary}><Plus className="size-4" />إضافة عقار صناعي</button>} />
       <div className="grid gap-4 md:grid-cols-2">
         <ListEditor table="industrial_zones" title="المناطق الصناعية" />
         <ListEditor table="industrial_activities" title="أنواع النشاط" />
