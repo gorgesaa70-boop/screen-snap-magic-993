@@ -29,7 +29,8 @@ export function MallUnitForm({ brokerId, brokers, initial, onDone, onCancel }: P
 
   async function save(submit: boolean) {
     const mall = malls.data?.find((m) => m.id === f.mall_id);
-    if (f.title.trim().length < 3 || !f.price || !f.size || !mall) { toast.error("أدخل اسم الوحدة والمول والمساحة والسعر"); return; }
+    // A unit number alone is enough (G5, 12), so one character will do.
+    if (!f.title.trim() || !f.price || !f.size || !mall) { toast.error("أدخل رقم الوحدة والمول والمساحة والسعر"); return; }
     if (submit && !f.floor) { toast.error("اختار الدور"); return; }
     if (brokers && !f.broker_id) { toast.error("اختر الوسيط المسؤول"); return; }
     setBusy(true);
@@ -54,7 +55,7 @@ export function MallUnitForm({ brokerId, brokers, initial, onDone, onCancel }: P
       <h3 className="mb-4 text-lg font-extrabold text-primary">{initial ? "تعديل وحدة مول" : "إضافة وحدة في مول"}</h3>
       {initial?.review_note && <p className="mb-4 rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">ملاحظة الإدارة: {initial.review_note}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2"><Field label="اسم الوحدة"><input className={inputCls} value={f.title} onChange={set("title")} maxLength={150} placeholder="مثال: محل واجهة رئيسية" /></Field></div>
+        <div className="sm:col-span-2"><Field label="رقم الوحدة / اسمها"><input className={inputCls} value={f.title} onChange={set("title")} maxLength={150} placeholder="اكتب رقم الوحدة بإيدك، مثال: G5 أو محل 12" /></Field></div>
         <Field label="المول"><select className={inputCls} value={f.mall_id} onChange={set("mall_id")}><option value="">اختر المول</option>{malls.data?.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
         <Field label="نوع الوحدة"><select className={inputCls} value={f.type} onChange={set("type")}>{MALL_UNIT_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
         <Field label="الدور"><select className={inputCls} value={f.floor} onChange={set("floor")}><option value="">اختار الدور</option>{[...MALL_FLOORS, ...(f.floor && !MALL_FLOORS.includes(f.floor) ? [f.floor] : [])].map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>

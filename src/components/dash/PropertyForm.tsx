@@ -75,7 +75,7 @@ export function PropertyForm({ brokerId, initial, onDone, onCancel, admin }: Pro
 
   async function save(submit: boolean) {
     const anySummerPrice = !!(f.price_night || f.price_week || f.price_month || f.price_season);
-    if (f.title.trim().length < 3 || (summer ? !anySummerPrice : !f.price)) { toast.error(summer ? "أدخل العنوان وسعر واحد على الأقل (الليلة أو الأسبوع أو الشهر أو الموسم)" : "أدخل العنوان والسعر"); return; }
+    if (f.title.trim().length < (f.compound_id ? 1 : 3) || (summer ? !anySummerPrice : !f.price)) { toast.error(summer ? "أدخل العنوان وسعر واحد على الأقل (الليلة أو الأسبوع أو الشهر أو الموسم)" : "أدخل العنوان والسعر"); return; }
     if (submit && hasFinishing(f.type) && !f.finishing) { toast.error("اختار حالة التشطيب"); return; }
     if (!placeReady(f)) { toast.error("اختار المدينة والمنطقة، أو اكتب المنطقة الجديدة"); return; }
     const instErr = f.status === "بيع" ? (isAsg ? assignmentError(asgD) : installmentError(inst, Number(f.price))) : "";
@@ -127,7 +127,7 @@ export function PropertyForm({ brokerId, initial, onDone, onCancel, admin }: Pro
       {initial?.review_status === "rejected" && <p className="mb-4 rounded-xl bg-teal-soft p-3 text-xs font-semibold text-primary">العقار ده اترفض من الإدارة؛ بعد التعديل هيرجع للمراجعة قبل ما يظهر.</p>}
       {initial?.review_note && <p className="mb-4 rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">ملاحظة الإدارة: {initial.review_note}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2"><Field label="عنوان الإعلان"><input className={inputCls} value={f.title} onChange={set("title")} maxLength={150} /></Field></div>
+        <div className="sm:col-span-2"><Field label={f.compound_id ? "رقم الوحدة / عنوان الإعلان" : "عنوان الإعلان"}><input className={inputCls} value={f.title} onChange={set("title")} maxLength={150} placeholder={f.compound_id ? "اكتب رقم الوحدة بإيدك، مثال: A-12 أو فيلا 7" : undefined} /></Field></div>
         <Field label="الغرض"><select className={inputCls} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value, type: TYPES_FOR[e.target.value]!.includes(f.type) ? f.type : TYPES_FOR[e.target.value]![0]! })}><option value="بيع">بيع</option><option value="إيجار">إيجار شهري</option><option value="مصيف">مصيف (يومي / أسبوعي / موسم)</option></select></Field>
         {!summer && <Field label={f.status === "إيجار" ? "الإيجار الشهري (ج.م)" : isAsg ? "مبلغ التنازل (اللي المشتري يدفعه دلوقتي)" : "السعر (ج.م)"}><input className={inputCls} inputMode="numeric" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value.replace(ARABIC_DIGITS, latinDigit).replace(/\D/g, "") })} /></Field>}
         <Field label="النوع"><select className={inputCls} value={f.type} onChange={set("type")}>{TYPES_FOR[f.status]!.map((t) => <option key={t}>{t}</option>)}</select></Field>
