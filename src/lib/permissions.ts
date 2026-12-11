@@ -21,6 +21,7 @@ export const SECTION_GROUPS: { label: string; sections: Section[] }[] = [
     { key: "deals", label: "الصفقات", viewOnly: true },
     { key: "commissions", label: "العمولات والاتفاقيات", viewOnly: true },
     { key: "reports", label: "التقارير" },
+    { key: "ai", label: "محرك الذكاء", hint: "تشغيل المحركات والأوزان والمؤشرات و«ليه ظهر؟»" },
   ] },
   { label: "العقارات", sections: [
     { key: "review", label: "مراجعة العقارات", hint: "قبول ورفض الإعلانات" },

@@ -6239,6 +6239,12 @@ export type Database = {
       vaie_public: { Args: Record<PropertyKey, never>; Returns: Json }
       vaie_funnel: { Args: { _days?: number }; Returns: Json }
       vaie_also_viewed: { Args: { _id: string }; Returns: string[] }
+      vaie_admin: { Args: never; Returns: Json }
+      vaie_admin_set: { Args: { _patch: Json }; Returns: Json }
+      vaie_weights_save: { Args: { _weights: Json; _note?: string | null }; Returns: number }
+      vaie_weights_restore: { Args: { _id: number }; Returns: number }
+      vaie_metrics: { Args: { _days?: number }; Returns: Json }
+      vaie_explain_profile: { Args: { _ref: string }; Returns: Json }
       vaie_ab_report: { Args: never; Returns: Json }
       vaie_ab_set: { Args: { _name: string | null; _b?: Json }; Returns: Json }
       track_app_search: {

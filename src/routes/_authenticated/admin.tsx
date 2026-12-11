@@ -36,6 +36,7 @@ import { AppSettingsAdmin } from "@/components/dash/AppSettingsAdmin";
 import { AnnouncementAdmin } from "@/components/dash/AnnouncementAdmin";
 import { NewsAdmin } from "@/components/dash/NewsAdmin";
 import { AppStats } from "@/components/dash/AppStats";
+import { AiControl } from "@/components/dash/AiControl";
 import { SharedHousingAdmin } from "@/components/dash/SharedHousingAdmin";
 import { WantedAdmin } from "@/components/dash/WantedAdmin";
 import { AssignmentDocs } from "@/components/dash/AssignmentDocs";
@@ -67,8 +68,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type Tab = "today" | "reports" | "content_reports" | "review_alerts" | "alerts" | "brokers" | "staff" | "review" | "leads" | "plans" | "projects" | "industrial" | "malls" | "compounds" | "svc_requests" | "svc_providers" | "svc_plans" | "svc_reviews" | "referrals" | "app" | "announce" | "closed" | "wa" | "audit" | "health" | "routing" | "investments" | "locations" | "accounts" | "wa_inbox" | "assistant" | "social" | "plan_money" | "news" | "app_stats" | "shared_units" | "shared_requests" | "shared_residents" | "wanted" | "valunivo";
-const ALL_TABS: Tab[] = ["today", "reports", "app_stats", "content_reports", "leads", "wanted", "wa_inbox", "review", "svc_requests", "review_alerts", "routing", "referrals", "locations", "projects", "investments", "malls", "compounds", "industrial", "svc_providers", "svc_plans", "svc_reviews", "shared_requests", "shared_units", "shared_residents", "brokers", "accounts", "staff", "plan_money", "plans", "assistant", "news", "announce", "closed", "wa", "social", "valunivo", "app", "health", "alerts", "audit"];
+type Tab = "today" | "reports" | "ai" | "content_reports" | "review_alerts" | "alerts" | "brokers" | "staff" | "review" | "leads" | "plans" | "projects" | "industrial" | "malls" | "compounds" | "svc_requests" | "svc_providers" | "svc_plans" | "svc_reviews" | "referrals" | "app" | "announce" | "closed" | "wa" | "audit" | "health" | "routing" | "investments" | "locations" | "accounts" | "wa_inbox" | "assistant" | "social" | "plan_money" | "news" | "app_stats" | "shared_units" | "shared_requests" | "shared_residents" | "wanted" | "valunivo";
+const ALL_TABS: Tab[] = ["today", "reports", "app_stats", "ai", "content_reports", "leads", "wanted", "wa_inbox", "review", "svc_requests", "review_alerts", "routing", "referrals", "locations", "projects", "investments", "malls", "compounds", "industrial", "svc_providers", "svc_plans", "svc_reviews", "shared_requests", "shared_units", "shared_residents", "brokers", "accounts", "staff", "plan_money", "plans", "assistant", "news", "announce", "closed", "wa", "social", "valunivo", "app", "health", "alerts", "audit"];
 
 // Each section loads only what it shows, when it's opened — the panel used to pull every listing and every lead on open.
 // All keys start with "admin-data", so one invalidate refreshes whatever is on screen.
@@ -153,13 +154,13 @@ function AdminPage() {
       {/* Sections grouped (UX review): pick a group, then a section inside it. */}
       {(() => {
         const labels: Record<Tab, string> = {
-          today: "المطلوب النهارده", reports: "التقارير", content_reports: "البلاغات", review_alerts: "تنبيهات المراجعة", alerts: "الإشعارات الإدارية", brokers: `الحسابات والشركات${pendingAccounts ? ` (${pendingAccounts})` : ""}`, staff: "فريق فاليو عقار", accounts: "كل الحسابات",
+          today: "المطلوب النهارده", reports: "التقارير", ai: "محرك الذكاء", content_reports: "البلاغات", review_alerts: "تنبيهات المراجعة", alerts: "الإشعارات الإدارية", brokers: `الحسابات والشركات${pendingAccounts ? ` (${pendingAccounts})` : ""}`, staff: "فريق فاليو عقار", accounts: "كل الحسابات",
           wa_inbox: "محادثات الواتساب", assistant: "المساعد والزرار العايم", review: `كل العقارات${pending ? ` (${pending} للمراجعة)` : ""}`, leads: "طلبات العملاء", wanted: "صفحة المطلوب", routing: "قواعد التوزيع", plans: "إعدادات الباقات", plan_money: "المشتركين والتحصيل", app_stats: "أداء التطبيق", shared_requests: "طلبات السكن", shared_units: "الوحدات", shared_residents: "الساكنين والإيجار", news: "شريط الأخبار", projects: "المشروعات", investments: "الفرص الاستثمارية",
           industrial: "الصناعي", malls: "المولات", compounds: "الكمبوندات", locations: `المناطق${pendingPlaces ? ` (${pendingPlaces})` : ""}`, svc_requests: "متابعة الشغل", svc_providers: "مقدمين الخدمة", svc_plans: "باقات الخدمات", svc_reviews: "التقييمات", referrals: "الإحالات بين الوسطاء", app: "التطبيق", announce: "رسالة التثبيت", closed: "غلق الموقع", wa: "رقم الواتساب العائم", social: "النشر على السوشيال", valunivo: "الربط مع VALUNIVO", audit: "سجل التدقيق", health: "الصيانة والنسخ الاحتياطي",
         };
         const groups: { id: string; label: string; tabs: Tab[] }[] = ([
           { id: "today", label: "المطلوب النهارده", tabs: ["today"] },
-          { id: "reports", label: "التقارير والتنبيهات", tabs: ["reports", "app_stats", "content_reports", "alerts", "audit"] },
+          { id: "reports", label: "التقارير والتنبيهات", tabs: ["reports", "app_stats", "ai", "content_reports", "alerts", "audit"] },
           { id: "customers", label: "العملاء", tabs: ["leads", "wanted", "wa_inbox", "review_alerts", "routing", "referrals"] },
           { id: "listings", label: `العقارات${pending + pendingPlaces ? ` (${pending + pendingPlaces})` : ""}`, tabs: ["review", "locations", "projects", "investments", "malls", "compounds", "industrial"] },
           { id: "services", label: "الخدمات", tabs: ["svc_requests", "svc_providers", "svc_plans", "svc_reviews"] },
@@ -199,6 +200,7 @@ function AdminPage() {
           {tab === "announce" && <AnnouncementAdmin />}
           {tab === "news" && <NewsAdmin canEdit={!viewOnly} />}
           {tab === "app_stats" && <AppStats canEdit={!viewOnly} />}
+          {tab === "ai" && <AiControl isAdmin={!!me?.isAdmin} />}
           {(tab === "shared_requests" || tab === "shared_units" || tab === "shared_residents") && <SharedHousingAdmin tab={tab} canEdit={!viewOnly} />}
           {tab === "wanted" && <WantedAdmin canEdit={!viewOnly} />}
           {tab === "plan_money" && <PlanMoney canEdit={!viewOnly} />}

@@ -85,14 +85,23 @@ function behaviour(p: Property, seen: Property[]): number {
   return best;
 }
 
-export function scoreOne(p: Property, prof: Profile, seen: Property[], ctx: Context = {}): Scored {
-  const w = mergeWeights(ctx.weights);
+export type Breakdown = { parts: Record<keyof Weights, number>; weights: Weights; score: number };
+
+/** The score of one card for one visitor, part by part (0..1 each) — the control center's «ليه ظهر؟». */
+export function explainOne(p: Property, prof: Profile, list: Property[], ctx: Context = {}): Breakdown {
+  const recentIds = new Set(prof.recent.map((r) => r.id));
+  const seen = list.filter((x) => recentIds.has(x.id));
+  const parts = partsOf(p, prof, seen, ctx);
+  return { parts, weights: mergeWeights(ctx.weights), score: scoreOne(p, prof, seen, ctx).score };
+}
+
+function partsOf(p: Property, prof: Profile, seen: Property[], ctx: Context): Record<keyof Weights, number> {
   const now = ctx.now ?? Date.now();
   const pop = ctx.popularity?.[p.id] ?? 0;
   const interestParts = [pct(prof.kinds, itemKindOf(p))];
   if (p.finishing && Object.keys(prof.finishing ?? {}).length) interestParts.push(pct(prof.finishing, p.finishing));
   if (Object.keys(prof.pay ?? {}).length) interestParts.push(p.installments ? pct(prof.pay, "installment") : pct(prof.pay, "cash"));
-  const parts = {
+  return {
     interest: interestParts.reduce((a, b) => a + b, 0) / interestParts.length,
     price: priceFit(p.price, prof.price_low, prof.price_high),
     area: pct(prof.areas, p.area),
@@ -101,6 +110,12 @@ export function scoreOne(p: Property, prof: Profile, seen: Property[], ctx: Cont
     quality: quality(p, pop),
     fresh: freshness(p, now),
   };
+}
+
+export function scoreOne(p: Property, prof: Profile, seen: Property[], ctx: Context = {}): Scored {
+  const w = mergeWeights(ctx.weights);
+  const pop = ctx.popularity?.[p.id] ?? 0;
+  const parts = partsOf(p, prof, seen, ctx);
   const total = Object.values(w).reduce((a, b) => a + b, 0) || 1;
   let score = 0;
   for (const k of Object.keys(w) as (keyof Weights)[]) score += w[k] * parts[k];
