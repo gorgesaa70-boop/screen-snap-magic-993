@@ -55,6 +55,8 @@ export type Property = {
   brokerId: string | null;
   /** Short public code (VA-1234); missing until release 25 is applied. */
   code?: string | undefined;
+  /** A mall unit's own number (G5), typed by hand — release 63. */
+  unitNo?: string | undefined;
   /** «تنازل»: an installment contract handed over (price = what the buyer pays the seller now). */
   assignment?: Assignment | undefined;
   /** Sale listings paid in installments (or cash or installments). */
@@ -178,6 +180,7 @@ export const toProperty = (r: PropertyRow): Property => ({
   featured: r.is_featured && (!r.featured_until || Date.parse(r.featured_until) > Date.now()),
   brokerId: r.broker_id,
   code: r.listing_no != null ? listingCode(r.listing_no) : undefined,
+  unitNo: r.unit_no ?? undefined,
   assignment: r.is_assignment ? {
     developer: r.asg_developer ?? undefined, projectId: r.asg_project_id ?? undefined, contractPrice: num(r.asg_contract_price), paid: num(r.asg_paid),
     remaining: num(r.asg_remaining), months: r.asg_months ?? undefined, monthly: num(r.asg_monthly), delivery: r.asg_delivery ?? undefined,

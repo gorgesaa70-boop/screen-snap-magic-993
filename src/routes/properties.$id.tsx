@@ -118,7 +118,7 @@ function PropertyPage() {
               <p className="mt-1 text-[11px] text-muted-foreground">{t("* تقديري ومش ضمان.")}</p>
             </div>
           )}
-          {p.code && <p className="mt-1 text-xs font-bold text-muted-foreground">{t("كود العقار:")} <span dir="ltr" className="text-primary">{p.code}</span></p>}
+          {p.code && <p className="mt-1 text-xs font-bold text-muted-foreground">{p.unitNo && <>{t("رقم الوحدة:")} <span dir="ltr" className="text-primary">{p.unitNo}</span> · </>}{t("كود العقار:")} <span dir="ltr" className="text-primary">{p.code}</span></p>}
           {/* Below desktop the side card drops under the description, map and similar listings — contact stays up here. */}
           <div className="lg:hidden">
             {broker

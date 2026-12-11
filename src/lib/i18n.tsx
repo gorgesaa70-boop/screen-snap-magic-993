@@ -1065,6 +1065,7 @@ const EN: Record<string, string> = {
   "اكتب مقدم أقل من السعر وعدد سنين": "Enter a down payment below the price and the years",
   "* حساب تقريبي بدون فوايد، والنظام النهائي بيتحدد مع البايع.": "* Rough figure without interest; the final plan is agreed with the seller.",
   "كود العقار:": "Listing code:",
+  "رقم الوحدة:": "Unit no.:",
   "تقسيط بس": "Installments only",
   "أقصى مقدم (ج.م)": "Max down payment (EGP)",
   "عدد الغرف (على الأقل)": "Rooms (at least)",

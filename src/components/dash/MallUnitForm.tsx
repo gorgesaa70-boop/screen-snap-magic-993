@@ -12,7 +12,8 @@ type Props = { brokerId?: string | undefined; brokers?: { id: string; name: stri
 export function MallUnitForm({ brokerId, brokers, initial, onDone, onCancel }: Props) {
   const malls = useQuery({ queryKey: ["malls"], queryFn: () => fetchMalls() });
   const [f, setF] = useState({
-    title: initial?.title ?? "", mall_id: initial?.mall_id ?? "", type: initial?.type ?? MALL_UNIT_TYPES[0]!,
+    // release 63: the number apart from the name; a unit that was named by its number alone starts with an empty name
+    unit_no: initial?.unit_no ?? "", title: initial && initial.title !== initial.unit_no ? initial.title : "", mall_id: initial?.mall_id ?? "", type: initial?.type ?? MALL_UNIT_TYPES[0]!,
     floor: initial?.floor ?? "", size: initial ? String(initial.size) : "", price: initial ? String(initial.price) : "",
     status: initial?.status ?? "بيع", description: initial?.description ?? "", image_url: initial?.image_url ?? "",
     broker_id: initial?.broker_id ?? brokerId ?? "",
@@ -29,13 +30,14 @@ export function MallUnitForm({ brokerId, brokers, initial, onDone, onCancel }: P
 
   async function save(submit: boolean) {
     const mall = malls.data?.find((m) => m.id === f.mall_id);
-    // A unit number alone is enough (G5, 12), so one character will do.
-    if (!f.title.trim() || !f.price || !f.size || !mall) { toast.error("أدخل رقم الوحدة والمول والمساحة والسعر"); return; }
+    // The number or the name is enough (G5, 12 / محل واجهة); without a name the unit is called by its type and number.
+    const no = f.unit_no.replace(ARABIC_DIGITS, latinDigit).trim().slice(0, 30);
+    if ((!f.title.trim() && !no) || !f.price || !f.size || !mall) { toast.error("أدخل رقم الوحدة أو اسمها، والمول والمساحة والسعر"); return; }
     if (submit && !f.floor) { toast.error("اختار الدور"); return; }
     if (brokers && !f.broker_id) { toast.error("اختر الوسيط المسؤول"); return; }
     setBusy(true);
     const payload = {
-      category: "mall", title: f.title.trim().slice(0, 150), mall_id: mall.id, area: mall.name, type: f.type,
+      category: "mall", title: (f.title.trim() || `${f.type} ${no}`).slice(0, 150), unit_no: no || null, mall_id: mall.id, area: mall.name, type: f.type,
       floor: f.floor.trim().slice(0, 50) || null, size: Number(f.size), price: Number(f.price), status: f.status,
       description: f.description.trim().slice(0, 3000) || null, image_url: f.image_url || null, rooms: null, baths: null,
       review_status: (brokers ? (submit ? "approved" : "draft") : submit ? "pending" : "draft") as "pending" | "draft" | "approved",
@@ -55,7 +57,8 @@ export function MallUnitForm({ brokerId, brokers, initial, onDone, onCancel }: P
       <h3 className="mb-4 text-lg font-extrabold text-primary">{initial ? "تعديل وحدة مول" : "إضافة وحدة في مول"}</h3>
       {initial?.review_note && <p className="mb-4 rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">ملاحظة الإدارة: {initial.review_note}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2"><Field label="رقم الوحدة / اسمها"><input className={inputCls} value={f.title} onChange={set("title")} maxLength={150} placeholder="اكتب رقم الوحدة بإيدك، مثال: G5 أو محل 12" /></Field></div>
+        <Field label="رقم الوحدة"><input className={inputCls} dir="ltr" value={f.unit_no} onChange={set("unit_no")} maxLength={30} placeholder="مثال: G5" /></Field>
+        <Field label="اسم الوحدة"><input className={inputCls} value={f.title} onChange={set("title")} maxLength={150} placeholder="مثال: محل واجهة رئيسية" /></Field>
         <Field label="المول"><select className={inputCls} value={f.mall_id} onChange={set("mall_id")}><option value="">اختر المول</option>{malls.data?.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
         <Field label="نوع الوحدة"><select className={inputCls} value={f.type} onChange={set("type")}>{MALL_UNIT_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
         <Field label="الدور"><select className={inputCls} value={f.floor} onChange={set("floor")}><option value="">اختار الدور</option>{[...MALL_FLOORS, ...(f.floor && !MALL_FLOORS.includes(f.floor) ? [f.floor] : [])].map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>

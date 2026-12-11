@@ -3117,6 +3117,7 @@ export type Database = {
           status: string
           title: string
           type: string
+          unit_no: string | null
           updated_at: string
           verified_at: string | null
           verified_note: string | null
@@ -3201,6 +3202,7 @@ export type Database = {
           status: string
           title: string
           type: string
+          unit_no?: string | null
           updated_at?: string
           verified_at?: string | null
           verified_note?: string | null
@@ -3284,6 +3286,7 @@ export type Database = {
           status?: string
           title?: string
           type?: string
+          unit_no?: string | null
           updated_at?: string
           verified_at?: string | null
           verified_note?: string | null

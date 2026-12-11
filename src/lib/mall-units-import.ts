@@ -5,6 +5,8 @@ import type { MapField } from "@/lib/sheet-mapping";
 /** One mall unit from a sheet, ready for public.properties (category "mall"). */
 export type MallUnitInput = {
   title: string;
+  /** The unit's own number (G5), its own column since release 63. */
+  unit_no: string | null;
   mall_id: string;
   area: string;
   type: string;
@@ -27,10 +29,11 @@ export type MallUnitImport = {
 /** Used for rows (or whole sheets) without a type / floor / purpose column, e.g. a developer's price list. */
 export type MallUnitDefaults = { type: string; floor: string; status: "بيع" | "إيجار" };
 
-type Field = "mall" | "title" | "type" | "floor" | "status" | "size" | "price" | "ppm" | "description" | "payment" | "delivery" | "address" | "district";
+type Field = "mall" | "unit" | "title" | "type" | "floor" | "status" | "size" | "price" | "ppm" | "description" | "payment" | "delivery" | "address" | "district";
 const HEADERS: Record<Field, string[]> = {
   mall: ["المول", "اسم المول", "اسم المشروع", "المشروع", "mall"],
-  title: ["اسم الوحدة", "رقم الوحدة", "كود الوحدة", "title", "unit"],
+  unit: ["رقم الوحدة", "كود الوحدة", "رقم المحل", "unit no", "unit number", "unit"],
+  title: ["اسم الوحدة", "title"],
   type: ["نوع الوحدة", "النوع", "type"],
   floor: ["الدور", "floor"],
   status: ["الغرض", "بيع أو إيجار", "purpose", "status"],
@@ -48,7 +51,8 @@ export function mallUnitFields(mallNames: string[]): MapField[] {
   const f = (k: Field, label: string, extra: Partial<MapField> = {}): MapField => ({ key: HEADERS[k][0]!, label, aliases: HEADERS[k].slice(1), ...extra });
   return [
     f("mall", "المول", { required: true, constant: mallNames }),
-    f("title", "اسم / رقم الوحدة"),
+    f("unit", "رقم الوحدة"),
+    f("title", "اسم الوحدة"),
     f("type", "نوع الوحدة", { required: true, constant: MALL_UNIT_TYPES }),
     f("floor", "الدور", { required: true, constant: MALL_FLOORS }),
     f("status", "الغرض (بيع / إيجار)", { required: true, constant: ["بيع", "إيجار"] }),
@@ -181,9 +185,10 @@ export function parseMallUnitsSheet(rows: unknown[][], malls: { id: string; name
       payText && `السداد: ${payText}`,
     ].filter(Boolean).join("\n").slice(0, 2000) || null;
     // Developer lists repeat the same unit type, so their generated names carry the size too.
-    const title = (norm(cell("title")) || (developer ? `${type} ${size} م² — الدور ${floor} — ${mall!.name}` : `${type} — الدور ${floor} — ${mall!.name}`)).slice(0, 150);
+    const unitNo = norm(cell("unit")).slice(0, 30) || null;
+    const title = (norm(cell("title")) || (unitNo ? `${type} ${unitNo}` : null) || (developer ? `${type} ${size} م² — الدور ${floor} — ${mall!.name}` : `${type} — الدور ${floor} — ${mall!.name}`)).slice(0, 150);
     units.push({
-      row, title, mall_id: mall!.id, area: mall!.name, type: type!, floor: floor!, status: status as "بيع" | "إيجار",
+      row, title, unit_no: unitNo, mall_id: mall!.id, area: mall!.name, type: type!, floor: floor!, status: status as "بيع" | "إيجار",
       size: size as number, price: total, description, ...installments, ...(notes.length ? { note: notes.join(" · ") } : {}),
     });
   });

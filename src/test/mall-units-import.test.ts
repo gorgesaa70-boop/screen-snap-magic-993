@@ -20,6 +20,12 @@ describe("mall units import", () => {
     ]);
     expect(r.units[1]!.title).toBe("عيادة — الدور التاني — أسواق المدينة");
   });
+  it("reads the unit number apart from its name (release 63)", () => {
+    const r = parseMallUnitsSheet([["المول", "رقم الوحدة", "اسم الوحدة", "نوع الوحدة", "الدور", "الغرض", "المساحة", "السعر"],
+      ["جميرا", "G٥", "محل واجهة رئيسية", "محل", "أرضي", "بيع", 30, 1000000], ["جميرا", "F8", "", "عيادة", "أول", "بيع", 40, 900000]], MALLS);
+    expect(r.errors).toEqual([]);
+    expect(r.units.map((u) => [u.unit_no, u.title])).toEqual([["G5", "محل واجهة رئيسية"], ["F8", "عيادة F8"]]);
+  });
   it("reports every problem with the row number and skips empty rows", () => {
     const r = sheet(["مول مش موجود", "", "بنك", "ميزانين", "تمليك", 0, "", ""], ["", "", "", "", "", "", "", ""]);
     expect(r.units).toHaveLength(0);

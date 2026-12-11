@@ -41,7 +41,7 @@ export function MallsAdmin({ properties, brokers, reload }: { properties: Proper
   const opened = open ? all.find((m) => m.id === open) : undefined;
   if (opened) {
     const mine = units.filter((u) => u.mall_id === opened.id)
-      .map((p) => ({ p, no: unitNumber(p.title, p.listing_no != null ? `VA-${p.listing_no}` : "—") }))
+      .map((p) => ({ p, no: p.unit_no || unitNumber(p.title, p.listing_no != null ? `VA-${p.listing_no}` : "—") }))
       .sort((x, y) => byNumber(x.no, y.no));
     return (
       <BoardDetail item={item(opened)} onBack={() => setOpen(null)} actions={<button onClick={() => setEditing("new")} className={btnPrimary}><Plus className="size-4" />إضافة وحدة</button>}>
