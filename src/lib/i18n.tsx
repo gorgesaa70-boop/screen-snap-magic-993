@@ -239,6 +239,8 @@ const EN: Record<string, string> = {
 
   // Shared housing (coming soon)
   "سكن مشترك": "Shared housing",
+  "شقة أو أوضة أو سرير قريب من شغلك أو جامعتك في برج العرب، معروض من صاحبه. ابعت طلبك، وأول ما ينزل سكن مناسب ليك هنبعتلك.": "An apartment, room or bed near your work or university in Borg El Arab, listed by its owner. Send your request and we'll message you as soon as a matching place is listed.",
+  "طلبك وصل، وأول ما ينزل سكن مناسب ليك هنبعتلك.": "Request received — we'll message you as soon as a matching place is listed.",
   "الجامعة أو المعهد": "University or institute",
   "اسم الشركة": "Company name",
   "بتشتغل فين؟ (المصنع أو الشركة)": "Where do you work? (factory or company)",

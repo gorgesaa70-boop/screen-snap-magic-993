@@ -43,11 +43,11 @@ export function SharedRequestForm({ open, unit, onClearUnit }: { open: boolean; 
   }
 
   if (done) {
-    return <div className="rounded-2xl border bg-card p-6 text-center"><p className="text-lg font-bold text-primary">{t("اتسجّلت ✓")}</p><p className="mt-2 text-sm text-muted-foreground">{t(open ? "طلبك وصل، وهنتواصل معاك بخصوص السكن." : "هنكلّمك أول ما الخدمة تفتح.")}</p></div>;
+    return <div className="rounded-2xl border bg-card p-6 text-center"><p className="text-lg font-bold text-primary">{t("اتسجّلت ✓")}</p><p className="mt-2 text-sm text-muted-foreground">{t(open ? "طلبك وصل، وهنتواصل معاك بخصوص السكن." : "طلبك وصل، وأول ما ينزل سكن مناسب ليك هنبعتلك.")}</p></div>;
   }
   return (
     <form id="shared-request" onSubmit={submit} className="space-y-3 rounded-2xl border bg-card p-5">
-      <p className="font-extrabold text-primary">{t(open ? "ابعت طلب سكن" : "سجّل اهتمامك")}</p>
+      <p className="font-extrabold text-primary">{t("ابعت طلب سكن")}</p>
       {unit && <p className="flex items-center justify-between gap-2 rounded-xl bg-secondary px-3 py-2 text-sm font-bold text-primary"><span>{unit.title}</span>{onClearUnit && <button type="button" className="text-xs underline" onClick={onClearUnit}>{t("إلغاء")}</button>}</p>}
       <div className="grid grid-cols-2 gap-1.5">
         {WHO.map((w) => (

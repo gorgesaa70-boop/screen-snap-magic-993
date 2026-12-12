@@ -13,7 +13,6 @@ import { t, useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { useSessionUser } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { fetchPriceIndex, hasData } from "@/components/site/prices";
 
 export function Logo({ light = false }: { light?: boolean }) {
@@ -59,8 +58,6 @@ export function Navbar() {
   const hydrated = useHydrated();
   // The prices page shows in the menu only once enough real units exist to show a price.
   const prices = useQuery({ queryKey: ["price-index"], queryFn: fetchPriceIndex, staleTime: 60 * 60_000 });
-  // «قريبًا» goes away once there's a shared housing unit to show.
-  const sharedOpen = useQuery({ queryKey: ["shared-units-public"], staleTime: 5 * 60_000, queryFn: async () => { const { data, error } = await supabase.rpc("shared_units_public"); return error ? [] : (data ?? []); } });
   const links: { label: string; href: string; more?: boolean }[] = [
     { label: t("الرئيسية"), href: "/#top" },
     { label: t("سكني"), href: "/?cat=residential#properties" },
@@ -74,7 +71,7 @@ export function Navbar() {
     { label: t("استثمار"), href: "/investments", more: true },
     { label: t("الوسطاء"), href: "/brokers" },
     { label: t("المطلوب"), href: "/wanted" },
-    { label: hydrated && sharedOpen.data?.length ? t("سكن مشترك") : `${t("سكن مشترك")} · ${t("قريبًا")}`, href: "/shared-housing", more: true },
+    { label: t("سكن مشترك"), href: "/shared-housing", more: true },
     { label: t("الخدمات"), href: "/services", more: true },
     { label: t("تنازل"), href: "/tanazul", more: true },
     ...(hydrated && hasData(prices.data ?? []) ? [{ label: t("الأسعار"), href: "/prices", more: true }] : []),
