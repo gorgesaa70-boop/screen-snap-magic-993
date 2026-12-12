@@ -12,12 +12,16 @@ export const FB_CALLBACK_PATH = "/api/public/auth/facebook/callback";
 /** Where the browser finishes signing in (token in the URL fragment, so it never reaches a server log). */
 export const FB_FINISH_PATH = "/auth-facebook";
 
-/** The site's public address for this request (behind the host's proxy the request URL can be an internal one). */
+/** The site's public address for this request (behind the host's proxy the request URL can be an internal one).
+ *  Only our own domain or a local dev server, never a host the request made up (Lovable security check);
+ *  anything else falls back to valueaqar.com. */
+export const SITE_ORIGIN = "https://valueaqar.com";
 export function publicOrigin(request: Request) {
   const url = new URL(request.url);
-  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || url.host;
-  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
-  return `${local ? url.protocol : "https:"}//${host}`;
+  const host = (request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || url.host).toLowerCase();
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return `${url.protocol}//${host}`;
+  if (host === "valueaqar.com" || host === "www.valueaqar.com") return `https://${host}`;
+  return SITE_ORIGIN;
 }
 
 export function facebookDialogUrl(appId: string, redirectUri: string, state: string) {

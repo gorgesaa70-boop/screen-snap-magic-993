@@ -2589,4 +2589,23 @@ commit;`);
     await sys(`select set_config('request.jwt.claim.role','',false)`);
     await expectOk("the team hears about the silence", () => sys(`select title from public.notifications where user_id='${U.admin}' and related_id='${late}'`), (r) => r.some((n) => n.title.includes("24 ساعة")));
   }
+
+  console.log("\nAn employee can't approve their own broker profile (release 71)");
+  {
+    // Earlier checks re-apply older migrations that redefine brokers_guard: put release 71's version back first.
+    await exec(`begin;
+${(await import("node:fs")).readFileSync(new URL("../migrations/20261212700000_own-broker-approval.sql", import.meta.url), "utf8")}
+commit;`);
+    const emp = "00000000-0000-0000-0000-0000000007a1";
+    const empBroker = "b0000000-0000-0000-0000-0000000007a1";
+    const other = "b0000000-0000-0000-0000-0000000007a2";
+    await sys(`insert into auth.users (id, phone) values ('${emp}','201000007071')`);
+    await sys(`insert into public.user_roles (user_id, role) values ('${emp}','staff')`);
+    await sys(`insert into public.staff_permissions (user_id, perms) values ('${emp}', '{"brokers":"edit"}')`);
+    await sys(`insert into public.brokers (id, user_id, slug, name, phone, account_type, is_active) values ('${empBroker}','${emp}','emp-self','موظف وسيط','201000007071','individual', false), ('${other}', null, 'other-b','وسيط تاني','201000007072','individual', false)`);
+    await expectOk("the employee's own profile stays unapproved", () => as(emp, `update public.brokers set is_active=true where id='${empBroker}' returning is_active`), (r) => r[0].is_active === false);
+    await expectOk("the employee still edits their own name", () => as(emp, `update public.brokers set name='موظف وسيط ٢' where id='${empBroker}' returning name`), (r) => r[0].name === "موظف وسيط ٢");
+    await expectOk("the employee still approves other brokers", () => as(emp, `update public.brokers set is_active=true where id='${other}' returning is_active`), (r) => r[0].is_active === true);
+    await expectOk("an admin approves the employee's profile", () => as(U.admin, `update public.brokers set is_active=true where id='${empBroker}' returning is_active`), (r) => r[0].is_active === true);
+  }
 }
