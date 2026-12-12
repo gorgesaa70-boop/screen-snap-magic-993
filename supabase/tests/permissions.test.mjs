@@ -2336,7 +2336,7 @@ commit;`);
 
   console.log("\nShared housing (release 52)");
   const unitId = (await as(U.admin, `insert into public.shared_units (title, kind, gender, monthly_price, total_places, owner_phone, address) values ('سكن تجربة','bed','men',1500,2,'201000000055','سر') returning id`))[0].id;
-  await expectErr("an outsider can't add a unit", () => as(U.outsider, `insert into public.shared_units (title, gender, monthly_price) values ('غريب','men',1)`));
+  await expectErr("a company account can't add a unit", () => as(U.owner, `insert into public.shared_units (title, gender, monthly_price) values ('غريب','men',1)`));
   await expectErr("a visitor can't read the units table", () => as(null, `select * from public.shared_units`));
   await expectOk("a visitor sees the unit with free places", () => as(null, `select * from public.shared_units_public() where id='${unitId}'`), (r) => r.length === 1 && r[0].free_places === 2);
   await expectOk("the public list hides the owner and address", () => as(null, `select * from public.shared_units_public() where id='${unitId}'`), (r) => !("owner_phone" in r[0]) && !("address" in r[0]));
@@ -2506,5 +2506,42 @@ commit;`);
     await expectOk("a lead that failed 3 times doesn't count", () => due(), (d) => d === false);
     await expectOk("the cron call stays safe without pg_net", () => sys(`select public.call_wa_dispatch()`));
     await expectErr("nobody else can run the check", () => as(U.admin, `select public.wa_dispatch_due()`));
+  }
+
+  console.log("\nShared housing listings by owners (release 69)");
+  {
+    const hOwner = U.outsider; // a plain account: a housing owner
+    const add = (who) => as(who, `insert into public.shared_units (title, kind, gender, monthly_price, total_places) values ('شقة طلبة','apartment','women',4000,3) returning id, owner_id, review_status, free_places, owner_phone`);
+    const mine = (await add(hOwner))[0];
+    await expectOk("an owner lists a whole apartment, waiting for review", async () => [mine], (r) => r[0].owner_id === hOwner && r[0].review_status === "pending" && r[0].free_places === 3 && r[0].owner_phone === "201000000005");
+    await expectErr("a company account can't list shared housing", () => add(U.owner));
+    await expectErr("a developer account can't list shared housing", () => add(U.dev));
+    await expectErr("a visitor can't list", () => add(null));
+    await expectOk("the listing waits hidden from visitors", () => as(null, `select id from public.shared_units_public() where id='${mine.id}'`), (r) => r.length === 0);
+    await expectOk("the team hears about the new listing", () => sys(`select title from public.notifications where user_id='${U.admin}' and related_id='${mine.id}'`), (r) => r.some((n) => n.title.includes("للمراجعة")));
+    await expectOk("staff without the shared section don't", () => sys(`select id from public.notifications where user_id='${U.staff}' and related_id='${mine.id}'`), (r) => r.length === 0);
+    await expectOk("the owner reads their listing", () => as(hOwner, `select id from public.shared_units where id='${mine.id}'`), (r) => r.length === 1);
+    await expectOk("another account doesn't", () => as(U.applicant, `select id from public.shared_units where id='${mine.id}'`), (r) => r.length === 0);
+    await expectOk("another account can't change it", () => as(U.applicant, `update public.shared_units set monthly_price=1 where id='${mine.id}' returning id`), (r) => r.length === 0);
+    await expectOk("an owner can't approve their own listing", () => as(hOwner, `update public.shared_units set review_status='approved' where id='${mine.id}' returning review_status`), (r) => r[0].review_status === "pending");
+    await expectOk("the admin approves", () => as(U.admin, `update public.shared_units set review_status='approved' where id='${mine.id}' returning review_status`), (r) => r[0].review_status === "approved");
+    await expectOk("the owner is told it's live", () => sys(`select title from public.notifications where user_id='${hOwner}' and related_id='${mine.id}'`), (r) => r.some((n) => n.title.includes("اتنشر")));
+    await expectOk("visitors see it with the owner's free places", () => as(null, `select free_places from public.shared_units_public() where id='${mine.id}'`), (r) => r.length === 1 && r[0].free_places === 3);
+    await expectOk("the owner updates free places without a new review", () => as(hOwner, `update public.shared_units set free_places=1 where id='${mine.id}' returning review_status, free_places`), (r) => r[0].review_status === "approved" && r[0].free_places === 1);
+    await expectOk("free places can't pass the total", () => as(hOwner, `update public.shared_units set free_places=9 where id='${mine.id}' returning free_places`), (r) => r[0].free_places === 3);
+    await expectOk("the owner can't hand the listing to someone else", () => as(hOwner, `update public.shared_units set owner_id='${U.applicant}' where id='${mine.id}' returning owner_id`), (r) => r[0].owner_id === hOwner);
+    await expectOk("changing the price sends it back to review", () => as(hOwner, `update public.shared_units set monthly_price=4500 where id='${mine.id}' returning review_status`), (r) => r[0].review_status === "pending");
+    await expectOk("and hides it meanwhile", () => as(null, `select id from public.shared_units_public() where id='${mine.id}'`), (r) => r.length === 0);
+    await expectOk("the admin rejects with a reason", () => as(U.admin, `update public.shared_units set review_status='rejected', reject_reason='الصور مش واضحة' where id='${mine.id}' returning reject_reason`), (r) => r[0].reject_reason === "الصور مش واضحة");
+    await expectOk("the owner hears why", () => sys(`select message from public.notifications where user_id='${hOwner}' and related_id='${mine.id}' and title like '%تعديل%'`), (r) => r.some((n) => n.message === "الصور مش واضحة"));
+    await as(U.admin, `update public.shared_units set review_status='approved' where id='${mine.id}'`);
+    await expectErr("a man can't ask for a women-only place", () => as(null, `insert into public.shared_requests (unit_id, gender, name, phone) values ('${mine.id}','men','راجل','01022220001')`));
+    await as(null, `insert into public.shared_requests (unit_id, name, phone) values ('${mine.id}','طالبة','01022220002')`);
+    await expectOk("a request without gender takes the listing's", () => sys(`select gender from public.shared_requests where phone='201022220002'`), (r) => r[0]?.gender === "women");
+    await as(null, `insert into public.shared_requests (unit_id, gender, name, phone) values ('${mine.id}','women','طالبة','01022220002')`);
+    await as(null, `insert into public.shared_requests (unit_id, gender, name, phone) values ('${mine.id}','women','طالبة','01022220002')`);
+    await expectErr("a 4th request from one phone in a day is refused", () => as(null, `insert into public.shared_requests (unit_id, gender, name, phone) values ('${mine.id}','women','طالبة','01022220002')`));
+    await expectOk("the admin still adds a listing for an owner", () => as(U.admin, `insert into public.shared_units (title, kind, gender, monthly_price, total_places) values ('سرير عمال','bed','men',1200,4) returning review_status`), (r) => r[0].review_status === "approved");
+    await expectOk("the owner deletes their listing", () => as(hOwner, `delete from public.shared_units where id='${mine.id}' returning id`), (r) => r.length === 1);
   }
 }

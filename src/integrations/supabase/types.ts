@@ -4345,6 +4345,7 @@ export type Database = {
           address: string | null
           area: string | null
           created_at: string
+          free_places: number | null
           description: string | null
           gender: string
           id: string
@@ -4352,9 +4353,12 @@ export type Database = {
           kind: string
           monthly_price: number
           near: string | null
+          owner_id: string | null
           owner_name: string | null
           owner_phone: string | null
           photos: string[]
+          reject_reason: string | null
+          review_status: string
           title: string
           total_places: number
           updated_at: string
@@ -4364,6 +4368,7 @@ export type Database = {
           address?: string | null
           area?: string | null
           created_at?: string
+          free_places?: number | null
           description?: string | null
           gender: string
           id?: string
@@ -4371,9 +4376,12 @@ export type Database = {
           kind?: string
           monthly_price: number
           near?: string | null
+          owner_id?: string | null
           owner_name?: string | null
           owner_phone?: string | null
           photos?: string[]
+          reject_reason?: string | null
+          review_status?: string
           title: string
           total_places?: number
           updated_at?: string
@@ -4382,6 +4390,7 @@ export type Database = {
           address?: string | null
           area?: string | null
           created_at?: string
+          free_places?: number | null
           description?: string | null
           gender?: string
           id?: string
@@ -4389,9 +4398,12 @@ export type Database = {
           kind?: string
           monthly_price?: number
           near?: string | null
+          owner_id?: string | null
           owner_name?: string | null
           owner_phone?: string | null
           photos?: string[]
+          reject_reason?: string | null
+          review_status?: string
           title?: string
           total_places?: number
           updated_at?: string
