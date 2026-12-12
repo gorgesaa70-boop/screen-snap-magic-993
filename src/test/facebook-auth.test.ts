@@ -22,4 +22,8 @@ describe("Facebook sign-in", () => {
     expect(publicOrigin(new Request("http://internal:3000/x", { headers: { "x-forwarded-host": "valueaqar.com" } }))).toBe("https://valueaqar.com");
     expect(publicOrigin(new Request("http://localhost:5199/x"))).toBe("http://localhost:5199");
   });
+  it("never trusts a made-up host", () => {
+    expect(publicOrigin(new Request("http://internal:3000/x", { headers: { "x-forwarded-host": "evil.example" } }))).toBe("https://valueaqar.com");
+    expect(publicOrigin(new Request("http://internal:3000/x", { headers: { "x-forwarded-host": "www.valueaqar.com" } }))).toBe("https://www.valueaqar.com");
+  });
 });
