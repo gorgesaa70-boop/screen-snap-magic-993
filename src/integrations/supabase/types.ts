@@ -4370,6 +4370,7 @@ export type Database = {
           area: string | null
           created_at: string
           deposit: number | null
+          featured_until: string | null
           free_places: number | null
           includes: string[]
           description: string | null
@@ -4395,6 +4396,7 @@ export type Database = {
           area?: string | null
           created_at?: string
           deposit?: number | null
+          featured_until?: string | null
           free_places?: number | null
           includes?: string[]
           description?: string | null
@@ -4419,6 +4421,7 @@ export type Database = {
           area?: string | null
           created_at?: string
           deposit?: number | null
+          featured_until?: string | null
           free_places?: number | null
           includes?: string[]
           description?: string | null
@@ -6247,6 +6250,7 @@ export type Database = {
         Returns: {
           area: string
           description: string
+          featured: boolean
           free_places: number
           gender: string
           id: string

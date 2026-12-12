@@ -2643,4 +2643,54 @@ commit;`);
     await expectErr("nobody reads the list directly", () => as(U.admin, `select phone from public.shared_open_notified`));
     await expectOk("nobody is messaged twice", () => as(U.admin, `select public.shared_notify_signups(false) n`), (r) => r[0].n === 0);
   }
+
+  console.log("\nShared housing alerts + featured (release 73)");
+  {
+    const hOwner = U.outsider;
+    // People asking for housing without a specific listing.
+    await sys(`insert into public.shared_requests (who, gender, name, phone, budget, near) values
+      ('worker','women','عاملة','201066660001', 3000, 'الحي الأول'),
+      ('worker','women','عاملة ميزانيتها قليلة','201066660002', 500, null),
+      ('worker','men','راجل','201066660003', null, null),
+      ('student','women','طالبة في حتة تانية','201066660004', null, 'العامرية'),
+      ('student','women','طالبة','201066660005', null, null)`);
+    await sys(`update public.shared_requests set created_at = now() - interval '90 days' where phone='201066660005'`);
+    const [u] = await as(hOwner, `insert into public.shared_units (title, kind, gender, monthly_price, total_places, area) values ('سرير لسيدات','bed','women',2000,1,'برج العرب الجديدة - الحي الأول') returning id`);
+    await expectOk("nothing goes out while the listing waits for review", () => sys(`select request_id from public.shared_alerts where unit_id='${u.id}'`), (r) => r.length === 0);
+    await as(U.admin, `update public.shared_units set review_status='approved' where id='${u.id}'`);
+    const sent = await sys(`select phone from public.wa_outbox where title like 'فيه سكن مناسب%' and phone like '20106666000%' order by phone`);
+    await expectOk("publishing alerts the matching tenant", async () => sent, (r) => r.some((x) => x.phone === "201066660001"));
+    await expectOk("not when the budget is too low", async () => sent, (r) => !r.some((x) => x.phone === "201066660002"));
+    await expectOk("not the other gender", async () => sent, (r) => !r.some((x) => x.phone === "201066660003"));
+    await expectOk("not another area", async () => sent, (r) => !r.some((x) => x.phone === "201066660004"));
+    await expectOk("not requests older than 60 days", async () => sent, (r) => !r.some((x) => x.phone === "201066660005"));
+    await expectOk("the alert links to the listing's page", () => sys(`select message from public.wa_outbox where phone='201066660001' and title like 'فيه سكن مناسب%'`), (r) => r[0].message.includes(`/shared-housing/${u.id}`) && r[0].message.includes("2,000"));
+    await as(hOwner, `update public.shared_units set is_active=false where id='${u.id}'`);
+    await as(hOwner, `update public.shared_units set is_active=true where id='${u.id}'`);
+    await expectOk("the same listing never alerts twice", () => sys(`select id from public.wa_outbox where phone='201066660001' and title like 'فيه سكن مناسب%'`), (r) => r.length === 1);
+    await expectOk("an alerted phone is skipped by «بلّغ المسجلين»", () => sys(`select phone from public.shared_open_notified where phone='201066660001'`), (r) => r.length === 1);
+    await expectErr("nobody reads the alerts directly", () => as(U.admin, `select * from public.shared_alerts`));
+
+    // A full listing frees a place: whoever asked for it hears.
+    await as(null, `insert into public.shared_requests (unit_id, name, phone) values ('${u.id}','مستنية مكان','01066660006')`);
+    await as(hOwner, `update public.shared_units set free_places=0 where id='${u.id}'`);
+    await expectOk("no alert while it's full", () => sys(`select id from public.wa_outbox where phone='201066660006' and title like 'فضي مكان%'`), (r) => r.length === 0);
+    await as(hOwner, `update public.shared_units set free_places=1 where id='${u.id}'`);
+    await expectOk("a freed place alerts whoever waited on it", () => sys(`select id from public.wa_outbox where phone='201066660006' and title like 'فضي مكان%'`), (r) => r.length === 1);
+
+    // At most 3 alerts a week per phone.
+    for (let i = 0; i < 4; i++) {
+      const [x] = await as(hOwner, `insert into public.shared_units (title, kind, gender, monthly_price, total_places, area) values ('سرير ${i}','bed','women',1000,1,'الحي الأول') returning id`);
+      await as(U.admin, `update public.shared_units set review_status='approved' where id='${x.id}'`);
+    }
+    await expectOk("at most 3 alerts a week per phone", () => sys(`select count(*)::int n from public.shared_alerts where phone='201066660001'`), (r) => r[0].n === 3);
+
+    // «مميز».
+    await expectOk("an owner can't feature their own listing", () => as(hOwner, `update public.shared_units set featured_until=now()+interval '30 days' where id='${u.id}' returning featured_until`), (r) => r[0].featured_until === null);
+    await as(U.admin, `update public.shared_units set featured_until=now()+interval '30 days' where id='${u.id}'`);
+    await expectOk("the team features it and the owner is told", () => sys(`select title from public.notifications where user_id='${hOwner}' and related_id='${u.id}' and title like '%مميز%'`), (r) => r.length === 1);
+    await expectOk("featured listings come first, marked", () => as(null, `select id, featured from public.shared_units_public()`), (r) => r[0].id === u.id && r[0].featured === true);
+    await as(U.admin, `update public.shared_units set featured_until=now()-interval '1 day' where id='${u.id}'`);
+    await expectOk("and stop being featured when the date passes", () => as(null, `select featured from public.shared_units_public() where id='${u.id}'`), (r) => r[0].featured === false);
+  }
 }

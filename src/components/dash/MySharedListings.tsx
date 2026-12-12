@@ -70,6 +70,7 @@ export function MySharedListings() {
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                 {review && <span className={`rounded-full px-2.5 py-0.5 ${review.cls}`}>{u.review_status === "pending" ? "بيتراجع من فاليو عقار" : review.label}</span>}
                 {!u.is_active && <span className="rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground">موقوف</span>}
+                {u.featured_until && new Date(u.featured_until).getTime() > Date.now() && <span className="rounded-full bg-[#f2b84b]/30 px-2.5 py-0.5 text-primary">⭐ مميز لحد {formatDate(u.featured_until)}</span>}
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-primary">{SHARED_KIND[u.kind]} · {SHARED_GENDER[u.gender]}</span>
               </div>
               <p className="mt-1 truncate font-bold text-primary">{u.title}</p>
