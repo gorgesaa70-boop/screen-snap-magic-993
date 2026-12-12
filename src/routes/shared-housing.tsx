@@ -160,7 +160,7 @@ function SharedHousing() {
               {f.who === "worker" && <select aria-label={t("الوردية")} className={inputCls} value={f.shift} onChange={(e) => setF({ ...f, shift: e.target.value })}><option value="">{t("الوردية")}</option>{Object.entries(SHARED_SHIFT).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>}
               {f.who === "student" && <select aria-label={t("المدة")} className={inputCls} value={f.stay} onChange={(e) => setF({ ...f, stay: e.target.value })}><option value="">{t("المدة")}</option>{Object.entries(SHARED_STAY).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>}
             </div>
-            <label className="block text-xs font-bold text-muted-foreground">{t("هتدخل إمتى؟")}<input type="date" className={`${inputCls} mt-1`} value={f.move_in} onChange={(e) => setF({ ...f, move_in: e.target.value })} /></label>
+            <label className="block text-xs font-bold text-muted-foreground">{t("هتدخل إمتى؟")}<input type="date" dir="ltr" className={`${inputCls} mt-1 text-right`} value={f.move_in} onChange={(e) => setF({ ...f, move_in: e.target.value })} /></label>
             <select aria-label={t("السكن لـ")} className={inputCls} value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} required><option value="">{t("السكن لرجال ولا سيدات؟")}</option>{Object.entries(SHARED_GENDER).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>
             <input className={inputCls} placeholder={t("قريب من (مصنع، منطقة صناعية، جامعة...)")} value={f.near} onChange={(e) => setF({ ...f, near: e.target.value })} maxLength={80} />
             <div className="grid grid-cols-2 gap-2.5">
