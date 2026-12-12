@@ -47,7 +47,9 @@ export const Route = createFileRoute("/shared-housing/$id")({
 function SharedUnitPage() {
   useLang();
   const { id } = Route.useParams();
-  const q = useQuery({ queryKey: ["shared-unit", id], queryFn: () => fetchSharedUnit(id) });
+  // Start from what the server loaded, so the first draft in the browser matches the server's (React #418).
+  const initial = Route.useLoaderData();
+  const q = useQuery({ queryKey: ["shared-unit", id], queryFn: () => fetchSharedUnit(id), initialData: initial });
   const u = q.data;
 
   if (!u) {
@@ -55,8 +57,8 @@ function SharedUnitPage() {
       <PageShell>
         <div className="mx-auto max-w-3xl px-4 py-16 text-center md:px-6">
           <BedDouble className="mx-auto size-12 text-muted-foreground" />
-          <h1 className="mt-4 text-xl font-extrabold text-primary">{t(q.isLoading ? "جاري التحميل..." : "السكن ده مش متاح دلوقتي")}</h1>
-          {!q.isLoading && <Link to="/shared-housing" className="mt-4 inline-block font-bold text-teal underline">{t("شوف باقي السكن المتاح")}</Link>}
+          <h1 className="mt-4 text-xl font-extrabold text-primary">{t("السكن ده مش متاح دلوقتي")}</h1>
+          <Link to="/shared-housing" className="mt-4 inline-block font-bold text-teal underline">{t("شوف باقي السكن المتاح")}</Link>
         </div>
       </PageShell>
     );
