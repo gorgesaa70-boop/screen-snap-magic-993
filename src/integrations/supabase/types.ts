@@ -4369,7 +4369,9 @@ export type Database = {
           address: string | null
           area: string | null
           created_at: string
+          deposit: number | null
           free_places: number | null
+          includes: string[]
           description: string | null
           gender: string
           id: string
@@ -4392,7 +4394,9 @@ export type Database = {
           address?: string | null
           area?: string | null
           created_at?: string
+          deposit?: number | null
           free_places?: number | null
+          includes?: string[]
           description?: string | null
           gender: string
           id?: string
@@ -4414,7 +4418,9 @@ export type Database = {
           address?: string | null
           area?: string | null
           created_at?: string
+          deposit?: number | null
           free_places?: number | null
+          includes?: string[]
           description?: string | null
           gender?: string
           id?: string
@@ -6215,6 +6221,26 @@ export type Database = {
       set_mall_images: {
         Args: { _images: string[]; _mall: string }
         Returns: undefined
+      }
+      shared_notify_signups: { Args: { _send?: boolean }; Returns: number }
+      shared_unit_public: {
+        Args: { _id: string }
+        Returns: {
+          area: string
+          deposit: number
+          description: string
+          free_places: number
+          gender: string
+          id: string
+          includes: string[]
+          kind: string
+          monthly_price: number
+          near: string
+          photos: string[]
+          title: string
+          total_places: number
+          updated_at: string
+        }[]
       }
       shared_units_public: {
         Args: Record<PropertyKey, never>

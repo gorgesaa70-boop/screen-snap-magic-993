@@ -22,7 +22,6 @@ import { Route as PlansRouteImport } from './routes/plans'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SellRouteImport } from './routes/sell'
-import { Route as SharedHousingRouteImport } from './routes/shared-housing'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TanazulRouteImport } from './routes/tanazul'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -62,6 +61,8 @@ import { Route as RealEstateIndexRouteImport } from './routes/real-estate.index'
 import { Route as RealEstateSlugRouteImport } from './routes/real-estate.$slug'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
 import { Route as ServicesIdRouteImport } from './routes/services.$id'
+import { Route as SharedHousingIndexRouteImport } from './routes/shared-housing.index'
+import { Route as SharedHousingIdRouteImport } from './routes/shared-housing.$id'
 import { Route as AuthenticatedInvestmentsNewRouteImport } from './routes/_authenticated/investments.new'
 import { Route as AuthenticatedLeadsIdRouteImport } from './routes/_authenticated/leads.$id'
 import { Route as AuthenticatedMyCompoundsIdRouteImport } from './routes/_authenticated/my-compounds.$id'
@@ -141,11 +142,6 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SellRoute = SellRouteImport.update({
   id: '/sell',
   path: '/sell',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SharedHousingRoute = SharedHousingRouteImport.update({
-  id: '/shared-housing',
-  path: '/shared-housing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -345,6 +341,16 @@ const ServicesIdRoute = ServicesIdRouteImport.update({
   path: '/services/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SharedHousingIndexRoute = SharedHousingIndexRouteImport.update({
+  id: '/shared-housing/',
+  path: '/shared-housing/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedHousingIdRoute = SharedHousingIdRouteImport.update({
+  id: '/shared-housing/$id',
+  path: '/shared-housing/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedInvestmentsNewRoute =
   AuthenticatedInvestmentsNewRouteImport.update({
     id: '/investments/new',
@@ -445,7 +451,6 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
-  '/shared-housing': typeof SharedHousingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tanazul': typeof TanazulRoute
   '/terms': typeof TermsRoute
@@ -476,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/properties/$id': typeof PropertiesIdRoute
   '/real-estate/$slug': typeof RealEstateSlugRoute
   '/services/$id': typeof ServicesIdRoute
+  '/shared-housing/$id': typeof SharedHousingIdRoute
   '/brokers/': typeof BrokersIndexRoute
   '/compounds/': typeof CompoundsIndexRoute
   '/industrial/': typeof IndustrialIndexRoute
@@ -485,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/projects/': typeof ProjectsIndexRoute
   '/real-estate/': typeof RealEstateIndexRoute
   '/services/': typeof ServicesIndexRoute
+  '/shared-housing/': typeof SharedHousingIndexRoute
   '/investments/new': typeof AuthenticatedInvestmentsNewRoute
   '/leads/$id': typeof AuthenticatedLeadsIdRoute
   '/my-compounds/$id': typeof AuthenticatedMyCompoundsIdRoute
@@ -515,7 +522,6 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
-  '/shared-housing': typeof SharedHousingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tanazul': typeof TanazulRoute
   '/terms': typeof TermsRoute
@@ -546,6 +552,7 @@ export interface FileRoutesByTo {
   '/properties/$id': typeof PropertiesIdRoute
   '/real-estate/$slug': typeof RealEstateSlugRoute
   '/services/$id': typeof ServicesIdRoute
+  '/shared-housing/$id': typeof SharedHousingIdRoute
   '/brokers': typeof BrokersIndexRoute
   '/compounds': typeof CompoundsIndexRoute
   '/industrial': typeof IndustrialIndexRoute
@@ -555,6 +562,7 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsIndexRoute
   '/real-estate': typeof RealEstateIndexRoute
   '/services': typeof ServicesIndexRoute
+  '/shared-housing': typeof SharedHousingIndexRoute
   '/investments/new': typeof AuthenticatedInvestmentsNewRoute
   '/leads/$id': typeof AuthenticatedLeadsIdRoute
   '/my-compounds/$id': typeof AuthenticatedMyCompoundsIdRoute
@@ -587,7 +595,6 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
-  '/shared-housing': typeof SharedHousingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tanazul': typeof TanazulRoute
   '/terms': typeof TermsRoute
@@ -618,6 +625,7 @@ export interface FileRoutesById {
   '/properties/$id': typeof PropertiesIdRoute
   '/real-estate/$slug': typeof RealEstateSlugRoute
   '/services/$id': typeof ServicesIdRoute
+  '/shared-housing/$id': typeof SharedHousingIdRoute
   '/brokers/': typeof BrokersIndexRoute
   '/compounds/': typeof CompoundsIndexRoute
   '/industrial/': typeof IndustrialIndexRoute
@@ -627,6 +635,7 @@ export interface FileRoutesById {
   '/projects/': typeof ProjectsIndexRoute
   '/real-estate/': typeof RealEstateIndexRoute
   '/services/': typeof ServicesIndexRoute
+  '/shared-housing/': typeof SharedHousingIndexRoute
   '/_authenticated/investments/new': typeof AuthenticatedInvestmentsNewRoute
   '/_authenticated/leads/$id': typeof AuthenticatedLeadsIdRoute
   '/_authenticated/my-compounds/$id': typeof AuthenticatedMyCompoundsIdRoute
@@ -659,7 +668,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/sell'
-    | '/shared-housing'
     | '/sitemap.xml'
     | '/tanazul'
     | '/terms'
@@ -690,6 +698,7 @@ export interface FileRouteTypes {
     | '/properties/$id'
     | '/real-estate/$slug'
     | '/services/$id'
+    | '/shared-housing/$id'
     | '/brokers/'
     | '/compounds/'
     | '/industrial/'
@@ -699,6 +708,7 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/real-estate/'
     | '/services/'
+    | '/shared-housing/'
     | '/investments/new'
     | '/leads/$id'
     | '/my-compounds/$id'
@@ -729,7 +739,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/sell'
-    | '/shared-housing'
     | '/sitemap.xml'
     | '/tanazul'
     | '/terms'
@@ -760,6 +769,7 @@ export interface FileRouteTypes {
     | '/properties/$id'
     | '/real-estate/$slug'
     | '/services/$id'
+    | '/shared-housing/$id'
     | '/brokers'
     | '/compounds'
     | '/industrial'
@@ -769,6 +779,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/real-estate'
     | '/services'
+    | '/shared-housing'
     | '/investments/new'
     | '/leads/$id'
     | '/my-compounds/$id'
@@ -800,7 +811,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/sell'
-    | '/shared-housing'
     | '/sitemap.xml'
     | '/tanazul'
     | '/terms'
@@ -831,6 +841,7 @@ export interface FileRouteTypes {
     | '/properties/$id'
     | '/real-estate/$slug'
     | '/services/$id'
+    | '/shared-housing/$id'
     | '/brokers/'
     | '/compounds/'
     | '/industrial/'
@@ -840,6 +851,7 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/real-estate/'
     | '/services/'
+    | '/shared-housing/'
     | '/_authenticated/investments/new'
     | '/_authenticated/leads/$id'
     | '/_authenticated/my-compounds/$id'
@@ -872,7 +884,6 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SellRoute: typeof SellRoute
-  SharedHousingRoute: typeof SharedHousingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TanazulRoute: typeof TanazulRoute
   TermsRoute: typeof TermsRoute
@@ -887,6 +898,7 @@ export interface RootRouteChildren {
   PropertiesIdRoute: typeof PropertiesIdRoute
   RealEstateSlugRoute: typeof RealEstateSlugRoute
   ServicesIdRoute: typeof ServicesIdRoute
+  SharedHousingIdRoute: typeof SharedHousingIdRoute
   BrokersIndexRoute: typeof BrokersIndexRoute
   CompoundsIndexRoute: typeof CompoundsIndexRoute
   IndustrialIndexRoute: typeof IndustrialIndexRoute
@@ -896,6 +908,7 @@ export interface RootRouteChildren {
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   RealEstateIndexRoute: typeof RealEstateIndexRoute
   ServicesIndexRoute: typeof ServicesIndexRoute
+  SharedHousingIndexRoute: typeof SharedHousingIndexRoute
   ApiAppActionRoute: typeof ApiAppActionRoute
   PricesAreasAreaRoute: typeof PricesAreasAreaRoute
   PricesMallsIdRoute: typeof PricesMallsIdRoute
@@ -1002,13 +1015,6 @@ declare module '@tanstack/react-router' {
       path: '/sell'
       fullPath: '/sell'
       preLoaderRoute: typeof SellRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/shared-housing': {
-      id: '/shared-housing'
-      path: '/shared-housing'
-      fullPath: '/shared-housing'
-      preLoaderRoute: typeof SharedHousingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -1284,6 +1290,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shared-housing/': {
+      id: '/shared-housing/'
+      path: '/shared-housing'
+      fullPath: '/shared-housing/'
+      preLoaderRoute: typeof SharedHousingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared-housing/$id': {
+      id: '/shared-housing/$id'
+      path: '/shared-housing/$id'
+      fullPath: '/shared-housing/$id'
+      preLoaderRoute: typeof SharedHousingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/investments/new': {
       id: '/_authenticated/investments/new'
       path: '/investments/new'
@@ -1460,7 +1480,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SellRoute: SellRoute,
-  SharedHousingRoute: SharedHousingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TanazulRoute: TanazulRoute,
   TermsRoute: TermsRoute,
@@ -1475,6 +1494,7 @@ const rootRouteChildren: RootRouteChildren = {
   PropertiesIdRoute: PropertiesIdRoute,
   RealEstateSlugRoute: RealEstateSlugRoute,
   ServicesIdRoute: ServicesIdRoute,
+  SharedHousingIdRoute: SharedHousingIdRoute,
   BrokersIndexRoute: BrokersIndexRoute,
   CompoundsIndexRoute: CompoundsIndexRoute,
   IndustrialIndexRoute: IndustrialIndexRoute,
@@ -1484,6 +1504,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsIndexRoute: ProjectsIndexRoute,
   RealEstateIndexRoute: RealEstateIndexRoute,
   ServicesIndexRoute: ServicesIndexRoute,
+  SharedHousingIndexRoute: SharedHousingIndexRoute,
   ApiAppActionRoute: ApiAppActionRoute,
   PricesAreasAreaRoute: PricesAreasAreaRoute,
   PricesMallsIdRoute: PricesMallsIdRoute,
