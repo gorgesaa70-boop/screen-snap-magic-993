@@ -6,7 +6,7 @@ import { ImagePlus, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Field, Stat, inputCls, btnOutline, btnPrimary } from "@/components/site/ui";
-import { SHARED_GENDER, SHARED_KIND, SHARED_STAGES, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
+import { SHARED_GENDER, SHARED_KIND, SHARED_REVIEW, SHARED_STAGES, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
 import { PAYMENT_METHODS } from "@/lib/finance";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 import { cleanPhone } from "@/lib/phone";
@@ -45,36 +45,64 @@ function Units() {
   const residents = useResidents();
   const [form, setForm] = useState<(typeof EMPTY & { id?: string }) | null>(null);
   const taken = (id: string) => (residents.data ?? []).filter((r) => r.unit_id === id && !r.left_on).length;
-  const list = q.data ?? [];
+  // Owners' listings say how many places are free; listings the team runs count their residents.
+  const freeOf = (u: Unit) => u.free_places ?? Math.max(u.total_places - taken(u.id), 0);
+  const [onlyPending, setOnlyPending] = useState(false);
+  const order = { pending: 0, rejected: 1, approved: 2 } as Record<string, number>;
+  const all = [...(q.data ?? [])].sort((a, b) => (order[a.review_status] ?? 2) - (order[b.review_status] ?? 2));
+  const pending = all.filter((u) => u.review_status === "pending").length;
+  const list = onlyPending ? all.filter((u) => u.review_status === "pending") : all;
+  const review = async (u: Unit, status: "approved" | "rejected") => {
+    let reason: string | null = null;
+    if (status === "rejected") { reason = prompt("سبب الرفض (هيوصل لصاحب السكن):")?.trim().slice(0, 300) || null; if (!reason) return; }
+    const { error } = await supabase.from("shared_units").update({ review_status: status, reject_reason: reason }).eq("id", u.id);
+    if (error) toast.error(error.message); else { toast.success(status === "approved" ? "الإعلان اتنشر" : "الإعلان اترفض، وصاحبه وصله السبب"); void q.refetch(); }
+  };
   const edit = (u: Unit) => setForm({ id: u.id, title: u.title, kind: u.kind, gender: u.gender, area: u.area ?? "", near: u.near ?? "", address: u.address ?? "", description: u.description ?? "", monthly_price: String(u.monthly_price), total_places: String(u.total_places), owner_name: u.owner_name ?? "", owner_phone: u.owner_phone ?? "", photos: u.photos, is_active: u.is_active });
-  const places = list.filter((u) => u.is_active).reduce((s, u) => s + u.total_places, 0);
-  const used = list.filter((u) => u.is_active).reduce((s, u) => s + Math.min(taken(u.id), u.total_places), 0);
+  const live = all.filter((u) => u.is_active && u.review_status === "approved");
+  const places = live.reduce((s, u) => s + u.total_places, 0);
+  const used = live.reduce((s, u) => s + (u.total_places - Math.min(freeOf(u), u.total_places)), 0);
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="وحدات معروضة" value={formatPrice(list.filter((u) => u.is_active).length)} />
+        <Stat label="إعلانات منشورة" value={formatPrice(live.length)} hint={pending ? `${formatPrice(pending)} مستني مراجعة` : undefined} />
         <Stat label="كل الأماكن" value={formatPrice(places)} />
         <Stat label="مشغول" value={formatPrice(used)} />
         <Stat label="فاضي" value={formatPrice(places - used)} />
       </div>
-      {form ? <UnitForm f={form} setF={setForm} onDone={() => { setForm(null); void q.refetch(); }} /> : <button className={btnPrimary} onClick={() => setForm({ ...EMPTY })}><Plus className="size-4" />إضافة وحدة</button>}
-      {list.length === 0 && !q.isLoading && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">لسه مفيش وحدات. طول ما مفيش وحدات مفعّلة، صفحة السكن بتعرض «قريبًا».</p>}
+      {form ? <UnitForm f={form} setF={setForm} onDone={() => { setForm(null); void q.refetch(); }} /> : (
+        <div className="flex flex-wrap gap-2">
+          <button className={btnPrimary} onClick={() => setForm({ ...EMPTY })}><Plus className="size-4" />إضافة إعلان لصاحب سكن</button>
+          <button type="button" aria-pressed={onlyPending} onClick={() => setOnlyPending(!onlyPending)} className={`h-11 rounded-full border px-4 text-sm font-bold ${onlyPending ? "border-primary bg-primary text-primary-foreground" : "bg-card text-primary"}`}>للمراجعة ({formatPrice(pending)})</button>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">أصحاب السكن بيعرضوا من «إعلاناتي» في حسابهم، والإعلان مابيظهرش غير لما يتنشر من هنا. طول ما مفيش إعلان منشور، صفحة السكن بتعرض «قريبًا».</p>
+      {list.length === 0 && !q.isLoading && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{onlyPending ? "مفيش إعلانات مستنية مراجعة." : "لسه مفيش إعلانات."}</p>}
       <ul className="grid gap-3 md:grid-cols-2">
         {list.map((u) => (
           <li key={u.id} className="rounded-2xl border bg-card p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <b className="text-primary">{u.title}</b>
               <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-bold text-primary">{SHARED_KIND[u.kind]} · {SHARED_GENDER[u.gender]}</span>
+              {SHARED_REVIEW[u.review_status] && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${SHARED_REVIEW[u.review_status]!.cls}`}>{SHARED_REVIEW[u.review_status]!.label}</span>}
+              {u.owner_id && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold text-muted-foreground">من صاحب السكن</span>}
               {!u.is_active && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold text-muted-foreground">موقوفة</span>}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{[u.area, u.near].filter(Boolean).join(" · ")}</p>
-            <p className="mt-1 font-bold text-primary">{money(Number(u.monthly_price))} في الشهر · فاضي {formatPrice(Math.max(u.total_places - taken(u.id), 0))} من {formatPrice(u.total_places)}</p>
+            <p className="mt-1 font-bold text-primary">{money(Number(u.monthly_price))} في الشهر · فاضي {formatPrice(freeOf(u))} من {formatPrice(u.total_places)}</p>
+            {u.owner_name && <p className="text-xs text-muted-foreground">صاحب السكن: {u.owner_name}</p>}
+            {u.description && <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{u.description}</p>}
+            {u.photos.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{u.photos.map((ph) => <a key={ph} href={ph} target="_blank" rel="noreferrer"><img src={ph} alt="" loading="lazy" className="size-14 rounded-lg object-cover" /></a>)}</div>}
+            {u.review_status === "rejected" && u.reject_reason && <p className="mt-1 text-xs font-bold text-destructive">سبب الرفض: {u.reject_reason}</p>}
             {u.owner_phone && <a href={`tel:${u.owner_phone}`} className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-primary" dir="ltr"><Phone className="size-3" />{u.owner_phone}</a>}
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
+              {u.review_status !== "approved" && <button className={`${btnPrimary} h-9 px-3 text-xs`} onClick={() => review(u, "approved")}>نشر</button>}
+              {u.review_status !== "rejected" && u.owner_id && <button className={`${btnOutline} h-9 px-3 text-xs text-destructive`} onClick={() => review(u, "rejected")}>رفض</button>}
               <button className={`${btnOutline} h-9 px-3 text-xs`} onClick={() => edit(u)}><Pencil className="size-3.5" />تعديل</button>
               <button className={`${btnOutline} h-9 px-3 text-xs`} onClick={async () => { const { error } = await supabase.from("shared_units").update({ is_active: !u.is_active }).eq("id", u.id); if (error) toast.error(error.message); else void q.refetch(); }}>{u.is_active ? "إيقاف" : "تفعيل"}</button>
               <button aria-label="مسح" className="grid size-9 place-items-center rounded-lg text-destructive hover:bg-destructive/10" onClick={async () => {
                 if (taken(u.id)) { toast.error("فيها ساكنين، سجّل خروجهم الأول أو أوقف الوحدة"); return; }
+                if (u.owner_id && !confirm("الإعلان ده بتاع صاحب سكن. الأحسن ترفضه بسبب بدل المسح. تمسحه برضه؟")) return;
                 if (!confirm("مسح الوحدة دي؟")) return;
                 const { error } = await supabase.from("shared_units").delete().eq("id", u.id);
                 if (error) toast.error("الوحدة ليها سجل ساكنين قدام، أوقفها بدل المسح"); else void q.refetch();

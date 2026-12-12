@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DashShell } from "@/components/dash/DashShell";
 import { ListingPlan, useMyListingPlan } from "@/components/dash/ListingPlan";
 import { ListingStats } from "@/components/dash/ListingStats";
+import { MySharedListings } from "@/components/dash/MySharedListings";
 import { Tabs, btnOutline, btnPrimary } from "@/components/site/ui";
 import { REVIEW, formatPrice, listingTerm } from "@/components/site/data";
 import { thumb } from "@/lib/images";
@@ -71,6 +72,7 @@ function MyListingsPage() {
             })}
         </div>
       )}
+      {tab === "listings" && <MySharedListings />}
     </DashShell>
   );
 }

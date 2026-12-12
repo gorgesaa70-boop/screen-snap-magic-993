@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BedDouble, Building, Factory, GraduationCap, Users } from "lucide-react";
+import { BedDouble, Building, Factory, GraduationCap, HousePlus, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { t, useLang } from "@/lib/i18n";
 import { cleanPhone } from "@/lib/phone";
@@ -14,8 +14,8 @@ import { SHARED_GENDER, SHARED_KIND, formatPrice } from "@/components/site/data"
 export const Route = createFileRoute("/shared-housing")({
   head: () => pageHead({
     path: "/shared-housing",
-    title: "سكن مشترك للعمال والطلبة في برج العرب — قريبًا | فاليو عقار",
-    description: "سرير أو أوضة قريبة من المناطق الصناعية والجامعات في برج العرب، وشركاء سكن مناسبين، وسكن جماعي للشركات. سجّل اهتمامك ونبلّغك أول ما يفتح.",
+    title: "سكن مشترك للعمال والطلبة في برج العرب | فاليو عقار",
+    description: "شقة أو أوضة أو سرير للعمال والطلبة قريب من المناطق الصناعية والجامعات في برج العرب، معروضة من أصحابها على فاليو عقار. وعندك سكن؟ اعرضه مجانًا.",
     jsonLd: [breadcrumbs([{ name: "الرئيسية", path: "/" }, { name: "سكن مشترك", path: "/shared-housing" }])],
   }),
   component: SharedHousing,
@@ -25,10 +25,29 @@ const WHO = [
   { id: "worker", label: "عامل / موظف في مصنع", icon: Factory },
   { id: "student", label: "طالب", icon: GraduationCap },
   { id: "company", label: "شركة عايزة سكن لعمالها", icon: Building },
-  { id: "owner", label: "عندي سكن عايز أأجّره", icon: BedDouble },
 ] as const;
 
-/** Shared housing (bed / room) for factory workers and students: "coming soon" page that collects demand as leads. */
+/** Owners list from their account: signed in → «إعلاناتي» with the form open, otherwise sign in first. */
+async function listMyPlace() {
+  const { data } = await supabase.auth.getSession();
+  const to = "/my-listings?shared=1";
+  window.location.assign(data.session ? to : `/auth?next=${encodeURIComponent(to)}`);
+}
+
+function OwnerCta() {
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-teal bg-teal/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="font-extrabold text-primary">{t("عندك سكن للعمال أو الطلبة؟")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("اعرض شقة أو أوضة أو سرير مجانًا، وفاليو عقار تراجعه وتنشره.")}</p>
+      </div>
+      <button type="button" className={`${btnPrimary} shrink-0`} onClick={() => void listMyPlace()}><HousePlus className="size-4" />{t("اعرض سكنك مجانًا")}</button>
+    </div>
+  );
+}
+
+/** Shared housing for factory workers and students: listings from their owners (Value Aqar only advertises).
+ * With no approved listing yet it reads «قريبًا» and collects interest. */
 function SharedHousing() {
   useLang();
   const q = useQuery({
@@ -66,7 +85,7 @@ function SharedHousing() {
       near: f.near.trim().slice(0, 120) || null, budget: f.budget ? Number(f.budget) : null, people: f.count ? Math.min(Number(f.count), 500) : null,
     });
     setBusy(false);
-    if (error) { toast.error(t("الطلب ماتبعتش، جرّب تاني")); return; }
+    if (error) { toast.error(error.message.startsWith("السكن ده") || error.message.startsWith("بعت طلبات") ? t(error.message) : t("الطلب ماتبعتش، جرّب تاني")); return; }
     setDone(true);
   }
 
@@ -76,7 +95,8 @@ function SharedHousing() {
         <div className="mx-auto max-w-5xl px-4 py-10 md:px-6 md:py-14">
           <span className="inline-block rounded-full bg-teal px-3 py-1 text-xs font-extrabold text-accent-foreground">{t(open ? "متاح دلوقتي" : "قريبًا")}</span>
           <h1 className="mt-3 text-2xl font-extrabold text-primary-foreground md:text-4xl">{t("سكن مشترك للعمال والطلبة")}</h1>
-          <p className="mt-3 max-w-2xl text-sm text-primary-foreground/80 md:text-base">{t("سرير أو أوضة قريبة من شغلك أو جامعتك في برج العرب، بسعر مناسب ومع ناس مناسبين. بنجهّز الخدمة دلوقتي — سجّل اهتمامك ونبلّغك أول ما تفتح.")}</p>
+          <p className="mt-3 max-w-2xl text-sm text-primary-foreground/80 md:text-base">{t(open ? "شقة أو أوضة أو سرير قريب من شغلك أو جامعتك في برج العرب، معروض من صاحبه. اختار اللي يناسبك وابعت طلبك من خلال فاليو عقار." : "شقة أو أوضة أو سرير قريب من شغلك أو جامعتك في برج العرب. بنجهّز الخدمة دلوقتي — سجّل اهتمامك ونبلّغك أول ما تفتح.")}</p>
+          <p className="mt-2 max-w-2xl text-xs text-primary-foreground/70">{t("فاليو عقار منصة إعلانية: السكن معروض من أصحابه، والاتفاق بيكون مع صاحب السكن.")}</p>
         </div>
       </section>
       {open && (
@@ -108,10 +128,11 @@ function SharedHousing() {
           )}
         </div>
       )}
+      <div className="mx-auto max-w-5xl px-4 pt-8 md:px-6"><OwnerCta /></div>
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 md:grid-cols-2 md:px-6">
         <ul className="space-y-3 text-sm">
           {[
-            [BedDouble, "إيجار بالسرير أو بالأوضة، مش لازم شقة كاملة"],
+            [BedDouble, "شقة كاملة، أو أوضة، أو سرير في أوضة"],
             [Factory, "قريب من المناطق الصناعية والجامعات"],
             [Users, "شركاء سكن من نفس الشغل أو الوردية أو الجامعة"],
             [Building, "سكن جماعي للشركات والمصانع لعمالها"],
@@ -121,7 +142,7 @@ function SharedHousing() {
           })}
         </ul>
         {done ? (
-          <div className="rounded-2xl border bg-card p-6 text-center"><p className="text-lg font-bold text-primary">{t("اتسجّلت ✓")}</p><p className="mt-2 text-sm text-muted-foreground">{t("هنكلّمك أول ما الخدمة تفتح.")}</p></div>
+          <div className="rounded-2xl border bg-card p-6 text-center"><p className="text-lg font-bold text-primary">{t("اتسجّلت ✓")}</p><p className="mt-2 text-sm text-muted-foreground">{t(open ? "طلبك وصل، وهنتواصل معاك بخصوص السكن." : "هنكلّمك أول ما الخدمة تفتح.")}</p></div>
         ) : (
           <form id="shared-request" onSubmit={submit} className="space-y-3 rounded-2xl border bg-card p-5">
             <p className="font-extrabold text-primary">{t(open ? "ابعت طلب سكن" : "سجّل اهتمامك")}</p>
@@ -135,8 +156,8 @@ function SharedHousing() {
             <select aria-label={t("السكن لـ")} className={inputCls} value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} required><option value="">{t("السكن لرجال ولا سيدات؟")}</option>{Object.entries(SHARED_GENDER).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>
             <input className={inputCls} placeholder={t("قريب من (مصنع، منطقة صناعية، جامعة...)")} value={f.near} onChange={(e) => setF({ ...f, near: e.target.value })} maxLength={80} />
             <div className="grid grid-cols-2 gap-2.5">
-              <input className={inputCls} inputMode="numeric" placeholder={t(f.who === "owner" ? "الإيجار للسرير (ج.م)" : "الميزانية الشهرية (ج.م)")} value={f.budget} onChange={(e) => setF({ ...f, budget: digits(e.target.value) })} />
-              <input className={inputCls} inputMode="numeric" placeholder={t(f.who === "owner" ? "عدد الأسرّة" : "عدد الأفراد")} value={f.count} onChange={(e) => setF({ ...f, count: digits(e.target.value) })} />
+              <input className={inputCls} inputMode="numeric" placeholder={t("الميزانية الشهرية (ج.م)")} value={f.budget} onChange={(e) => setF({ ...f, budget: digits(e.target.value) })} />
+              <input className={inputCls} inputMode="numeric" placeholder={t("عدد الأفراد")} value={f.count} onChange={(e) => setF({ ...f, count: digits(e.target.value) })} />
             </div>
             <input className={inputCls} placeholder={t("الاسم")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={100} required />
             <input className={inputCls} placeholder={t("رقم الهاتف")} dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} required />
