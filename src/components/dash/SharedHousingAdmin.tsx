@@ -2,11 +2,11 @@ import { useState } from "react";
 import type { Database } from "@/integrations/supabase/types";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ImagePlus, MessageCircle, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Megaphone, MessageCircle, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Field, Stat, inputCls, btnOutline, btnPrimary } from "@/components/site/ui";
-import { SHARED_GENDER, SHARED_KIND, SHARED_OWNER_STAGE, SHARED_REVIEW, SHARED_SHIFT, SHARED_STAGES, SHARED_STAY, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
+import { SHARED_GENDER, SHARED_INCLUDES, SHARED_KIND, SHARED_OWNER_STAGE, SHARED_REVIEW, SHARED_SHIFT, SHARED_STAGES, SHARED_STAY, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
 import { SharedThread } from "@/components/dash/SharedThread";
 import { PAYMENT_METHODS } from "@/lib/finance";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
@@ -39,7 +39,7 @@ export function SharedHousingAdmin({ tab, canEdit }: { tab: SharedTab; canEdit: 
   );
 }
 
-const EMPTY = { title: "", kind: "bed", gender: "men", area: "", near: "", address: "", description: "", monthly_price: "", total_places: "1", owner_name: "", owner_phone: "", photos: [] as string[], is_active: true };
+const EMPTY = { title: "", kind: "bed", gender: "men", area: "", near: "", address: "", description: "", monthly_price: "", total_places: "1", owner_name: "", owner_phone: "", photos: [] as string[], is_active: true, deposit: "", includes: [] as string[] };
 
 function Units() {
   const q = useUnits();
@@ -59,7 +59,7 @@ function Units() {
     const { error } = await supabase.from("shared_units").update({ review_status: status, reject_reason: reason }).eq("id", u.id);
     if (error) toast.error(error.message); else { toast.success(status === "approved" ? "الإعلان اتنشر" : "الإعلان اترفض، وصاحبه وصله السبب"); void q.refetch(); }
   };
-  const edit = (u: Unit) => setForm({ id: u.id, title: u.title, kind: u.kind, gender: u.gender, area: u.area ?? "", near: u.near ?? "", address: u.address ?? "", description: u.description ?? "", monthly_price: String(u.monthly_price), total_places: String(u.total_places), owner_name: u.owner_name ?? "", owner_phone: u.owner_phone ?? "", photos: u.photos, is_active: u.is_active });
+  const edit = (u: Unit) => setForm({ id: u.id, title: u.title, kind: u.kind, gender: u.gender, area: u.area ?? "", near: u.near ?? "", address: u.address ?? "", description: u.description ?? "", monthly_price: String(u.monthly_price), total_places: String(u.total_places), owner_name: u.owner_name ?? "", owner_phone: u.owner_phone ?? "", photos: u.photos, deposit: u.deposit == null ? "" : String(u.deposit), includes: u.includes ?? [], is_active: u.is_active });
   const live = all.filter((u) => u.is_active && u.review_status === "approved");
   const places = live.reduce((s, u) => s + u.total_places, 0);
   const used = live.reduce((s, u) => s + (u.total_places - Math.min(freeOf(u), u.total_places)), 0);
@@ -131,7 +131,7 @@ function UnitForm({ f, setF, onDone }: { f: typeof EMPTY & { id?: string }; setF
   const save = async () => {
     if (f.title.trim().length < 3) { toast.error("اكتب اسم الوحدة"); return; }
     if (!f.monthly_price) { toast.error("اكتب الإيجار الشهري"); return; }
-    const row = { title: f.title.trim(), kind: f.kind, gender: f.gender, area: f.area.trim() || null, near: f.near.trim() || null, address: f.address.trim() || null, description: f.description.trim() || null, monthly_price: Number(f.monthly_price), total_places: Math.max(1, Number(f.total_places || 1)), owner_name: f.owner_name.trim() || null, owner_phone: f.owner_phone ? cleanPhone(f.owner_phone) : null, photos: f.photos, is_active: f.is_active };
+    const row = { title: f.title.trim(), kind: f.kind, gender: f.gender, area: f.area.trim() || null, near: f.near.trim() || null, address: f.address.trim() || null, description: f.description.trim() || null, monthly_price: Number(f.monthly_price), total_places: Math.max(1, Number(f.total_places || 1)), owner_name: f.owner_name.trim() || null, owner_phone: f.owner_phone ? cleanPhone(f.owner_phone) : null, photos: f.photos, is_active: f.is_active, deposit: f.deposit === "" ? null : Number(f.deposit), includes: f.includes };
     setBusy(true);
     const { error } = f.id ? await supabase.from("shared_units").update(row).eq("id", f.id) : await supabase.from("shared_units").insert(row);
     setBusy(false);
@@ -153,6 +153,13 @@ function UnitForm({ f, setF, onDone }: { f: typeof EMPTY & { id?: string }; setF
         <div className="grid grid-cols-2 gap-2">
           <Field label="اسم المالك (للإدارة بس)"><input className={inputCls} maxLength={100} value={f.owner_name} onChange={(e) => set({ owner_name: e.target.value })} /></Field>
           <Field label="موبايل المالك"><input className={inputCls} dir="ltr" inputMode="tel" maxLength={20} value={f.owner_phone} onChange={(e) => set({ owner_phone: e.target.value })} /></Field>
+        </div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Field label="التأمين (ج.م، 0 = مفيش)"><input className={inputCls} inputMode="numeric" value={f.deposit} onChange={(e) => set({ deposit: num(e.target.value).slice(0, 7) })} /></Field>
+        <div>
+          <p className="mb-1.5 text-xs font-bold text-muted-foreground">داخل في الإيجار</p>
+          <div className="flex flex-wrap gap-1.5">{Object.entries(SHARED_INCLUDES).map(([k, v]) => { const on = f.includes.includes(k); return <button key={k} type="button" aria-pressed={on} onClick={() => set({ includes: on ? f.includes.filter((x) => x !== k) : [...f.includes, k] })} className={`h-8 rounded-full border px-3 text-xs font-bold ${on ? "border-teal bg-teal/15 text-primary" : "bg-card text-muted-foreground"}`}>{v}</button>; })}</div>
         </div>
       </div>
       <Field label="الوصف"><textarea className={`${inputCls} h-20 py-2`} maxLength={2000} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field>
@@ -183,6 +190,7 @@ function Requests() {
   const list = all.filter((r) => !stage || r.stage === stage);
   return (
     <div className="space-y-3">
+      <NotifySignups />
       <div className="flex gap-2 overflow-x-auto pb-1">
         {Object.entries(SHARED_STAGES).map(([k, v]) => <button key={k} type="button" aria-pressed={stage === k} onClick={() => setStage(stage === k ? "" : k)} className={`h-10 shrink-0 rounded-full border px-4 text-sm font-bold ${stage === k ? "border-primary bg-primary text-primary-foreground" : "bg-card text-primary hover:border-teal"}`}>{v} ({formatPrice(all.filter((r) => r.stage === k).length)})</button>)}
       </div>
@@ -335,6 +343,28 @@ function ResidentRow({ r, unit, today, onChanged }: { r: Resident; unit: string;
           }}>حفظ</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** «بلّغ المسجلين»: counts the people who signed up without a listing and haven't been told, then (after a yes)
+ *  sends each phone ONE message that the service is open. Only with at least one published listing. */
+function NotifySignups() {
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    const { data: n, error } = await supabase.rpc("shared_notify_signups", { _send: false });
+    if (error) { setBusy(false); toast.error(error.message); return; }
+    if (!n) { setBusy(false); toast.info("مفيش حد مستني يتبلّغ، كل المسجلين اتبلّغوا قبل كده"); return; }
+    if (!confirm(`هيوصل لـ ${n} رقم رسالة إن السكن المشترك فتح (إشعار على الموقع، أو واتساب لو مالوش حساب). كل رقم بيتبلّغ مرة واحدة بس. أبعت؟`)) { setBusy(false); return; }
+    const sent = await supabase.rpc("shared_notify_signups", { _send: true });
+    setBusy(false);
+    if (sent.error) toast.error(sent.error.message); else toast.success(`اتبعت لـ ${sent.data} رقم`);
+  };
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-teal bg-teal/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-primary"><b>بلّغ المسجلين:</b> رسالة واحدة لكل اللي سجلوا اهتمامهم قبل ما يبقى فيه إعلانات، إن السكن فتح.</p>
+      <button type="button" className={`${btnPrimary} shrink-0`} disabled={busy} onClick={() => void run()}><Megaphone className="size-4" />{busy ? "..." : "بلّغ المسجلين"}</button>
     </div>
   );
 }

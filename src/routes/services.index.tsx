@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { BadgeCheck, Camera, HardHat, Wrench, MapPin, Star } from "lucide-react";
+import { BadgeCheck, BedDouble, Camera, ChevronLeft, HardHat, Wrench, MapPin, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { t, useLang } from "@/lib/i18n";
 import { pageHead, breadcrumbs } from "@/lib/seo";
@@ -53,6 +53,11 @@ function Services() {
         </div>
       </section>
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 md:px-6">
+        <Link to="/shared-housing" className="flex items-center gap-3 rounded-2xl border border-teal bg-teal/10 p-4 transition hover:shadow-card">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><BedDouble className="size-5" /></span>
+          <span className="min-w-0 flex-1"><span className="block font-extrabold text-primary">{t("سكن مشترك للعمال والطلبة")}</span><span className="block text-xs text-muted-foreground">{t("شقة أو أوضة أو سرير قريب من المصانع والجامعات، أو اعرض سكنك مجانًا")}</span></span>
+          <ChevronLeft className="size-5 shrink-0 text-primary rtl:rotate-0 ltr:rotate-180" />
+        </Link>
         <div className="flex gap-2 overflow-x-auto pb-1">
           <button type="button" aria-pressed={!cat} onClick={() => setCat("")} className={chip(!cat)}>{t("كل الخدمات")}</button>
           {SERVICE_GROUPS.map((g) => { const I = ICONS[g.id]; return <button key={g.id} type="button" aria-pressed={cat === g.id} onClick={() => setCat(g.id)} className={`${chip(cat === g.id)} inline-flex items-center gap-1.5`}><I className="size-4" />{t(SERVICE_CATEGORIES[g.id]!)}</button>; })}

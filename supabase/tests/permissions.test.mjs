@@ -2608,4 +2608,39 @@ commit;`);
     await expectOk("the employee still approves other brokers", () => as(emp, `update public.brokers set is_active=true where id='${other}' returning is_active`), (r) => r[0].is_active === true);
     await expectOk("an admin approves the employee's profile", () => as(U.admin, `update public.brokers set is_active=true where id='${empBroker}' returning is_active`), (r) => r[0].is_active === true);
   }
+
+  console.log("\nShared housing listing page + «بلّغ المسجلين» (release 72)");
+  {
+    const hOwner = U.outsider;
+    const [u] = await as(hOwner, `insert into public.shared_units (title, kind, gender, monthly_price, total_places, address, deposit, includes) values ('أوضة للعمال','room','men',1500,2,'شارع سري',1500,'{electricity,water,furniture}') returning id, deposit, includes`);
+    await expectOk("an owner adds the deposit and what the rent includes", async () => [u], (r) => Number(r[0].deposit) === 1500 && r[0].includes.length === 3);
+    await expectErr("an unknown «includes» item is refused", () => as(hOwner, `update public.shared_units set includes='{pool}' where id='${u.id}'`));
+    await expectErr("a negative deposit is refused", () => as(hOwner, `update public.shared_units set deposit=-1 where id='${u.id}'`));
+    await expectOk("the page shows nothing before approval", () => as(null, `select id from public.shared_unit_public('${u.id}')`), (r) => r.length === 0);
+    await as(U.admin, `update public.shared_units set review_status='approved' where id='${u.id}'`);
+    await expectOk("a visitor reads the approved listing's page", () => as(null, `select * from public.shared_unit_public('${u.id}')`), (r) => r.length === 1 && Number(r[0].deposit) === 1500 && r[0].includes.includes("water") && !("address" in r[0]) && !("owner_phone" in r[0]));
+    await expectOk("changing what's included goes back to review", () => as(hOwner, `update public.shared_units set includes='{electricity}' where id='${u.id}' returning review_status`), (r) => r[0].review_status === "pending");
+    await expectOk("and the page hides meanwhile", () => as(null, `select id from public.shared_unit_public('${u.id}')`), (r) => r.length === 0);
+    await as(U.admin, `update public.shared_units set review_status='approved' where id='${u.id}'`);
+
+    // Old signups: two from one phone, one from a phone with an account, one housing owner.
+    const signup = "00000000-0000-0000-0000-0000000088a5";
+    await sys(`insert into auth.users (id, phone) values ('${signup}','201088880005')`);
+    await sys(`insert into public.shared_requests (who, gender, name, phone) values ('worker','men','عامل','201088880001'), ('worker','men','عامل تاني','201088880001'), ('student','women','طالبة','201088880005'), ('owner', null,'صاحب سكن','201088880003')`);
+    await sys(`insert into public.leads (name, phone, details) values ('مهتم قديم','201088880007','سكن مشترك: عامل · رجالة')`);
+    await expectErr("a visitor can't message the signups", () => as(null, `select public.shared_notify_signups(true)`));
+    await expectErr("staff without the shared section can't", () => as(U.staff, `select public.shared_notify_signups(true)`));
+    const before = (await as(U.admin, `select public.shared_notify_signups(false) n`))[0].n;
+    await expectOk("the count comes first, once per phone", async () => [before], () => before >= 3);
+    await expectOk("counting sends nothing", () => sys(`select id from public.wa_outbox where phone in ('201088880001','201088880003')`), (r) => r.length === 0);
+    const sent = (await as(U.admin, `select public.shared_notify_signups(true) n`))[0].n;
+    await expectOk("sending reaches the same people", async () => [sent], () => sent === before);
+    await expectOk("a signup without an account gets ONE WhatsApp", () => sys(`select title from public.wa_outbox where phone='201088880001'`), (r) => r.length === 1 && r[0].title.includes("فتح"));
+    await expectOk("a housing owner is invited to list", () => sys(`select title from public.wa_outbox where phone='201088880003'`), (r) => r.length === 1 && r[0].title.includes("تعرض سكنك"));
+    await expectOk("a signup with an account is told on the site", () => sys(`select related_url from public.notifications where user_id='${signup}' and title like 'السكن المشترك فتح%'`), (r) => r.length === 1 && r[0].related_url === "/shared-housing");
+    await expectOk("an old lead from before the requests table is told too", () => sys(`select id from public.wa_outbox where phone='201088880007' and title like 'السكن المشترك فتح%'`), (r) => r.length === 1);
+    await expectOk("each phone is remembered once", () => sys(`select phone from public.shared_open_notified where phone in ('201088880001','201088880003','201088880005','201088880007')`), (r) => r.length === 4);
+    await expectErr("nobody reads the list directly", () => as(U.admin, `select phone from public.shared_open_notified`));
+    await expectOk("nobody is messaged twice", () => as(U.admin, `select public.shared_notify_signups(false) n`), (r) => r[0].n === 0);
+  }
 }

@@ -5,7 +5,7 @@ import { BedDouble, ImagePlus, MessageCircle, Minus, Pencil, Plus, Trash2 } from
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Field, inputCls, btnOutline, btnPrimary } from "@/components/site/ui";
-import { SHARED_GENDER, SHARED_KIND, SHARED_OWNER_STAGE, SHARED_REVIEW, SHARED_SHIFT, SHARED_STAY, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
+import { SHARED_GENDER, SHARED_INCLUDES, SHARED_KIND, SHARED_OWNER_STAGE, SHARED_REVIEW, SHARED_SHIFT, SHARED_STAY, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
 import { SharedThread } from "@/components/dash/SharedThread";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 import { thumb } from "@/lib/images";
@@ -16,7 +16,7 @@ const num = (x: string) => x.replace(ARABIC_DIGITS, latinDigit).replace(/\D/g, "
 const OWNER_KINDS = ["apartment", "room", "bed"] as const;
 const PRICE_LABEL: Record<string, string> = { apartment: "إيجار الشقة في الشهر (ج.م)", room: "إيجار الأوضة في الشهر (ج.م)", bed: "إيجار السرير في الشهر (ج.م)" };
 const PLACES_LABEL: Record<string, string> = { apartment: "بتساع كام فرد", room: "عدد الأوض المعروضة", bed: "عدد الأسرّة المعروضة" };
-const EMPTY = { title: "", kind: "bed", gender: "", area: "", near: "", address: "", description: "", monthly_price: "", total_places: "1", owner_name: "", photos: [] as string[] };
+const EMPTY = { title: "", kind: "bed", gender: "", area: "", near: "", address: "", description: "", monthly_price: "", total_places: "1", owner_name: "", photos: [] as string[], deposit: "", includes: [] as string[] };
 type Form = typeof EMPTY & { id?: string };
 
 const useMine = () => useQuery({
@@ -73,6 +73,7 @@ export function MySharedListings() {
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-primary">{SHARED_KIND[u.kind]} · {SHARED_GENDER[u.gender]}</span>
               </div>
               <p className="mt-1 truncate font-bold text-primary">{u.title}</p>
+              {u.review_status === "approved" && u.is_active && <a href={`/shared-housing/${u.id}`} target="_blank" rel="noreferrer" className="text-xs font-bold text-teal underline">شوف صفحة الإعلان</a>}
               <p className="text-sm text-muted-foreground">{formatPrice(Number(u.monthly_price))} ج.م في الشهر{u.area ? ` · ${u.area}` : ""}</p>
               {u.review_status === "rejected" && u.reject_reason && <p className="mt-1 rounded-lg bg-destructive/10 px-2 py-1 text-xs font-bold text-destructive">سبب الرفض: {u.reject_reason}. عدّل الإعلان وهيتراجع تاني.</p>}
               <div className="mt-2 flex items-center gap-2 text-sm">
@@ -85,7 +86,7 @@ export function MySharedListings() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2 sm:flex-col">
-              <button className={`${btnOutline} h-9 px-3 text-xs`} onClick={() => setForm({ id: u.id, title: u.title, kind: u.kind, gender: u.gender, area: u.area ?? "", near: u.near ?? "", address: u.address ?? "", description: u.description ?? "", monthly_price: String(u.monthly_price), total_places: String(u.total_places), owner_name: u.owner_name ?? "", photos: u.photos })}><Pencil className="size-3.5" />تعديل</button>
+              <button className={`${btnOutline} h-9 px-3 text-xs`} onClick={() => setForm({ id: u.id, title: u.title, kind: u.kind, gender: u.gender, area: u.area ?? "", near: u.near ?? "", address: u.address ?? "", description: u.description ?? "", monthly_price: String(u.monthly_price), total_places: String(u.total_places), owner_name: u.owner_name ?? "", photos: u.photos, deposit: u.deposit == null ? "" : String(u.deposit), includes: u.includes ?? [] })}><Pencil className="size-3.5" />تعديل</button>
               <button className={`${btnOutline} h-9 px-3 text-xs`} onClick={() => patch(u, { is_active: !u.is_active }, u.is_active ? "الإعلان اتوقف" : "الإعلان رجع")}>{u.is_active ? "إيقاف" : "تشغيل"}</button>
               <button aria-label="مسح" className="grid size-9 place-items-center rounded-lg text-destructive hover:bg-destructive/10" onClick={async () => {
                 if (!confirm("مسح الإعلان ده؟")) return;
@@ -166,7 +167,7 @@ function OwnerForm({ f, setF, onDone }: { f: Form; setF: (x: Form | null) => voi
     if (!f.monthly_price) { toast.error("اكتب الإيجار الشهري"); return; }
     if (!f.area.trim()) { toast.error("اكتب المنطقة"); return; }
     const total = Math.min(Math.max(1, Number(f.total_places || 1)), 500);
-    const row = { title: f.title.trim(), kind: f.kind, gender: f.gender, area: f.area.trim() || null, near: f.near.trim() || null, address: f.address.trim() || null, description: f.description.trim() || null, monthly_price: Number(f.monthly_price), total_places: total, owner_name: f.owner_name.trim() || null, photos: f.photos };
+    const row = { title: f.title.trim(), kind: f.kind, gender: f.gender, area: f.area.trim() || null, near: f.near.trim() || null, address: f.address.trim() || null, description: f.description.trim() || null, monthly_price: Number(f.monthly_price), total_places: total, owner_name: f.owner_name.trim() || null, photos: f.photos, deposit: f.deposit === "" ? null : Number(f.deposit), includes: f.includes };
     setBusy(true);
     const { data: s } = await supabase.auth.getSession();
     const { error } = f.id
@@ -192,7 +193,16 @@ function OwnerForm({ f, setF, onDone }: { f: Form; setF: (x: Form | null) => voi
         <Field label="العنوان بالتفصيل (مش بيظهر للزوار)"><input className={inputCls} maxLength={300} value={f.address} onChange={(e) => set({ address: e.target.value })} /></Field>
         <Field label="اسمك (مش بيظهر للزوار)"><input className={inputCls} maxLength={100} value={f.owner_name} onChange={(e) => set({ owner_name: e.target.value })} /></Field>
       </div>
-      <Field label="الوصف (الفرش، اللي داخل في الإيجار، القواعد…)"><textarea className={`${inputCls} h-24 py-2`} maxLength={2000} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Field label="التأمين (ج.م، اكتب 0 لو مفيش)"><input className={inputCls} inputMode="numeric" value={f.deposit} onChange={(e) => set({ deposit: num(e.target.value).slice(0, 7) })} /></Field>
+      </div>
+      <div>
+        <p className="mb-1.5 text-xs font-bold text-muted-foreground">داخل في الإيجار</p>
+        <div className="flex flex-wrap gap-1.5">
+          {Object.entries(SHARED_INCLUDES).map(([k, v]) => { const on = f.includes.includes(k); return <button key={k} type="button" aria-pressed={on} onClick={() => set({ includes: on ? f.includes.filter((x) => x !== k) : [...f.includes, k] })} className={`h-9 rounded-full border px-3 text-xs font-bold ${on ? "border-teal bg-teal/15 text-primary" : "bg-card text-muted-foreground"}`}>{v}</button>; })}
+        </div>
+      </div>
+      <Field label="الوصف (الفرش، القواعد، المواصلات…)"><textarea className={`${inputCls} h-24 py-2`} maxLength={2000} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field>
       <div className="flex flex-wrap items-center gap-2">
         {f.photos.map((u) => <button key={u} type="button" title="شيل الصورة" onClick={() => set({ photos: f.photos.filter((x) => x !== u) })}><img src={thumb(u)} alt="" className="size-16 rounded-lg object-cover" /></button>)}
         {f.photos.length < 12 && <label className={`${btnOutline} cursor-pointer`}><ImagePlus className="size-4" />{busy ? "..." : "صور"}<input type="file" accept="image/*" multiple className="sr-only" onChange={addPhotos} disabled={busy} /></label>}

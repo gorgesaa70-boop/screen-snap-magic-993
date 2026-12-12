@@ -282,6 +282,8 @@ export const SHARED_OWNER_STAGE: Record<string, { label: string; cls: string }> 
 };
 export const SHARED_SHIFT: Record<string, string> = { morning: "صباحي", evening: "مسائي", night: "ليلي", rotating: "ورادي متغيرة" };
 export const SHARED_STAY: Record<string, string> = { month: "شهر أو أكتر", term: "ترم دراسي", year: "سنة دراسية", open: "مفتوح" };
+/** What the monthly rent of a shared housing listing covers (release 72). */
+export const SHARED_INCLUDES: Record<string, string> = { electricity: "كهربا", water: "مية", gas: "غاز", internet: "نت", furniture: "فرش", appliances: "أجهزة (تلاجة وغسالة)", cleaning: "نضافة" };
 export const SHARED_REVIEW: Record<string, { label: string; cls: string }> = {
   pending: { label: "بيتراجع", cls: "bg-[#f2b84b]/25 text-primary" },
   approved: { label: "منشور", cls: "bg-teal-soft text-primary" },

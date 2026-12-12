@@ -43,13 +43,16 @@ export async function publicPages(): Promise<SiteEntry[]> {
        ...[...new Set(totals.filter((r) => r.kind === "mall").map((r) => r.mall_id))].map((id) => ({ path: `/prices/malls/${id}` })),
        ...[...new Set(totals.filter((r) => r.kind === "residential").map((r) => r.area))].map((a) => ({ path: `/prices/areas/${encodeURIComponent(a)}` }))]
     : [];
+  // Shared housing listings (approved and active only).
+  const { data: shared } = await (await import("@/integrations/supabase/client")).supabase.rpc("shared_units_public");
+  const sharedUnits: SiteEntry[] = (shared ?? []).map((u) => ({ path: `/shared-housing/${u.id}` }));
   // Approved service providers' public profiles (the directory function returns approved ones only).
   const { data: providers } = await (await import("@/integrations/supabase/client")).supabase.rpc("service_directory", {});
   const services: SiteEntry[] = (providers ?? []).map((p) => ({ path: `/services/${p.id}` }));
   // Search pages («شقق للبيع في برج العرب الجديدة»…) that have listings now; empty ones stay out.
   const [{ fetchSearchEverything }, { liveLandings, landingPath }] = await Promise.all([import("@/components/site/search-everything"), import("@/lib/landings")]);
   const landings: SiteEntry[] = liveLandings(await fetchSearchEverything().catch(() => [])).map((x) => ({ path: landingPath(x.landing) }));
-  return [...STATIC_PATHS.map((path) => ({ path })), ...landings, ...res, ...mallUnits, ...ind, ...brokers, ...malls, ...compounds, ...projects, ...prices, ...services];
+  return [...STATIC_PATHS.map((path) => ({ path })), ...landings, ...res, ...mallUnits, ...ind, ...brokers, ...malls, ...compounds, ...projects, ...prices, ...services, ...sharedUnits];
 }
 
 export const absoluteUrl = (path: string) => SITE_URL + (path === "/" ? "/" : path);
