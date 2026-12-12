@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cacheKey, copyState, FRESH_MS, isCacheablePath, isCacheableRequest, isCacheableResponse, MAX_STALE_MS } from "@/lib/edge-cache";
+import { cacheBlocker, cacheKey, copyState, FRESH_MS, isCacheablePath, isCacheableRequest, isCacheableResponse, MAX_STALE_MS, MemoryPages, type PageCopy } from "@/lib/edge-cache";
 import { isUuid } from "@/lib/utils";
 
 const html = (extra: Record<string, string> = {}) => new Headers({ "content-type": "text/html; charset=utf-8", ...extra });
@@ -56,5 +56,43 @@ describe("isUuid (links with a broken id are «not found», not a server error)"
     expect(isUuid("not-a-uuid")).toBe(false);
     expect(isUuid("062b2ef2")).toBe(false);
     expect(isUuid("")).toBe(false);
+  });
+});
+
+describe("copies in the server's memory", () => {
+  const copy = (body: string, at = 1): PageCopy => ({ body, headers: [["content-type", "text/html"]], at });
+
+  it("keeps, replaces and forgets copies", () => {
+    const m = new MemoryPages(3, 1000);
+    m.set("a", copy("x"));
+    expect(m.get("a")?.body).toBe("x");
+    m.set("a", copy("y"));
+    expect(m.get("a")?.body).toBe("y");
+    expect(m.size).toBe(1);
+    m.delete("a");
+    expect(m.get("a")).toBeUndefined();
+  });
+
+  it("drops the least recently used past the limits", () => {
+    const m = new MemoryPages(2, 1000);
+    m.set("a", copy("1"));
+    m.set("b", copy("2"));
+    m.get("a"); // a is now the most recent
+    m.set("c", copy("3"));
+    expect(m.get("b")).toBeUndefined();
+    expect(m.get("a")?.body).toBe("1");
+    const small = new MemoryPages(10, 100);
+    small.set("big", copy("z".repeat(60))); // over a quarter of the budget: not kept
+    expect(small.get("big")).toBeUndefined();
+    small.set("p", copy("z".repeat(20)));
+    small.set("q", copy("z".repeat(20)));
+    expect(small.size).toBe(2);
+  });
+
+  it("says why a page wasn't kept", () => {
+    expect(cacheBlocker(200, html(), "ok")).toBeNull();
+    expect(cacheBlocker(200, html({ "set-cookie": "a=1" }), "ok")).toBe("set-cookie");
+    expect(cacheBlocker(503, html(), "")).toBe("status-503");
+    expect(cacheBlocker(200, html(), '<meta name="robots" content="noindex"/>')).toBe("noindex");
   });
 });

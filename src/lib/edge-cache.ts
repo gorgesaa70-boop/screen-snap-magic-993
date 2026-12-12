@@ -48,15 +48,59 @@ export function cacheKey(requestUrl: string, buildId: string): string {
   return `${url.origin}/__va-edge/${encodeURIComponent(buildId)}${url.pathname}${query ? `?${query}` : ""}`;
 }
 
+/** Why a rendered page may not be kept, or null when it may (shown in x-va-cache-why). */
+export function cacheBlocker(status: number, headers: Headers, body: string): string | null {
+  if (status !== 200) return `status-${status}`;
+  if (!(headers.get("content-type") ?? "").includes("text/html")) return "not-html";
+  if (headers.has("set-cookie")) return "set-cookie";
+  if (/no-store|private/i.test(headers.get("cache-control") ?? "")) return "cache-control";
+  if (/noindex/i.test(headers.get("x-robots-tag") ?? "")) return "noindex-header";
+  if (/<meta[^>]+name="robots"[^>]+noindex/i.test(body)) return "noindex";
+  return null;
+}
+
 /** Whether a rendered page may be kept. */
 export function isCacheableResponse(status: number, headers: Headers, body: string): boolean {
-  if (status !== 200) return false;
-  if (!(headers.get("content-type") ?? "").includes("text/html")) return false;
-  if (headers.has("set-cookie")) return false;
-  if (/no-store|private/i.test(headers.get("cache-control") ?? "")) return false;
-  if (/noindex/i.test(headers.get("x-robots-tag") ?? "")) return false;
-  if (/<meta[^>]+name="robots"[^>]+noindex/i.test(body)) return false;
-  return true;
+  return cacheBlocker(status, headers, body) === null;
+}
+
+/** A kept page. */
+export type PageCopy = { body: string; headers: [string, string][]; at: number };
+
+/**
+ * Copies kept in the server's own memory: works even where the platform's edge cache does nothing (it did on the
+ * live site: every request was a MISS). Each server instance has its own; the oldest-used go first past the limits.
+ */
+export class MemoryPages {
+  private map = new Map<string, PageCopy>();
+  private bytes = 0;
+  constructor(private maxEntries = 150, private maxBytes = 30 * 1024 * 1024) {}
+
+  get(key: string): PageCopy | undefined {
+    const copy = this.map.get(key);
+    if (copy) { this.map.delete(key); this.map.set(key, copy); } // most recently used goes last
+    return copy;
+  }
+
+  set(key: string, copy: PageCopy): void {
+    this.delete(key);
+    if (copy.body.length > this.maxBytes / 4) return;
+    this.map.set(key, copy);
+    this.bytes += copy.body.length;
+    while (this.map.size > this.maxEntries || this.bytes > this.maxBytes) {
+      const oldest = this.map.keys().next().value as string;
+      this.delete(oldest);
+    }
+  }
+
+  delete(key: string): void {
+    const copy = this.map.get(key);
+    if (!copy) return;
+    this.bytes -= copy.body.length;
+    this.map.delete(key);
+  }
+
+  get size() { return this.map.size; }
 }
 
 /** fresh | stale (serve and refresh) | expired (don't use). */
