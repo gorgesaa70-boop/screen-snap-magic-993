@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { dbx } from "@/lib/dbx";
+import { fetchPublicSettings } from "@/lib/public-settings";
 
 /**
  * Plan perks the public pages need. Each read fails quietly (an older database without these columns just shows
@@ -23,8 +24,8 @@ export function useHomePins() {
   const q = useQuery({
     queryKey: ["plan-home-pins"], staleTime: 10 * 60_000,
     queryFn: async () => {
-      const { data, error } = await dbx.from("app_settings").select("plan_home_pins").eq("id", 1).maybeSingle();
-      return error || !data ? 6 : Number(data.plan_home_pins) || 6;
+      const data = await fetchPublicSettings();
+      return data ? Number(data.plan_home_pins) || 6 : 6;
     },
   });
   return q.data ?? 6;

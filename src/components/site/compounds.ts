@@ -3,6 +3,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { PUBLIC_BROKER_COLS, withContacts, type PublicBroker } from "@/components/site/data";
 import { matchesArea } from "@/components/site/AreaFilter";
 import { viaFeed } from "@/lib/feed";
+import { isUuid } from "@/lib/utils";
 
 export type CompoundRow = Tables<"compounds">;
 export type CompoundUnitRow = Tables<"compound_units">;
@@ -55,6 +56,7 @@ async function queryCompoundCards(): Promise<CompoundCard[]> {
 
 /** One compound with its units, developer and broker resale listings inside it. */
 export async function fetchCompound(id: string) {
+  if (!isUuid(id)) return null;
   const { data, error } = await supabase.from("compounds").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) return null;

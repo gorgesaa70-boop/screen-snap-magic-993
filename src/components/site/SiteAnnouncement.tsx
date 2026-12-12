@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { Megaphone, X } from "lucide-react";
-import { dbx } from "@/lib/dbx";
+import { fetchPublicSettings } from "@/lib/public-settings";
 import { t, useLang } from "@/lib/i18n";
 import { useInstallApp } from "@/lib/install-app";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -15,10 +15,9 @@ export type Announcement = {
 };
 
 export async function fetchAnnouncement(): Promise<Announcement | null> {
-  const { data, error } = await dbx.from("app_settings")
-    .select("announce_on, announce_ar, announce_en, announce_url, announce_popup, announce_starts_at, announce_ends_at").eq("id", 1).maybeSingle();
-  // Before release-20 is applied the columns don't exist: the site simply shows no message.
-  if (error || !data) return null;
+  // One shared settings request per page (src/lib/public-settings.ts); unreadable → no message.
+  const data = await fetchPublicSettings();
+  if (!data) return null;
   return {
     on: data.announce_on, ar: data.announce_ar ?? "", en: data.announce_en ?? "", url: data.announce_url ?? "",
     popup: data.announce_popup, startsAt: data.announce_starts_at, endsAt: data.announce_ends_at,

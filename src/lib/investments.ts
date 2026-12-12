@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatPrice } from "@/components/site/data";
 import { viaFeed } from "@/lib/feed";
+import { isUuid } from "@/lib/utils";
 
 /** Investment opportunities (item 40): big deals with a public teaser; details are shared after an approved request. */
 export type OpportunityRow = Tables<"investment_opportunities">;
@@ -46,6 +47,7 @@ async function queryOpportunities() {
 }
 
 export async function fetchOpportunity(id: string) {
+  if (!isUuid(id)) return null;
   const { data, error } = await supabase.from("investment_opportunities").select(PUBLIC_OPP_COLS).eq("id", id).maybeSingle();
   if (error) throw error;
   return (data as OpportunityRow | null) ?? null;

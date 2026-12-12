@@ -1,4 +1,5 @@
 import { cleanPhone } from "@/lib/phone";
+import { isUuid } from "@/lib/utils";
 import { AvailabilityBadge } from "@/components/site/availability";
 import { t, useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { Gallery, PlaceMap } from "@/components/site/Gallery";
 import { getAttribution } from "@/lib/attribution";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell, Avatar, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
-import { PURPOSE_LABEL, PRICE_UNIT_LABEL, FURNISHED_LABEL, FINISHING_LABEL, type Property, ACCOUNT_LABEL, PUBLIC_BROKER_COLS, formatPrice, formatDate, toProperty, waLink, listingMessage, WHATSAPP_NUMBER, withContacts, type PublicBroker } from "@/components/site/data";
+import { PURPOSE_LABEL, PRICE_UNIT_LABEL, FURNISHED_LABEL, FINISHING_LABEL, type Property, ACCOUNT_LABEL, formatPrice, formatDate, toProperty, waLink, listingMessage, WHATSAPP_NUMBER, withContacts, type PublicBroker } from "@/components/site/data";
 import { AlertButton, FavoriteButton, ShareButton, VerifiedBadge } from "@/components/site/CustomerTools";
 import { PropertyCard } from "@/components/site/Sections";
 import { CompareButton } from "@/components/site/CompareBar";
@@ -35,13 +36,18 @@ import { landingOf, landingPath, landingTitle } from "@/lib/landings";
 import { trackMeta } from "@/lib/meta-pixel";
 
 async function fetchProperty(id: string) {
-  const { data, error } = await supabase.from("properties").select("*").eq("id", id).maybeSingle();
+  if (!isUuid(id)) return null;
+  // The broker comes in the same request (one database trip less before the page starts). Same columns as
+  // PUBLIC_BROKER_COLS, written out so the row stays typed; the brokers row rules still apply to the embed.
+  const { data: row, error } = await supabase.from("properties")
+    .select("*, broker:brokers!properties_broker_id_fkey(id,slug,name,specialty,bio,photo_url,areas,facebook,is_demo,account_type,show_contact)")
+    .eq("id", id).maybeSingle();
   if (error) throw error;
-  if (!data) return null;
+  if (!row) return null;
+  const { broker: brokerRow, ...data } = row;
   let broker: PublicBroker | null = null;
-  if (data.broker_id) {
-    const r = await supabase.from("brokers").select(PUBLIC_BROKER_COLS).eq("id", data.broker_id).maybeSingle();
-    broker = r.data ? ((await withContacts([r.data]))[0] as PublicBroker) : null;
+  if (data.broker_id && brokerRow) {
+    broker = (await withContacts([brokerRow]))[0] as PublicBroker;
   }
   // Mall units: the mall's name and the other units, so the page says something of its own (see UnitInsight).
   let unit: UnitContext | null = null;

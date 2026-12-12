@@ -26,5 +26,10 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  vite: { plugins: [wasmModulesForNitro] },
+  vite: {
+    plugins: [wasmModulesForNitro],
+    // One id per build: the edge copies of pages (src/server.ts) are keyed by it, so a new Publish never serves
+    // HTML that points at the previous build's files.
+    define: { __VA_BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
+  },
 });

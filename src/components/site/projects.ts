@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { dbx } from "@/lib/dbx";
 import { viaFeed } from "@/lib/feed";
+import { isUuid } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
 import { PUBLIC_BROKER_COLS, withContacts, type PublicBroker } from "@/components/site/data";
 
@@ -33,6 +34,7 @@ async function queryProjects() {
 }
 
 export async function fetchProject(id: string) {
+  if (!isUuid(id)) return null;
   const { data, error } = await dbx.from("projects").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) return null;

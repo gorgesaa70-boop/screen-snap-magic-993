@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { MessageCircle, Lock } from "lucide-react";
-import { dbx } from "@/lib/dbx";
+import { fetchPublicSettings } from "@/lib/public-settings";
 import { useMe } from "@/hooks/useAuth";
 import { Logo } from "@/components/site/Navbar";
 import { WHATSAPP_NUMBER, waLink } from "@/components/site/data";
@@ -10,9 +10,9 @@ import { WHATSAPP_NUMBER, waLink } from "@/components/site/data";
 export type SiteClosedState = { closed: boolean; message: string };
 
 export async function fetchSiteClosed(): Promise<SiteClosedState> {
-  const { data, error } = await dbx.from("app_settings").select("site_closed, site_closed_message").eq("id", 1).maybeSingle();
-  // Before release 32 the columns don't exist: the site stays open.
-  if (error || !data) return { closed: false, message: "" };
+  // One shared settings request per page; unreadable → the site stays open.
+  const data = await fetchPublicSettings();
+  if (!data) return { closed: false, message: "" };
   return { closed: !!data.site_closed, message: data.site_closed_message ?? "" };
 }
 export const useSiteClosed = () => useQuery({ queryKey: ["site-closed"], queryFn: fetchSiteClosed, staleTime: 60_000 });
