@@ -3,7 +3,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { assistantInfo } from "@/lib/assistant.functions";
-import { dbx } from "@/lib/dbx";
+import { fetchPublicSettings } from "@/lib/public-settings";
 import { X } from "lucide-react";
 import { WHATSAPP_NUMBER, waLink } from "./data";
 import { t, useLang } from "@/lib/i18n";
@@ -22,8 +22,8 @@ export const HIDDEN = ["/admin", "/dashboard", "/account", "/auth", "/reset-pass
 
 /** The number the admin set in الإعدادات ← رقم الواتساب العائم, or null (before release 33, or empty) for the built-in one. */
 export async function fetchFloatingWhatsapp(): Promise<string | null> {
-  const { data, error } = await dbx.from("app_settings").select("floating_whatsapp").eq("id", 1).maybeSingle();
-  return error || !data?.floating_whatsapp ? null : data.floating_whatsapp;
+  const data = await fetchPublicSettings();
+  return data?.floating_whatsapp || null;
 }
 export const useFloatingWhatsapp = () => useQuery({ queryKey: ["floating-whatsapp"], queryFn: fetchFloatingWhatsapp, staleTime: 5 * 60_000 });
 

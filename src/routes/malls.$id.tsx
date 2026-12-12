@@ -14,8 +14,10 @@ import { t, useLang } from "@/lib/i18n";
 import { useItemView } from "@/lib/vaie";
 import { thumb } from "@/lib/images";
 import { ReportButton } from "@/components/site/ReportButton";
+import { isUuid } from "@/lib/utils";
 
 async function fetchMall(id: string) {
+  if (!isUuid(id)) return null;
   const { data, error } = await supabase.from("malls").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   return data ?? null;

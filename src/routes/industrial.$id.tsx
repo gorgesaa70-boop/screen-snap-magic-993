@@ -10,8 +10,10 @@ import { t } from "@/lib/i18n";
 import { useItemView } from "@/lib/vaie";
 import { PlaceMap } from "@/components/site/Gallery";
 import { ReportButton } from "@/components/site/ReportButton";
+import { isUuid } from "@/lib/utils";
 
 async function fetchIndustrial(id: string) {
+  if (!isUuid(id)) return null;
   const { data: p, error } = await supabase.from("properties").select("*, industrial_activities(name)").eq("id", id).eq("category", "industrial").maybeSingle();
   if (error) throw error;
   if (!p) return null;
