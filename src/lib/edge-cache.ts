@@ -1,9 +1,9 @@
 /**
  * Edge copy of public pages (audit 2026-12-12: real visitors waited ~1.6s for the first byte because every visit
  * rendered the page and queried the database). Public pages render the same for everyone — the visitor's session
- * lives in the browser, not in cookies — so the HTML of a public page is kept at Cloudflare's edge and served
- * straight away; a copy older than FRESH_MS is served once more while a fresh one is rendered in the background
- * (stale-while-revalidate), so the next visitor gets the update.
+ * lives in the browser, not in cookies — so the HTML of a public page is kept in the server's memory (MemoryPages;
+ * Cloudflare's Cache API isn't available on this hosting) and served straight away; a copy older than FRESH_MS is
+ * served once more while a fresh one is rendered in the background (stale-while-revalidate).
  *
  * Never kept: anything but GET HTML 200, pages that set cookies, noindex pages (a listing not approved yet must not
  * stick as «غير متاح»), dashboards / sign-in / API paths. The key includes the build id, so a new Publish never
