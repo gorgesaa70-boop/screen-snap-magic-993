@@ -40,7 +40,7 @@ function OwnerCta() {
 }
 
 /** Shared housing for factory workers and students: listings from their owners (Value Aqar only advertises).
- * With no approved listing yet it reads «قريبًا» and collects interest. */
+ * The service is open: with no listing yet, the request form still works and matching listings alert the tenant. */
 function SharedHousing() {
   useLang();
   const q = useQuery({
@@ -68,9 +68,9 @@ function SharedHousing() {
     <PageShell>
       <section className="bg-primary">
         <div className="mx-auto max-w-5xl px-4 py-10 md:px-6 md:py-14">
-          <span className="inline-block rounded-full bg-teal px-3 py-1 text-xs font-extrabold text-accent-foreground">{t(open ? "متاح دلوقتي" : "قريبًا")}</span>
+          {open && <span className="inline-block rounded-full bg-teal px-3 py-1 text-xs font-extrabold text-accent-foreground">{t("متاح دلوقتي")}</span>}
           <h1 className="mt-3 text-2xl font-extrabold text-primary-foreground md:text-4xl">{t("سكن مشترك للعمال والطلبة")}</h1>
-          <p className="mt-3 max-w-2xl text-sm text-primary-foreground/80 md:text-base">{t(open ? "شقة أو أوضة أو سرير قريب من شغلك أو جامعتك في برج العرب، معروض من صاحبه. اختار اللي يناسبك وابعت طلبك من خلال فاليو عقار." : "شقة أو أوضة أو سرير قريب من شغلك أو جامعتك في برج العرب. بنجهّز الخدمة دلوقتي — سجّل اهتمامك ونبلّغك أول ما تفتح.")}</p>
+          <p className="mt-3 max-w-2xl text-sm text-primary-foreground/80 md:text-base">{t(open ? "شقة أو أوضة أو سرير قريب من شغلك أو جامعتك في برج العرب، معروض من صاحبه. اختار اللي يناسبك وابعت طلبك من خلال فاليو عقار." : "شقة أو أوضة أو سرير قريب من شغلك أو جامعتك في برج العرب، معروض من صاحبه. ابعت طلبك، وأول ما ينزل سكن مناسب ليك هنبعتلك.")}</p>
           <p className="mt-2 max-w-2xl text-xs text-primary-foreground/70">{t("فاليو عقار منصة إعلانية: السكن معروض من أصحابه، والاتفاق بيكون مع صاحب السكن.")}</p>
         </div>
       </section>

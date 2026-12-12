@@ -84,7 +84,7 @@ function Units() {
           <button type="button" aria-pressed={onlyPending} onClick={() => setOnlyPending(!onlyPending)} className={`h-11 rounded-full border px-4 text-sm font-bold ${onlyPending ? "border-primary bg-primary text-primary-foreground" : "bg-card text-primary"}`}>للمراجعة ({formatPrice(pending)})</button>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">أصحاب السكن بيعرضوا من «إعلاناتي» في حسابهم، والإعلان مابيظهرش غير لما يتنشر من هنا. طول ما مفيش إعلان منشور، صفحة السكن بتعرض «قريبًا». أول ما تنشر إعلان، اللي طلبوا سكن مناسب ليه بيوصلهم تنبيه تلقائي (إشعار، أو واتساب لو مالهمش حساب).</p>
+      <p className="text-xs text-muted-foreground">أصحاب السكن بيعرضوا من «إعلاناتي» في حسابهم، والإعلان مابيظهرش غير لما يتنشر من هنا. أول ما تنشر إعلان، اللي طلبوا سكن مناسب ليه بيوصلهم تنبيه تلقائي (إشعار، أو واتساب لو مالهمش حساب).</p>
       {list.length === 0 && !q.isLoading && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{onlyPending ? "مفيش إعلانات مستنية مراجعة." : "لسه مفيش إعلانات."}</p>}
       <ul className="grid gap-3 md:grid-cols-2">
         {list.map((u) => (
