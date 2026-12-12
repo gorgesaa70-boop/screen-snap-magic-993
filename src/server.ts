@@ -2,7 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError, describeError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { cacheKey, copyState, FRAME_ANCESTORS, isCacheableRequest, isCacheableResponse, MAX_STALE_MS } from "./lib/edge-cache";
+import { cacheBlocker, cacheKey, copyState, FRAME_ANCESTORS, isCacheableRequest, MAX_STALE_MS, MemoryPages, type PageCopy } from "./lib/edge-cache";
 
 /** Set by vite.config.ts at build time; empty when missing, which turns the edge copies off. */
 const BUILD_ID: string = typeof __VA_BUILD_ID__ === "string" ? __VA_BUILD_ID__ : "";
@@ -83,11 +83,58 @@ async function markFailedRender(response: Response): Promise<Response> {
 
 type WaitCtx = { waitUntil?: (p: Promise<unknown>) => void };
 
-/** Cloudflare's edge cache, or null (local dev, tests, or a build without a build id → no edge copies). */
+/** Cloudflare's edge cache, or null (local dev, tests, or a platform without it). */
 function edgeCache(): Cache | null {
-  if (!BUILD_ID) return null;
   const c = (globalThis as { caches?: CacheStorage & { default?: Cache } }).caches;
   return c?.default ?? null;
+}
+
+/** Copies in this server instance's memory (first layer), then the edge cache (second layer). */
+const memory = new MemoryPages();
+/** Diagnostics in the response headers: which instance answered and the last edge-cache failure, if any. */
+const INSTANCE = Math.random().toString(36).slice(2, 8);
+let served = 0;
+let lastEdgeError = "";
+const short = (e: unknown) => String((e as Error)?.message ?? e).replace(/[^\w .:-]/g, "").slice(0, 80);
+
+async function getCopy(key: string): Promise<{ copy: PageCopy | null; from: "memory" | "edge" | null; why: string }> {
+  const m = memory.get(key);
+  if (m) return { copy: m, from: "memory", why: "" };
+  const cache = edgeCache();
+  if (!cache) return { copy: null, from: null, why: "no-copy:no-edge-cache" };
+  try {
+    const r = await cache.match(key);
+    if (!r) return { copy: null, from: null, why: "no-copy" };
+    const copy: PageCopy = { body: await r.text(), headers: [...r.headers.entries()], at: Number(r.headers.get("x-va-stored-at")) };
+    memory.set(key, copy);
+    return { copy, from: "edge", why: "" };
+  } catch (e) {
+    lastEdgeError = `match:${short(e)}`;
+    return { copy: null, from: null, why: "no-copy:edge-error" };
+  }
+}
+
+function putCopy(key: string, copy: PageCopy): Promise<unknown> {
+  memory.set(key, copy);
+  const cache = edgeCache();
+  if (!cache) return Promise.resolve();
+  const headers = new Headers(copy.headers);
+  // How long Cloudflare keeps the copy; freshness is decided by x-va-stored-at (copyState), not by this.
+  headers.set("Cache-Control", `public, max-age=${MAX_STALE_MS / 1000}`);
+  headers.set("x-va-stored-at", String(copy.at));
+  return cache.put(key, new Response(copy.body, { status: 200, headers })).catch((e) => { lastEdgeError = `put:${short(e)}`; });
+}
+
+function dropCopy(key: string): Promise<unknown> {
+  memory.delete(key);
+  return edgeCache()?.delete(key).catch(() => false) ?? Promise.resolve();
+}
+
+function diagnose(headers: Headers, state: string, why: string) {
+  headers.set("x-va-cache", state);
+  if (why) headers.set("x-va-cache-why", why);
+  headers.set("x-va-instance", `${INSTANCE}-${served}-${memory.size}`);
+  if (lastEdgeError) headers.set("x-va-edge-error", lastEdgeError);
 }
 
 /** Every HTML page: who may frame it (clickjacking). */
@@ -104,55 +151,52 @@ async function render(request: Request, env: unknown, ctx: unknown): Promise<Res
   return markFailedRender(await normalizeCatastrophicSsrResponse(response, request));
 }
 
-/** Renders the page and keeps a copy at the edge when it may be kept. Returns what the visitor gets. */
-async function renderAndStore(cache: Cache, key: string, request: Request, env: unknown, ctx: unknown, wait: (p: Promise<unknown>) => Promise<void>): Promise<Response> {
+/** Renders the page and keeps a copy when it may be kept. Returns what the visitor gets. */
+async function renderAndStore(key: string, request: Request, env: unknown, ctx: unknown, wait: (p: Promise<unknown>) => Promise<void>, why: string): Promise<Response> {
   const response = await render(request, env, ctx);
   // Gone for good: drop the old copy. (A 503 «try again» keeps it: an older page beats an error.)
-  if (response.status === 404 || response.status === 410) { await wait(cache.delete(key).catch(() => false)); return response; }
+  if (response.status === 404 || response.status === 410) { await wait(dropCopy(key)); return response; }
   // markFailedRender has already read HTML 200 pages into memory, so this read costs nothing extra.
   if (response.status !== 200 || !(response.headers.get("content-type") ?? "").includes("text/html")) return response;
   const body = await response.text();
-  if (!isCacheableResponse(response.status, response.headers, body)) {
+  const blocker = cacheBlocker(response.status, response.headers, body);
+  if (blocker) {
     // e.g. a listing that was hidden or deleted now renders «غير متاح» (noindex): the old copy must not live on.
-    await wait(cache.delete(key).catch(() => false));
+    await wait(dropCopy(key));
   } else {
-    const stored = new Headers(response.headers);
-    // How long Cloudflare keeps the copy; freshness is decided by x-va-stored-at (copyState), not by this.
-    stored.set("Cache-Control", `public, max-age=${MAX_STALE_MS / 1000}`);
-    stored.set("x-va-stored-at", String(Date.now()));
-    await wait(cache.put(key, new Response(body, { status: 200, headers: stored })).catch(() => {}));
+    await wait(putCopy(key, { body, headers: [...response.headers.entries()], at: Date.now() }));
   }
   const headers = new Headers(response.headers);
-  headers.set("x-va-cache", "MISS");
+  diagnose(headers, "MISS", blocker ? `not-kept:${blocker}` : why);
   return new Response(body, { status: response.status, statusText: response.statusText, headers });
 }
 
 async function serve(request: Request, env: unknown, ctx: unknown): Promise<Response> {
-  const cache = edgeCache();
-  if (!cache || !isCacheableRequest(request)) return render(request, env, ctx);
+  if (!BUILD_ID || !isCacheableRequest(request)) return render(request, env, ctx);
+  served++;
 
   const waitUntil = (ctx as WaitCtx | null)?.waitUntil?.bind(ctx);
   // Background work when the platform allows it; otherwise it simply finishes before the answer.
   const wait = async (p: Promise<unknown>) => { if (waitUntil) waitUntil(p); else await p; };
   const key = cacheKey(request.url, BUILD_ID);
-  const hit = await cache.match(key).catch(() => undefined);
-  const state = hit ? copyState(Number(hit.headers.get("x-va-stored-at"))) : "expired";
-  if (!hit || state === "expired") return renderAndStore(cache, key, request, env, ctx, wait);
+  const { copy, from, why } = await getCopy(key);
+  const state = copy ? copyState(copy.at) : "expired";
+  if (!copy || state === "expired") return renderAndStore(key, request, env, ctx, wait, copy ? "expired" : why);
 
   if (state === "stale") {
     if (waitUntil) {
       // Serve the copy now; render the update for the next visitor.
-      waitUntil(renderAndStore(cache, key, request.clone(), env, ctx, async (p) => { await p; }).catch(() => {}));
+      waitUntil(renderAndStore(key, request.clone(), env, ctx, async (p) => { await p; }, "").catch(() => {}));
     } else {
-      return renderAndStore(cache, key, request, env, ctx, wait);
+      return renderAndStore(key, request, env, ctx, wait, "stale-no-background");
     }
   }
-  const headers = new Headers(hit.headers);
+  const headers = new Headers(copy.headers);
   headers.delete("x-va-stored-at");
   // Browsers always ask again (the edge copy is what's fast); same as before for them.
   headers.set("Cache-Control", "no-cache, must-revalidate, max-age=0");
-  headers.set("x-va-cache", state === "fresh" ? "HIT" : "STALE");
-  return new Response(hit.body, { status: 200, headers });
+  diagnose(headers, state === "fresh" ? "HIT" : "STALE", `from-${from}`);
+  return new Response(copy.body, { status: 200, headers });
 }
 
 export default {
