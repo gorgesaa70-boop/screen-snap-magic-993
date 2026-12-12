@@ -17,6 +17,7 @@ type Req = Tables<"shared_requests">;
 type Resident = Tables<"shared_residents">;
 export type SharedTab = "shared_units" | "shared_requests" | "shared_residents";
 
+const isFeatured = (u: { featured_until: string | null }) => !!u.featured_until && new Date(u.featured_until).getTime() > Date.now();
 const num = (x: string) => x.replace(ARABIC_DIGITS, latinDigit).replace(/\D/g, "");
 const money = (n: number) => `${formatPrice(Math.round(n))} ج.م`;
 const useUnits = () => useQuery({
@@ -59,6 +60,12 @@ function Units() {
     const { error } = await supabase.from("shared_units").update({ review_status: status, reject_reason: reason }).eq("id", u.id);
     if (error) toast.error(error.message); else { toast.success(status === "approved" ? "الإعلان اتنشر" : "الإعلان اترفض، وصاحبه وصله السبب"); void q.refetch(); }
   };
+  // «مميز»: shown first on the shared housing page, with a badge; free for now (priced later).
+  const feature = async (u: Unit) => {
+    const until = isFeatured(u) ? null : new Date(Date.now() + 30 * 864e5).toISOString();
+    const { error } = await supabase.from("shared_units").update({ featured_until: until }).eq("id", u.id);
+    if (error) toast.error(error.message); else { toast.success(until ? "الإعلان بقى مميز 30 يوم، وصاحبه وصله إشعار" : "التمييز اتلغى"); void q.refetch(); }
+  };
   const edit = (u: Unit) => setForm({ id: u.id, title: u.title, kind: u.kind, gender: u.gender, area: u.area ?? "", near: u.near ?? "", address: u.address ?? "", description: u.description ?? "", monthly_price: String(u.monthly_price), total_places: String(u.total_places), owner_name: u.owner_name ?? "", owner_phone: u.owner_phone ?? "", photos: u.photos, deposit: u.deposit == null ? "" : String(u.deposit), includes: u.includes ?? [], is_active: u.is_active });
   const live = all.filter((u) => u.is_active && u.review_status === "approved");
   const places = live.reduce((s, u) => s + u.total_places, 0);
@@ -77,7 +84,7 @@ function Units() {
           <button type="button" aria-pressed={onlyPending} onClick={() => setOnlyPending(!onlyPending)} className={`h-11 rounded-full border px-4 text-sm font-bold ${onlyPending ? "border-primary bg-primary text-primary-foreground" : "bg-card text-primary"}`}>للمراجعة ({formatPrice(pending)})</button>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">أصحاب السكن بيعرضوا من «إعلاناتي» في حسابهم، والإعلان مابيظهرش غير لما يتنشر من هنا. طول ما مفيش إعلان منشور، صفحة السكن بتعرض «قريبًا».</p>
+      <p className="text-xs text-muted-foreground">أصحاب السكن بيعرضوا من «إعلاناتي» في حسابهم، والإعلان مابيظهرش غير لما يتنشر من هنا. طول ما مفيش إعلان منشور، صفحة السكن بتعرض «قريبًا». أول ما تنشر إعلان، اللي طلبوا سكن مناسب ليه بيوصلهم تنبيه تلقائي (إشعار، أو واتساب لو مالهمش حساب).</p>
       {list.length === 0 && !q.isLoading && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{onlyPending ? "مفيش إعلانات مستنية مراجعة." : "لسه مفيش إعلانات."}</p>}
       <ul className="grid gap-3 md:grid-cols-2">
         {list.map((u) => (
@@ -88,6 +95,7 @@ function Units() {
               {SHARED_REVIEW[u.review_status] && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${SHARED_REVIEW[u.review_status]!.cls}`}>{SHARED_REVIEW[u.review_status]!.label}</span>}
               {u.owner_id && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold text-muted-foreground">من صاحب السكن</span>}
               {!u.is_active && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold text-muted-foreground">موقوفة</span>}
+              {isFeatured(u) && <span className="rounded-full bg-[#f2b84b]/30 px-2.5 py-0.5 text-[11px] font-bold text-primary">⭐ مميز لحد {formatDate(u.featured_until!)}</span>}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{[u.area, u.near].filter(Boolean).join(" · ")}</p>
             <p className="mt-1 font-bold text-primary">{money(Number(u.monthly_price))} في الشهر · فاضي {formatPrice(freeOf(u))} من {formatPrice(u.total_places)}</p>
@@ -100,6 +108,7 @@ function Units() {
               {u.review_status !== "approved" && <button className={`${btnPrimary} h-9 px-3 text-xs`} onClick={() => review(u, "approved")}>نشر</button>}
               {u.review_status !== "rejected" && u.owner_id && <button className={`${btnOutline} h-9 px-3 text-xs text-destructive`} onClick={() => review(u, "rejected")}>رفض</button>}
               <button className={`${btnOutline} h-9 px-3 text-xs`} onClick={() => edit(u)}><Pencil className="size-3.5" />تعديل</button>
+              {u.review_status === "approved" && <button className={`${btnOutline} h-9 px-3 text-xs`} onClick={() => void feature(u)}>{isFeatured(u) ? "إلغاء التمييز" : "⭐ تمييز 30 يوم"}</button>}
               <button className={`${btnOutline} h-9 px-3 text-xs`} onClick={async () => { const { error } = await supabase.from("shared_units").update({ is_active: !u.is_active }).eq("id", u.id); if (error) toast.error(error.message); else void q.refetch(); }}>{u.is_active ? "إيقاف" : "تفعيل"}</button>
               <button aria-label="مسح" className="grid size-9 place-items-center rounded-lg text-destructive hover:bg-destructive/10" onClick={async () => {
                 if (taken(u.id)) { toast.error("فيها ساكنين، سجّل خروجهم الأول أو أوقف الوحدة"); return; }

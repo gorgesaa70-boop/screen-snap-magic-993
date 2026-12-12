@@ -86,10 +86,10 @@ function SharedHousing() {
           {shown.length === 0 ? <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{t("مفيش سكن مطابق، ابعت طلبك وهندوّرلك.")}</p> : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {shown.map((u) => (
-                <article key={u.id} className="flex flex-col overflow-hidden rounded-2xl border bg-card">
+                <article key={u.id} className={`flex flex-col overflow-hidden rounded-2xl border bg-card ${u.featured ? "border-[#f2b84b] ring-1 ring-[#f2b84b]" : ""}`}>
                   <Link to="/shared-housing/$id" params={{ id: u.id }} aria-label={u.title}>{u.photos[0] ? <img src={u.photos[0]} alt={u.title} loading="lazy" className="h-40 w-full object-cover" /> : <div className="grid h-40 place-items-center bg-secondary text-primary"><BedDouble className="size-10" /></div>}</Link>
                   <div className="flex flex-1 flex-col p-4">
-                    <div className="flex flex-wrap gap-1.5 text-[11px] font-bold"><span className="rounded-full bg-primary px-2.5 py-0.5 text-primary-foreground">{t(SHARED_GENDER[u.gender] ?? "")}</span><span className="rounded-full bg-secondary px-2.5 py-0.5 text-primary">{t(SHARED_KIND[u.kind] ?? "")}</span></div>
+                    <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">{u.featured && <span className="rounded-full bg-[#f2b84b] px-2.5 py-0.5 text-primary">⭐ {t("مميز")}</span>}<span className="rounded-full bg-primary px-2.5 py-0.5 text-primary-foreground">{t(SHARED_GENDER[u.gender] ?? "")}</span><span className="rounded-full bg-secondary px-2.5 py-0.5 text-primary">{t(SHARED_KIND[u.kind] ?? "")}</span></div>
                     <h2 className="mt-2 font-extrabold text-primary"><Link to="/shared-housing/$id" params={{ id: u.id }} className="hover:underline">{u.title}</Link></h2>
                     <p className="mt-1 text-xs text-muted-foreground">{[u.area, u.near].filter(Boolean).join(" · ")}</p>
                     {u.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{u.description}</p>}
