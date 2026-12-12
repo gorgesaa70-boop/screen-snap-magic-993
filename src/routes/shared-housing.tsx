@@ -9,7 +9,7 @@ import { cleanPhone } from "@/lib/phone";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 import { pageHead, breadcrumbs } from "@/lib/seo";
 import { PageShell, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
-import { SHARED_GENDER, SHARED_KIND, formatPrice } from "@/components/site/data";
+import { SHARED_GENDER, SHARED_KIND, SHARED_SHIFT, SHARED_STAY, formatPrice } from "@/components/site/data";
 
 export const Route = createFileRoute("/shared-housing")({
   head: () => pageHead({
@@ -70,7 +70,7 @@ function SharedHousing() {
     setF((c) => ({ ...c, gender: u.gender }));
     document.getElementById("shared-request")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
-  const [f, setF] = useState({ gender: "", who: "worker" as (typeof WHO)[number]["id"], near: "", budget: "", count: "", name: "", phone: "" });
+  const [f, setF] = useState({ gender: "", who: "worker" as (typeof WHO)[number]["id"], near: "", budget: "", count: "", name: "", phone: "", workplace: "", shift: "", stay: "", move_in: "" });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const digits = (v: string) => v.replace(ARABIC_DIGITS, latinDigit).replace(/\D/g, "");
@@ -83,6 +83,8 @@ function SharedHousing() {
     const { error } = await supabase.from("shared_requests").insert({
       unit_id: unit?.id ?? null, who: f.who, gender: f.gender || null, name: f.name.trim().slice(0, 100), phone,
       near: f.near.trim().slice(0, 120) || null, budget: f.budget ? Number(f.budget) : null, people: f.count ? Math.min(Number(f.count), 500) : null,
+      workplace: f.workplace.trim().slice(0, 120) || null, shift: f.who === "worker" && f.shift ? f.shift : null,
+      stay: f.who === "student" && f.stay ? f.stay : null, move_in: f.move_in || null,
     });
     setBusy(false);
     if (error) { toast.error(error.message.startsWith("السكن ده") || error.message.startsWith("بعت طلبات") ? t(error.message) : t("الطلب ماتبعتش، جرّب تاني")); return; }
@@ -153,6 +155,12 @@ function SharedHousing() {
                   className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold ${f.who === w.id ? "border-teal bg-teal/10 text-primary" : "text-muted-foreground"}`}><w.icon className="size-4 shrink-0" />{t(w.label)}</button>
               ))}
             </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <input className={`${inputCls} ${f.who === "company" ? "col-span-2" : ""}`} maxLength={120} placeholder={t(f.who === "student" ? "الجامعة أو المعهد" : f.who === "company" ? "اسم الشركة" : "بتشتغل فين؟ (المصنع أو الشركة)")} value={f.workplace} onChange={(e) => setF({ ...f, workplace: e.target.value })} />
+              {f.who === "worker" && <select aria-label={t("الوردية")} className={inputCls} value={f.shift} onChange={(e) => setF({ ...f, shift: e.target.value })}><option value="">{t("الوردية")}</option>{Object.entries(SHARED_SHIFT).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>}
+              {f.who === "student" && <select aria-label={t("المدة")} className={inputCls} value={f.stay} onChange={(e) => setF({ ...f, stay: e.target.value })}><option value="">{t("المدة")}</option>{Object.entries(SHARED_STAY).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>}
+            </div>
+            <label className="block text-xs font-bold text-muted-foreground">{t("هتدخل إمتى؟")}<input type="date" className={`${inputCls} mt-1`} value={f.move_in} onChange={(e) => setF({ ...f, move_in: e.target.value })} /></label>
             <select aria-label={t("السكن لـ")} className={inputCls} value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} required><option value="">{t("السكن لرجال ولا سيدات؟")}</option>{Object.entries(SHARED_GENDER).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>
             <input className={inputCls} placeholder={t("قريب من (مصنع، منطقة صناعية، جامعة...)")} value={f.near} onChange={(e) => setF({ ...f, near: e.target.value })} maxLength={80} />
             <div className="grid grid-cols-2 gap-2.5">

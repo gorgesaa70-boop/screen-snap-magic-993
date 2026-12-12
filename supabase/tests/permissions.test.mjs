@@ -2544,4 +2544,49 @@ commit;`);
     await expectOk("the admin still adds a listing for an owner", () => as(U.admin, `insert into public.shared_units (title, kind, gender, monthly_price, total_places) values ('سرير عمال','bed','men',1200,4) returning review_status`), (r) => r[0].review_status === "approved");
     await expectOk("the owner deletes their listing", () => as(hOwner, `delete from public.shared_units where id='${mine.id}' returning id`), (r) => r.length === 1);
   }
+
+  console.log("\nShared housing requests reach the owner (release 70)");
+  {
+    const hOwner = U.outsider;
+    const tenant = U.applicant; // has an account, phone 201000000007
+    const unit = (await as(hOwner, `insert into public.shared_units (title, kind, gender, monthly_price, total_places) values ('سرير للعمال','bed','men',1500,4) returning id`))[0].id;
+    await as(U.admin, `update public.shared_units set review_status='approved' where id='${unit}'`);
+    await as(tenant, `insert into public.shared_requests (unit_id, who, name, phone, workplace, shift, move_in, owner_stage) values ('${unit}','worker','عامل مصنع','01000000007','مصنع الزجاج','night','2027-01-01','agreed')`);
+    const req = (await sys(`select id, owner_id, owner_stage, workplace, shift from public.shared_requests where name='عامل مصنع'`))[0];
+    await expectOk("the request takes the listing's owner and the worker's details", async () => [req], (r) => r[0].owner_id === hOwner && r[0].owner_stage === null && r[0].workplace === "مصنع الزجاج" && r[0].shift === "night");
+    await expectOk("the owner is told about the request", () => sys(`select title from public.notifications where user_id='${hOwner}' and related_id='${req.id}'`), (r) => r.some((n) => n.title.includes("طلب جديد")));
+    await expectOk("the owner sees the request without the phone", () => as(hOwner, `select * from public.my_shared_listing_requests() where id='${req.id}'`), (r) => r.length === 1 && !("phone" in r[0]) && r[0].workplace === "مصنع الزجاج");
+    await expectOk("the owner still can't read the requests table", () => as(hOwner, `select id from public.shared_requests where id='${req.id}'`), (r) => r.length === 0);
+    await expectOk("another account sees nothing", () => as(U.owner, `select * from public.my_shared_listing_requests()`), (r) => r.length === 0);
+    await expectErr("another account can't answer", () => as(U.owner, `select public.shared_owner_reply('${req.id}','agreed')`));
+    await expectErr("another account can't read the thread", async () => { const r = await as(U.owner, `select * from public.shared_thread('${req.id}')`); if (!r.length) throw new Error("empty"); return r; });
+    await expectErr("another account can't write in it", () => as(U.owner, `select public.shared_send('${req.id}','مرحبا')`));
+    await expectOk("the owner answers with a message, numbers hidden", async () => {
+      await as(hOwner, `select public.shared_owner_reply('${req.id}','viewing','تعالى بكرة الساعة 5، كلمني على 0100 123 4567 أو a@b.com')`);
+      return as(hOwner, `select body, sender, mine from public.shared_thread('${req.id}')`);
+    }, (r) => r.length === 1 && r[0].sender === "owner" && r[0].mine === true && !r[0].body.includes("4567") && !r[0].body.includes("a@b.com") && r[0].body.includes("الساعة 5"));
+    await expectOk("the tenant is told", () => sys(`select title from public.notifications where user_id='${tenant}' and related_id='${req.id}'`), (r) => r.some((n) => n.title.includes("معاينة")));
+    await expectOk("the team is told", () => sys(`select title from public.notifications where user_id='${U.admin}' and related_id='${req.id}'`), (r) => r.some((n) => n.title.includes("رد صاحب سكن")));
+    await expectOk("the tenant sees the answer", () => as(tenant, `select owner_stage, has_owner, messages, last_sender from public.my_shared_requests_v2() where id='${req.id}'`), (r) => r[0].owner_stage === "viewing" && r[0].has_owner === true && r[0].messages === 1 && r[0].last_sender === "owner");
+    await expectOk("the tenant replies and the owner is told", async () => {
+      await as(tenant, `select public.shared_send('${req.id}','تمام، هاجي')`);
+      return sys(`select title from public.notifications where user_id='${hOwner}' and related_id='${req.id}' and type='new_message'`);
+    }, (r) => r.length === 1);
+    await expectOk("the team reads the thread", () => as(U.admin, `select sender from public.shared_thread('${req.id}')`), (r) => r.length === 2);
+    await expectErr("staff without the section can't", async () => { const r = await as(U.staff, `select * from public.shared_thread('${req.id}')`); if (!r.length) throw new Error("empty"); return r; });
+    await expectErr("nobody reads the messages table directly", () => as(hOwner, `select * from public.shared_request_messages`));
+    // A visitor without an account: the owner's answer goes out on WhatsApp, with no contacts in it.
+    await as(null, `insert into public.shared_requests (unit_id, who, name, phone, stay) values ('${unit}','student','طالب','01055440001','term')`);
+    const anonReq = (await sys(`select id from public.shared_requests where phone='201055440001'`))[0].id;
+    await as(hOwner, `select public.shared_owner_reply('${anonReq}','available')`);
+    await expectOk("a tenant without an account gets a WhatsApp", () => sys(`select title, message from public.wa_outbox where phone='201055440001'`), (r) => r.length === 1 && r[0].title.includes("متاح") && !r[0].message.includes("201000000005"));
+    // 24 hours without an answer.
+    await as(null, `insert into public.shared_requests (unit_id, name, phone) values ('${unit}','متأخر','01055440002')`);
+    const late = (await sys(`update public.shared_requests set created_at = now() - interval '25 hours' where phone='201055440002' returning id`))[0].id;
+    await sys(`select set_config('request.jwt.claim.role','service_role',false)`);
+    await expectOk("the reminder goes out once", async () => { await sys(`select public.run_shared_reminders()`); await sys(`select public.run_shared_reminders()`); return sys(`select title from public.notifications where user_id='${hOwner}' and related_id='${late}' and title like '%مستني ردك%'`); }, (r) => r.length === 1);
+    await expectOk("the scheduler runs it", () => sys(`select public.run_scheduled_jobs() j`), (r) => !(r[0].j.failed ?? []).includes("run_shared_reminders"));
+    await sys(`select set_config('request.jwt.claim.role','',false)`);
+    await expectOk("the team hears about the silence", () => sys(`select title from public.notifications where user_id='${U.admin}' and related_id='${late}'`), (r) => r.some((n) => n.title.includes("24 ساعة")));
+  }
 }

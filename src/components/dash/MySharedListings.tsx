@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BedDouble, ImagePlus, Minus, Pencil, Plus, Trash2 } from "lucide-react";
+import { BedDouble, ImagePlus, MessageCircle, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Field, inputCls, btnOutline, btnPrimary } from "@/components/site/ui";
-import { SHARED_GENDER, SHARED_KIND, SHARED_REVIEW, formatPrice, uploadImage } from "@/components/site/data";
+import { SHARED_GENDER, SHARED_KIND, SHARED_OWNER_STAGE, SHARED_REVIEW, SHARED_SHIFT, SHARED_STAY, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
+import { SharedThread } from "@/components/dash/SharedThread";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 import { thumb } from "@/lib/images";
 
@@ -35,9 +36,12 @@ export function MySharedListings() {
   const [form, setForm] = useState<Form | null>(null);
   // Coming from «اعرض سكنك» on the shared housing page: open the form straight away.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("shared") === "1") {
+    const to = new URLSearchParams(window.location.search).get("shared");
+    if (to === "1") {
       setForm({ ...EMPTY });
       setTimeout(() => document.getElementById("my-shared")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    } else if (to === "requests") {
+      setTimeout(() => document.getElementById("my-shared-requests")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
     }
   }, []);
   const list = q.data ?? [];
@@ -92,7 +96,55 @@ export function MySharedListings() {
           </div>
         );
       })}
+      {list.length > 0 && <OwnerRequests />}
     </section>
+  );
+}
+
+/** Requests on the owner's listings: the tenant's details (never their phone), the owner's answer, and the thread. */
+function OwnerRequests() {
+  const q = useQuery({
+    queryKey: ["my-shared-listing-requests"],
+    queryFn: async () => { const { data, error } = await supabase.rpc("my_shared_listing_requests"); return error ? [] : (data ?? []); },
+  });
+  const [open, setOpen] = useState<string | null>(null);
+  const reply = async (id: string, stage: string) => {
+    const { error } = await supabase.rpc("shared_owner_reply", { _request: id, _stage: stage });
+    if (error) toast.error(error.message); else { toast.success("ردك وصل للمستأجر"); void q.refetch(); }
+  };
+  const list = q.data ?? [];
+  const waiting = list.filter((r) => !r.owner_stage).length;
+  return (
+    <div id="my-shared-requests" className="space-y-2 pt-4">
+      <h3 className="font-extrabold text-primary">طلبات على سكنك{waiting ? <span className="ms-2 rounded-full bg-destructive px-2 py-0.5 text-[11px] text-destructive-foreground">{formatPrice(waiting)} مستني ردك</span> : null}</h3>
+      {list.length === 0 && !q.isLoading && <p className="rounded-2xl border border-dashed bg-card p-5 text-center text-sm text-muted-foreground">لسه مفيش طلبات. أول ما حد يطلب سكنك هيوصلك إشعار.</p>}
+      {list.map((r) => {
+        const st = r.owner_stage ? SHARED_OWNER_STAGE[r.owner_stage] : null;
+        const details = [
+          SHARED_WHO[r.who], r.gender ? SHARED_GENDER[r.gender] : null, r.people ? `${formatPrice(r.people)} فرد` : null,
+          r.workplace ? (r.who === "student" ? `يدرس في ${r.workplace}` : `يشتغل في ${r.workplace}`) : null,
+          r.shift ? `وردية ${SHARED_SHIFT[r.shift]}` : null, r.stay ? `المدة: ${SHARED_STAY[r.stay]}` : null,
+          r.move_in ? `يدخل ${formatDate(r.move_in)}` : null, r.budget ? `ميزانية ${formatPrice(Number(r.budget))} ج.م` : null,
+        ].filter(Boolean).join(" · ");
+        return (
+          <div key={r.id} className="rounded-2xl border bg-card p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-bold text-primary">{r.name} <span className="text-xs font-semibold text-muted-foreground" dir="ltr">H-{String(r.request_no).padStart(6, "0")}</span></p>
+              {st ? <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cls}`}>{st.label}</span> : <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11px] font-bold text-destructive">مستني ردك</span>}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">{r.unit_title} · {formatDate(r.created_at)}</p>
+            <p className="mt-1 text-xs">{details}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {Object.entries(SHARED_OWNER_STAGE).map(([k, v]) => (
+                <button key={k} type="button" aria-pressed={r.owner_stage === k} onClick={() => void reply(r.id, k)} className={`h-9 rounded-full border px-3 text-xs font-bold ${r.owner_stage === k ? "border-primary bg-primary text-primary-foreground" : "bg-card text-primary hover:border-teal"}`}>{v.label}</button>
+              ))}
+              <button type="button" className={`${btnOutline} h-9 px-3 text-xs`} onClick={() => setOpen(open === r.id ? null : r.id)}><MessageCircle className="size-3.5" />رسايل{r.messages ? ` (${formatPrice(r.messages)})` : ""}{r.last_sender && r.last_sender !== "owner" ? " •" : ""}</button>
+            </div>
+            {open === r.id && <SharedThread requestId={r.id} onSent={() => void q.refetch()} />}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

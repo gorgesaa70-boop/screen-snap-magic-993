@@ -2,11 +2,12 @@ import { useState } from "react";
 import type { Database } from "@/integrations/supabase/types";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ImagePlus, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, MessageCircle, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Field, Stat, inputCls, btnOutline, btnPrimary } from "@/components/site/ui";
-import { SHARED_GENDER, SHARED_KIND, SHARED_REVIEW, SHARED_STAGES, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
+import { SHARED_GENDER, SHARED_KIND, SHARED_OWNER_STAGE, SHARED_REVIEW, SHARED_SHIFT, SHARED_STAGES, SHARED_STAY, SHARED_WHO, formatDate, formatPrice, uploadImage } from "@/components/site/data";
+import { SharedThread } from "@/components/dash/SharedThread";
 import { PAYMENT_METHODS } from "@/lib/finance";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 import { cleanPhone } from "@/lib/phone";
@@ -199,6 +200,13 @@ function Requests() {
 
 function RequestRow({ r, units, onChanged }: { r: Req; units: Unit[]; onChanged: () => void }) {
   const [notes, setNotes] = useState(r.admin_notes ?? "");
+  const [thread, setThread] = useState(false);
+  const owner = r.owner_stage ? SHARED_OWNER_STAGE[r.owner_stage] : null;
+  const extra = [
+    r.workplace ? (r.who === "student" ? `يدرس في ${r.workplace}` : `يشتغل في ${r.workplace}`) : null,
+    r.shift ? `وردية ${SHARED_SHIFT[r.shift]}` : null, r.stay ? `المدة: ${SHARED_STAY[r.stay]}` : null,
+    r.move_in ? `يدخل ${formatDate(r.move_in)}` : null,
+  ].filter(Boolean).join(" · ");
   const save = async (patch: Database["public"]["Tables"]["shared_requests"]["Update"], ok = "اتحفظ") => {
     const { error } = await supabase.from("shared_requests").update(patch).eq("id", r.id);
     if (error) toast.error(error.message); else { toast.success(ok); onChanged(); }
@@ -213,7 +221,13 @@ function RequestRow({ r, units, onChanged }: { r: Req; units: Unit[]; onChanged:
         </div>
         <select aria-label="المرحلة" className={`${inputCls} h-10 w-auto text-xs`} value={r.stage} onChange={(e) => save({ stage: e.target.value })}>{Object.entries(SHARED_STAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       </div>
+      {extra && <p className="mt-1 text-xs">{extra}</p>}
+      {r.owner_id && (
+        <p className="mt-2 text-xs font-bold text-primary">صاحب السكن: {owner ? <span className={`rounded-full px-2 py-0.5 ${owner.cls}`}>{owner.label}</span> : <span className="text-destructive">لسه مارّدش</span>}
+          {r.owner_reminded_at && !r.owner_stage ? <span className="ms-1 text-muted-foreground">(اتفكّر بعد 24 ساعة)</span> : null}</p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" className={`${btnOutline} h-10 px-3 text-xs`} onClick={() => setThread(!thread)}><MessageCircle className="size-4" />الرسايل</button>
         <a href={`tel:${r.phone}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-secondary px-3 text-sm font-bold text-primary" dir="ltr"><Phone className="size-4" />{r.phone}</a>
         <select aria-label="الوحدة" className={`${inputCls} h-10 w-auto min-w-48 text-xs`} value={r.unit_id ?? ""} onChange={(e) => save({ unit_id: e.target.value || null })}>
           <option value="">{unit ? "شيل الوحدة" : "اختار وحدة…"}</option>{units.map((u) => <option key={u.id} value={u.id}>{u.title} · {SHARED_GENDER[u.gender]}</option>)}
@@ -223,6 +237,7 @@ function RequestRow({ r, units, onChanged }: { r: Req; units: Unit[]; onChanged:
         <input className={inputCls} placeholder="ملاحظات داخلية" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
         <button className={btnOutline} onClick={() => save({ admin_notes: notes.trim() || null })}>حفظ</button>
       </div>
+      {thread && <SharedThread requestId={r.id} />}
     </div>
   );
 }

@@ -4221,6 +4221,14 @@ export type Database = {
       }
       shared_requests: {
         Row: {
+          move_in: string | null
+          owner_id: string | null
+          owner_reminded_at: string | null
+          owner_replied_at: string | null
+          owner_stage: string | null
+          shift: string | null
+          stay: string | null
+          workplace: string | null
           admin_notes: string | null
           budget: number | null
           created_at: string
@@ -4239,6 +4247,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          move_in?: string | null
+          owner_id?: string | null
+          owner_reminded_at?: string | null
+          owner_replied_at?: string | null
+          owner_stage?: string | null
+          shift?: string | null
+          stay?: string | null
+          workplace?: string | null
           admin_notes?: string | null
           budget?: number | null
           created_at?: string
@@ -4256,6 +4272,14 @@ export type Database = {
           who?: string
         }
         Update: {
+          move_in?: string | null
+          owner_id?: string | null
+          owner_reminded_at?: string | null
+          owner_replied_at?: string | null
+          owner_stage?: string | null
+          shift?: string | null
+          stay?: string | null
+          workplace?: string | null
           admin_notes?: string | null
           budget?: number | null
           created_at?: string
@@ -5132,6 +5156,21 @@ export type Database = {
         }
         Returns: undefined
       }
+      shared_owner_reply: {
+        Args: { _message?: string; _request: string; _stage: string }
+        Returns: undefined
+      }
+      shared_send: { Args: { _body: string; _request: string }; Returns: undefined }
+      shared_thread: {
+        Args: { _request: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          mine: boolean
+          sender: string
+        }[]
+      }
       admin_record_shared_rent: {
         Args: {
           _amount: number
@@ -5704,6 +5743,44 @@ export type Database = {
           id: string
           scheduled_for: string
           work_stage: string
+        }[]
+      }
+      my_shared_listing_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          budget: number | null
+          created_at: string
+          gender: string | null
+          id: string
+          last_sender: string | null
+          messages: number
+          move_in: string | null
+          name: string
+          near: string | null
+          owner_stage: string | null
+          people: number | null
+          request_no: number
+          shift: string | null
+          stay: string | null
+          unit_id: string | null
+          unit_title: string | null
+          who: string
+          workplace: string | null
+        }[]
+      }
+      my_shared_requests_v2: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          has_owner: boolean
+          id: string
+          last_sender: string | null
+          messages: number
+          near: string | null
+          owner_stage: string | null
+          request_no: number
+          stage: string
+          unit_title: string | null
         }[]
       }
       my_shared_requests: {
