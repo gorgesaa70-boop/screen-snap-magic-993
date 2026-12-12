@@ -27,7 +27,7 @@ export const Route = createFileRoute("/shared-housing/$id")({
     const title = `${u.title} – ${kind} ${SHARED_GENDER[u.gender] ?? ""} ${formatPrice(Number(u.monthly_price))} ج.م/شهر | ${SITE_NAME}`;
     const description = `${kind} ${SHARED_GENDER[u.gender] ?? ""}${where ? ` في ${where}` : ""} بـ ${formatPrice(Number(u.monthly_price))} ج.م في الشهر. ${u.description ?? ""}`.slice(0, 300);
     return pageHead({
-      path, title, description, image: u.photos[0],
+      path, title, description, image: u.photos[0] ?? null,
       jsonLd: [
         {
           "@context": "https://schema.org", "@type": "Accommodation", name: u.title, url: `${SITE_URL}${path}`,
