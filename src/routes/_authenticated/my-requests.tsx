@@ -6,8 +6,9 @@ import { MessageCircle, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DashShell } from "@/components/dash/DashShell";
 import { useMe } from "@/hooks/useAuth";
-import { LEAD_KINDS, SERVICE_CATEGORIES, SERVICE_STAGES, SHARED_STAGES, serviceStage, formatDate, formatPrice, leadNo, leadKindLabel, serviceRequestNo, starsText } from "@/components/site/data";
+import { LEAD_KINDS, SERVICE_CATEGORIES, SERVICE_STAGES, SHARED_OWNER_STAGE, SHARED_STAGES, serviceStage, formatDate, formatPrice, leadNo, leadKindLabel, serviceRequestNo, starsText } from "@/components/site/data";
 import { inputCls, btnPrimary } from "@/components/site/ui";
+import { SharedThread } from "@/components/dash/SharedThread";
 
 export const Route = createFileRoute("/_authenticated/my-requests")({
   head: () => ({ meta: [{ title: "طلباتي | فاليو عقار" }, { name: "robots", content: "noindex" }] }),
@@ -74,23 +75,32 @@ function MyRequestsPage() {
 
 type ServiceRow = { id: string; request_no: number; category: string; details: string | null; area: string | null; status: string; created_at: string; provider_id: string | null; provider_name: string | null; waiting: boolean; stars: number | null; work_stage?: string | null; scheduled_for?: string | null; agreed_price?: number | null};
 
-/** Shared housing requests and how far each one got. */
+/** Shared housing requests: how far each one got, the owner's answer, and the thread with the owner (through the platform). */
 function MySharedRequests() {
-  const q = useQuery({ queryKey: ["my-shared-requests"], queryFn: async () => { const { data, error } = await supabase.rpc("my_shared_requests"); return error ? [] : (data ?? []); } });
+  const q = useQuery({ queryKey: ["my-shared-requests"], queryFn: async () => { const { data, error } = await supabase.rpc("my_shared_requests_v2"); return error ? [] : (data ?? []); } });
+  const [open, setOpen] = useState<string | null>(null);
   if (!q.data?.length) return null;
   return (
     <section className="mt-8 max-w-3xl">
       <h2 className="mb-3 text-lg font-extrabold text-primary">طلبات السكن المشترك</h2>
       <ul className="space-y-2">
-        {q.data.map((r) => (
-          <li key={r.id} className="rounded-2xl border bg-card p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-bold text-primary">{r.unit_title ?? "سكن مشترك"} <span className="text-xs text-muted-foreground" dir="ltr">H-{String(r.request_no).padStart(6, "0")}</span></p>
-              <span className="rounded-full bg-teal-soft px-3 py-1 text-xs font-bold text-primary">{SHARED_STAGES[r.stage]}</span>
-            </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">اتبعت {formatDate(r.created_at)}{r.near ? ` · قريب من ${r.near}` : ""}</p>
-          </li>
-        ))}
+        {q.data.map((r) => {
+          const owner = r.owner_stage ? SHARED_OWNER_STAGE[r.owner_stage] : null;
+          return (
+            <li key={r.id} className="rounded-2xl border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-bold text-primary">{r.unit_title ?? "سكن مشترك"} <span className="text-xs text-muted-foreground" dir="ltr">H-{String(r.request_no).padStart(6, "0")}</span></p>
+                <span className="rounded-full bg-teal-soft px-3 py-1 text-xs font-bold text-primary">{SHARED_STAGES[r.stage]}</span>
+              </div>
+              {r.has_owner && <p className="mt-2 text-xs font-bold text-primary">رد صاحب السكن: {owner ? <span className={`rounded-full px-2 py-0.5 ${owner.cls}`}>{owner.label}</span> : <span className="text-muted-foreground">لسه مارّدش</span>}</p>}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-muted-foreground">اتبعت {formatDate(r.created_at)}{r.near ? ` · قريب من ${r.near}` : ""}</p>
+                <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold text-primary" onClick={() => setOpen(open === r.id ? null : r.id)}><MessageCircle className="size-3.5" />{r.has_owner ? "رسايل مع صاحب السكن" : "رسايل مع فاليو عقار"}{r.messages ? ` (${formatPrice(r.messages)})` : ""}{r.last_sender && r.last_sender !== "customer" ? " •" : ""}</button>
+              </div>
+              {open === r.id && <SharedThread requestId={r.id} onSent={() => void q.refetch()} />}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

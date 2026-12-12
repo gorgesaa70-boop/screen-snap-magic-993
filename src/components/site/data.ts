@@ -274,6 +274,14 @@ export const serviceStagePatch = (stage: string): { status: string; work_stage: 
     : { status: "new", work_stage: null };
 /** Shared housing labels. */
 export const SHARED_KIND: Record<string, string> = { apartment: "شقة كاملة", room: "أوضة في شقة", bed: "سرير في أوضة", group: "سكن جماعي" };
+export const SHARED_OWNER_STAGE: Record<string, { label: string; cls: string }> = {
+  available: { label: "متاح", cls: "bg-teal-soft text-primary" },
+  viewing: { label: "معاينة", cls: "bg-[#f2b84b]/25 text-primary" },
+  agreed: { label: "اتفقنا", cls: "bg-primary text-primary-foreground" },
+  unavailable: { label: "مش متاح", cls: "bg-destructive/10 text-destructive" },
+};
+export const SHARED_SHIFT: Record<string, string> = { morning: "صباحي", evening: "مسائي", night: "ليلي", rotating: "ورادي متغيرة" };
+export const SHARED_STAY: Record<string, string> = { month: "شهر أو أكتر", term: "ترم دراسي", year: "سنة دراسية", open: "مفتوح" };
 export const SHARED_REVIEW: Record<string, { label: string; cls: string }> = {
   pending: { label: "بيتراجع", cls: "bg-[#f2b84b]/25 text-primary" },
   approved: { label: "منشور", cls: "bg-teal-soft text-primary" },
