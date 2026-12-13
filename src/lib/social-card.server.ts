@@ -15,7 +15,9 @@ const PANEL_Y = H - F - M - PANEL.h;
 const CODE_BOX = { x: F + M, y: F + M + 10, h: 58 };
 const LOGO_BOX = { w: 250, h: 100, y: F + M };
 
-const NAVY = "#182B50", INK = "#02162E", MINT = "#76C7B0";
+const NAVY = "#182B50", INK = "#02162E", MINT = "#76C7B0", TEAL = "#19A487";
+/** Inside the panel every text sits in its own glass box, tinted brand green so it stands apart from the navy panel. */
+const CHIP_Y = PANEL_Y + 246;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Rough width check: cut long text at a word instead of letting it run off the card. */
@@ -108,22 +110,26 @@ function maskSvg(f: CardFields) {
   <path d="${FRAME_PATH}" fill-rule="evenodd" fill="#fff"/>
   <rect x="${PANEL.x}" y="${PANEL_Y}" width="${PANEL.w}" height="${PANEL.h}" rx="${R}" fill="#fff"/>
   ${f.code ? `<rect x="${CODE_BOX.x}" y="${CODE_BOX.y}" width="${codeWidth(f.code)}" height="${CODE_BOX.h}" rx="${CODE_BOX.h / 2}" fill="#fff"/>` : ""}
-  ${chips.map((c) => `<rect x="${c.x}" y="${PANEL_Y + 222}" width="${c.w}" height="${c.h}" rx="${c.h / 2}" fill="#fff"/>`).join("")}
+  ${chips.map((c) => `<rect x="${c.x}" y="${CHIP_Y}" width="${c.w}" height="${c.h}" rx="${c.h / 2}" fill="#fff"/>`).join("")}
 </svg>`;
 }
 
 function overlaySvg(f: CardFields, logo: string, hasPhoto: boolean) {
   const T = (x: number, y: number, size: number, weight: number, fill: string, text: string, anchor = "end", opacity = 1) =>
     `<text x="${x}" y="${y}" font-family="Cairo" font-size="${size}" font-weight="${weight}" fill="${fill}" fill-opacity="${opacity}" text-anchor="${anchor}" direction="rtl">${RLM}${esc(text)}</text>`;
-  const glass = (x: number, y: number, w: number, h: number, r: number, tint = 0.5, edge = 2) => `
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${NAVY}" fill-opacity="${tint}"/>
+  const glass = (x: number, y: number, w: number, h: number, r: number, tint = 0.5, edge = 2, color = NAVY) => `
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${color}" fill-opacity="${tint}"/>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#shine)"/>
     <rect x="${x + edge / 2}" y="${y + edge / 2}" width="${w - edge}" height="${h - edge}" rx="${r - edge / 2}" fill="none" stroke="${MINT}" stroke-opacity=".95" stroke-width="${edge}"/>`;
   const right = PANEL.x + PANEL.w - 40;
   const chips = chipBoxes(f.chips);
   const headline = fit(f.headline, 24);
-  const headSize = headline.length > 16 ? 54 : 64;
+  const headSize = headline.length > 16 ? 46 : 56;
   const priceSmall = f.price.length > 22;
+  const label = fit(f.label, 42), place = fit(f.place, 52);
+  /** A green glass box for one line, from the panel's right edge inward. */
+  const box = (w: number, y: number, h: number, tint: number) =>
+    glass(right - Math.min(w, PANEL.w - 80) + 16, y, Math.min(w, PANEL.w - 80), h, h / 2, tint, 1.5, TEAL);
   const logoX = W - F - M - LOGO_BOX.w;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   <defs>
@@ -148,16 +154,19 @@ function overlaySvg(f: CardFields, logo: string, hasPhoto: boolean) {
   <text x="${W / 2}" y="${H - F / 2 + 7}" font-family="Cairo" font-size="18" font-weight="600" fill="#fff" fill-opacity=".85" text-anchor="middle" letter-spacing="3">valueaqar.com</text>
 
   ${glass(PANEL.x, PANEL_Y, PANEL.w, PANEL.h, R, 0.5, 2.5)}
-  ${T(right, PANEL_Y + 64, 27, 600, MINT, fit(f.label, 42))}
-  ${T(right, PANEL_Y + 64 + headSize + 12, headSize, 800, "#fff", headline)}
-  <circle cx="${right - 8}" cy="${PANEL_Y + 192}" r="7" fill="${MINT}"/>
-  ${T(right - 26, PANEL_Y + 201, 25, 600, "#fff", fit(f.place, 56), "end", 0.88)}
-  ${chips.map((c) => `${glass(c.x, PANEL_Y + 222, c.w, c.h, c.h / 2, 0.55, 1.5)}${T(c.x + c.w / 2, PANEL_Y + 222 + 37, c.size, 600, "#fff", c.text, "middle")}`).join("")}
-  <rect x="${PANEL.x + 40}" y="${PANEL_Y + 304}" width="${PANEL.w - 80}" height="1.5" fill="#fff" fill-opacity=".16"/>
-  ${f.priceLabel ? T(right, PANEL_Y + 368, 25, 600, "#fff", f.priceLabel, "end", 0.75) : ""}
+  ${box(textW(label, 24) + 44, PANEL_Y + 22, 46, 0.34)}
+  ${T(right - 22, PANEL_Y + 54, 24, 600, "#fff", label)}
+  ${box(Math.ceil(textW(headline, headSize) * 1.25) + 64, PANEL_Y + 80, 92, 0.3)}
+  ${T(right - 28, PANEL_Y + 80 + 46 + headSize * 0.36, headSize, 800, "#fff", headline)}
+  ${box(textW(place, 24) + 72, PANEL_Y + 184, 50, 0.26)}
+  <circle cx="${right - 22}" cy="${PANEL_Y + 209}" r="7" fill="${MINT}"/>
+  ${T(right - 40, PANEL_Y + 217, 24, 600, "#fff", place, "end", 0.95)}
+  ${chips.map((c) => `${glass(c.x, CHIP_Y, c.w, c.h, c.h / 2, 0.3, 1.5, TEAL)}${T(c.x + c.w / 2, CHIP_Y + 37, c.size, 600, "#fff", c.text, "middle")}`).join("")}
+  ${glass(PANEL.x + 24, PANEL_Y + 316, PANEL.w - 48, 72, 22, 0.42, 1.5, TEAL)}
+  ${f.priceLabel ? T(right - 16, PANEL_Y + 362, 24, 600, "#fff", f.priceLabel, "end", 0.85) : ""}
   ${f.priceLabel
-    ? `<text x="${PANEL.x + 40}" y="${PANEL_Y + 372}" font-family="Cairo" font-size="${priceSmall ? 38 : 52}" font-weight="800" fill="${MINT}" text-anchor="start" direction="rtl">${RLM}${esc(f.price)}</text>`
-    : T(right, PANEL_Y + 370, 34, 800, MINT, fit(f.price, 44))}
+    ? `<text x="${PANEL.x + 52}" y="${PANEL_Y + 368}" font-family="Cairo" font-size="${priceSmall ? 32 : 42}" font-weight="800" fill="#fff" text-anchor="start" direction="rtl">${RLM}${esc(f.price)}</text>`
+    : T(right - 16, PANEL_Y + 364, 30, 800, "#fff", fit(f.price, 44))}
 
   ${f.code ? `${glass(CODE_BOX.x, CODE_BOX.y, codeWidth(f.code), CODE_BOX.h, CODE_BOX.h / 2, 0.55, 1.5)}
   <text x="${CODE_BOX.x + codeWidth(f.code) / 2}" y="${CODE_BOX.y + 38}" font-family="Cairo" font-size="24" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="1">${esc(f.code)}</text>` : ""}
