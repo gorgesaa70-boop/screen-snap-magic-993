@@ -61,6 +61,12 @@ export const Route = createFileRoute("/api/public/social/dispatch")({
               summary[row.id] = "skipped";
               continue;
             }
+            // Rule (2026-12-13): nothing without a photo gets a post (the listing's, or its mall / compound's).
+            if (!post.card.photo) {
+              await db.rpc("social_finish", { _id: row.id, _status: "skipped", _results: results, _error: "مفيش صور" });
+              summary[row.id] = "skipped";
+              continue;
+            }
 
             let cardUrl = row.card_url;
             if (!cardUrl) {
