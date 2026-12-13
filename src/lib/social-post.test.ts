@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caption, cardFields, hashtags, shortTitle, type SocialListing } from "./social-post";
+import { caption, cardFields, groupCaption, groupCard, hashtags, shortTitle, unitCaption, unitCard, unitsWord, type SocialGroup, type SocialListing } from "./social-post";
 
 const house: SocialListing = {
   id: "f5eb62ec-5135-45d3-bb2f-bafe9ac9a5a6", listing_no: 207, title: "بيت للبيع في الحي التالت",
@@ -63,20 +63,57 @@ describe("hashtags", () => {
 });
 
 describe("card fields", () => {
-  it("fills the boxes from the listing", () => {
-    const f = cardFields(house);
-    expect(f).toMatchObject({ code: "VA-207", chip: "بيوت للبيع", size: "209 م²", specLabel: "المواصفات", spec: "3 غرف · 1 حمام", photo: "https://x/p1.webp" });
-    expect(f.title).toBe("بيت للبيع في الحي التالت – برج العرب الجديدة");
-    expect(f.place).toBe("برج العرب الجديدة - الحي الثالث - الحي التالت - مجاورة 2أ - قطعة 59");
-    expect(f.price).toBe("٣٬٥٠٠٬٠٠٠ ج.م");
+  it("fills the card from the listing (Latin digits, area then city)", () => {
+    expect(cardFields(house)).toEqual({
+      code: "VA-207", label: "برج العرب الجديدة", headline: "بيت للبيع", place: "الحي الثالث - برج العرب الجديدة",
+      chips: ["209 م²", "3 غرف", "1 حمام"], priceLabel: "السعر", price: "3,500,000 ج.م", photo: "https://x/p1.webp",
+    });
   });
-  it("uses the payment plan when there are no rooms", () => {
-    expect(cardFields(clinic)).toMatchObject({ specLabel: "نظام السداد", spec: "مقدم 25% · سنتين", chip: "عيادات للبيع", photo: null });
+  it("shows the payment plan when there are no rooms", () => {
+    expect(cardFields(clinic)).toMatchObject({ chips: ["45.6 م²", "مقدم 25% · سنتين"], headline: "عيادة للبيع", photo: null });
   });
   it("rent shows the unit; shops show the finishing", () => {
-    expect(cardFields(shopRent)).toMatchObject({ price: "٨٬٠٠٠ ج.م / شهريًا", specLabel: "التشطيب", spec: "تشطيب كامل", chip: "محلات للإيجار" });
+    expect(cardFields(shopRent)).toMatchObject({ price: "8,000 ج.م / شهريًا", priceLabel: "الإيجار", chips: ["22 م²", "تشطيب كامل"] });
+  });
+  it("a mall unit carries the mall's name and falls back to its photo", () => {
+    expect(cardFields(clinic, { name: "مجمع مدار الطبي", images: ["https://x/mall.jpg"] })).toMatchObject({ label: "مجمع مدار الطبي", photo: "https://x/mall.jpg" });
+    expect(caption(clinic, { groupName: "مول جميرا" })).toContain("🏬 في مول جميرا");
   });
   it("TikTok title stays short", () => {
     expect(shortTitle({ ...house, title: "ب".repeat(200) }).length).toBeLessThanOrEqual(90);
+  });
+});
+
+describe("malls, compounds and projects", () => {
+  const soly: SocialGroup = {
+    type: "compound", id: "c1", name: "سولي في (SOLY VIE)", city: "برج العرب الجديدة", area: "الحي الرابع",
+    location: "بجوار نادي سموحة الرياضي والجامعة اليابانية المصرية، على بعد 5 دقائق من المطار", images: ["https://x/c.jpg"], units: 8, downPct: 20, years: 7,
+  };
+  it("announcement card: «متوفر الآن», short name, area and city, units and plan", () => {
+    expect(groupCard(soly)).toEqual({
+      code: "", label: "متوفر الآن على فاليو عقار", headline: "كمبوند سولي في", place: "الحي الرابع - برج العرب الجديدة",
+      chips: ["كمبوند سكني", "8 وحدات متاحة", "مقدم 20% على 7 سنين"], priceLabel: "", price: "الحجز والاستفسار من خلال فاليو عقار", photo: "https://x/c.jpg",
+    });
+  });
+  it("announcement caption has the user's wording and the compound's page", () => {
+    const c = groupCaption(soly);
+    expect(c).toContain("✨ الآن كمبوند سولي في (SOLY VIE) متوفر على فاليو عقار");
+    expect(c).toContain("تقدر تحجز وتستفسر من خلال فاليو عقار");
+    expect(c).toContain("https://valueaqar.com/compounds/c1");
+    expect(c.match(/#\S+/g)?.length).toBe(5);
+  });
+  it("a name that already says مول / مجمع is not doubled", () => {
+    expect(groupCard({ type: "mall", id: "m1", name: "مجمع مدار الطبي", kind: "medical", images: null, units: 0 })).toMatchObject({ headline: "مجمع مدار الطبي", chips: ["مجمع طبي"] });
+  });
+  it("daily unit: VC code, the compound's photo, the unit's details", () => {
+    const u = { id: "u1", unit_no: 3, unit_type: "شقة", size: 115, rooms: 2, baths: 2, price: 3450000, finishing: null, floor: "2", building: "B" };
+    expect(unitCard(soly, u)).toMatchObject({ code: "VC-3", label: "كمبوند سولي في", headline: "شقة للبيع", chips: ["115 م²", "2 غرف", "2 حمام"], price: "3,450,000 ج.م", photo: "https://x/c.jpg" });
+    expect(unitCard({ ...soly, type: "project" }, { ...u, price: null })).toMatchObject({ code: "VP-3", priceLabel: "نظام السداد", price: "مقدم 20% على 7 سنين" });
+    const c = unitCaption(soly, u);
+    expect(c).toContain("🔖 كود الوحدة: VC-3");
+    expect(c).toContain("تقدر تحجز وتستفسر من خلال فاليو عقار");
+  });
+  it("counts units in Arabic", () => {
+    expect([1, 2, 8, 12].map(unitsWord)).toEqual(["وحدة واحدة", "وحدتين", "8 وحدات", "12 وحدة"]);
   });
 });
