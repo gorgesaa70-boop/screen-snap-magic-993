@@ -90,7 +90,7 @@ function loadAssets(origin: string) {
       if (!r.ok) throw new Error(`asset ${p}: ${r.status}`);
       return new Uint8Array(await r.arrayBuffer());
     };
-    const [a, b, logo] = await Promise.all([get("/fonts/Cairo-SemiBold.ttf"), get("/fonts/Cairo-ExtraBold.ttf"), get("/logo-mark.png")]);
+    const [a, b, logo] = await Promise.all([get("/fonts/Cairo-SemiBold.ttf"), get("/fonts/Cairo-ExtraBold.ttf"), get("/logo-mark-clear.png")]);
     return { fonts: [a, b], logo };
   })().catch((e) => { assets = null; throw e; });
   return assets;
@@ -122,6 +122,7 @@ function maskSvg(f: CardFields) {
   <path d="${FRAME_PATH}" fill-rule="evenodd" fill="#fff"/>
   <rect x="${PANEL.x}" y="${PANEL_Y}" width="${PANEL.w}" height="${PANEL.h}" rx="${R}" fill="#fff"/>
   ${f.code ? `<rect x="${CODE_BOX.x}" y="${CODE_BOX.y}" width="${codeWidth(f.code)}" height="${CODE_BOX.h}" rx="${CODE_BOX.h / 2}" fill="#fff"/>` : ""}
+  <rect x="${W - F - M - LOGO_BOX.w}" y="${LOGO_BOX.y}" width="${LOGO_BOX.w}" height="${LOGO_BOX.h}" rx="22" fill="#fff"/>
 </svg>`;
 }
 
@@ -156,9 +157,7 @@ function overlaySvg(f: CardFields, logo: string, hasPhoto: boolean) {
   ${hasPhoto ? `<rect width="${W}" height="${H}" fill="${INK}" fill-opacity=".10"/>` : `<rect width="${W}" height="${H}" fill="#071A34"/>
   <path d="M-40,620 C260,480 560,800 1120,530" stroke="${MINT}" stroke-opacity=".10" stroke-width="90" fill="none"/>
   <circle cx="${W / 2}" cy="430" r="230" fill="${MINT}" fill-opacity=".16" filter="url(#soft)"/>
-  <rect x="${W / 2 - 160}" y="270" width="320" height="320" rx="72" fill="#fff"/>
-  <rect x="${W / 2 - 160}" y="270" width="320" height="320" rx="72" fill="none" stroke="${MINT}" stroke-width="3"/>
-  <image href="${logo}" x="${W / 2 - 125}" y="305" width="250" height="250"/>`}
+  <image href="${logo}" x="${W / 2 - 131}" y="280" width="262" height="300"/>`}
   <path d="M${F},${PANEL_Y + 70} C${W * 0.3},${PANEL_Y - 150} ${W * 0.62},${PANEL_Y + 40} ${W - F},${PANEL_Y - 110}" stroke="url(#road)" stroke-width="6" stroke-linecap="round" fill="none"/>
   <rect x="${PANEL.x + 10}" y="${PANEL_Y + 26}" width="${PANEL.w - 20}" height="${PANEL.h}" rx="${R}" fill="${INK}" fill-opacity=".38" filter="url(#soft)"/>
 
@@ -185,11 +184,10 @@ function overlaySvg(f: CardFields, logo: string, hasPhoto: boolean) {
   ${f.code ? `${glass(CODE_BOX.x, CODE_BOX.y, codeWidth(f.code), CODE_BOX.h, CODE_BOX.h / 2, 0.55, 1.5)}
   <text x="${CODE_BOX.x + codeWidth(f.code) / 2}" y="${CODE_BOX.y + 38}" font-family="Cairo" font-size="24" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="1">${esc(f.code)}</text>` : ""}
 
-  <rect x="${logoX + 4}" y="${LOGO_BOX.y + 10}" width="${LOGO_BOX.w}" height="${LOGO_BOX.h}" rx="22" fill="${INK}" fill-opacity=".35" filter="url(#soft)"/>
-  <rect x="${logoX}" y="${LOGO_BOX.y}" width="${LOGO_BOX.w}" height="${LOGO_BOX.h}" rx="22" fill="#fff"/>
-  <image href="${logo}" x="${logoX + LOGO_BOX.w - 88}" y="${LOGO_BOX.y + 12}" width="76" height="76"/>
-  ${T(logoX + LOGO_BOX.w - 96, LOGO_BOX.y + 54, 30, 800, NAVY, "فاليو عقار")}
-  <text x="${logoX + LOGO_BOX.w - 96}" y="${LOGO_BOX.y + 80}" font-family="Cairo" font-size="14" font-weight="800" fill="#19A487" text-anchor="end" letter-spacing="1.5">VALUE AQAR</text>
+  ${hasPhoto ? glass(logoX, LOGO_BOX.y, LOGO_BOX.w, LOGO_BOX.h, 22, 0.45, 1.5) : ""}
+  <image href="${logo}" x="${logoX + LOGO_BOX.w - 84}" y="${LOGO_BOX.y + 12}" width="67" height="76"/>
+  ${T(logoX + LOGO_BOX.w - 96, LOGO_BOX.y + 54, 30, 800, "#fff", "فاليو عقار")}
+  <text x="${logoX + LOGO_BOX.w - 96}" y="${LOGO_BOX.y + 80}" font-family="Cairo" font-size="14" font-weight="800" fill="${MINT}" text-anchor="end" letter-spacing="1.5">VALUE AQAR</text>
 </svg>`;
 }
 
