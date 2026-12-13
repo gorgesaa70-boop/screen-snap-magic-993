@@ -16,8 +16,28 @@ const CODE_BOX = { x: F + M, y: F + M + 10, h: 58 };
 const LOGO_BOX = { w: 250, h: 100, y: F + M };
 
 const NAVY = "#182B50", INK = "#02162E", MINT = "#76C7B0", TEAL = "#19A487";
-/** Inside the panel every text sits in its own glass box, tinted brand green so it stands apart from the navy panel. */
-const CHIP_Y = PANEL_Y + 246;
+/** Inside the panel every text sits in its own glass box, tinted brand green so it stands apart from the navy panel.
+ *  The boxes span the panel's full width and share its height evenly, so no wide empty gaps are left. */
+const INSET = 20, GAP = 12;
+const INNER = { x: PANEL.x + INSET, w: PANEL.w - 2 * INSET };
+
+type Row = "label" | "headline" | "place" | "chips" | "price";
+/** Each row's top and height: base heights scaled up to fill the panel from top to bottom. */
+function rows(f: CardFields) {
+  const base: [Row, number][] = [["label", 46], ["headline", 92], ["place", 50]];
+  if (f.chips.length) base.push(["chips", 56]);
+  base.push(["price", 72]);
+  const free = PANEL.h - 2 * INSET - GAP * (base.length - 1);
+  const sum = base.reduce((t, [, h]) => t + h, 0);
+  let y = PANEL_Y + INSET;
+  const out = {} as Record<Row, { y: number; h: number } | undefined>;
+  for (const [k, h0] of base) {
+    const h = Math.round((h0 * free) / sum);
+    out[k] = { y, h };
+    y += h + GAP;
+  }
+  return out;
+}
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Rough width check: cut long text at a word instead of letting it run off the card. */
@@ -87,30 +107,21 @@ const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r},${y}H${x + w - r}A${r},${r} 0 0 1 ${x + w},${y + r}V${y + h - r}A${r},${r} 0 0 1 ${x + w - r},${y + h}H${x + r}A${r},${r} 0 0 1 ${x},${y + h - r}V${y + r}A${r},${r} 0 0 1 ${x + r},${y}Z`;
 const FRAME_PATH = `M0,0H${W}V${H}H0Z ${roundRect(F, F, W - 2 * F, H - 2 * F, R)}`;
 
-/** The capsules under the place line, laid out from the right. */
+/** The chips share the full row width in equal boxes, first chip on the right. */
 function chipBoxes(chips: string[]) {
-  const size = 25, pad = 22, gap = 12, h = 56;
-  let right = PANEL.x + PANEL.w - 40;
-  const out: { x: number; w: number; text: string; size: number; h: number }[] = [];
-  for (const raw of chips) {
-    const text = fit(raw, 22);
-    const w = textW(text, size) + 2 * pad;
-    if (right - w < PANEL.x + 40) break;
-    out.push({ x: right - w, w, text, size, h });
-    right -= w + gap;
-  }
-  return out;
+  const list = chips.slice(0, 4).map((c) => fit(c, 22));
+  const n = list.length || 1;
+  const w = (INNER.w - GAP * (n - 1)) / n;
+  return list.map((text, i) => ({ x: INNER.x + INNER.w - (i + 1) * w - i * GAP, w, text, size: n > 3 ? 23 : 26 }));
 }
 const codeWidth = (code: string) => textW(code, 24) + 46;
 
 /** Where the glass is: the photo under these shapes gets blurred. */
 function maskSvg(f: CardFields) {
-  const chips = chipBoxes(f.chips);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   <path d="${FRAME_PATH}" fill-rule="evenodd" fill="#fff"/>
   <rect x="${PANEL.x}" y="${PANEL_Y}" width="${PANEL.w}" height="${PANEL.h}" rx="${R}" fill="#fff"/>
   ${f.code ? `<rect x="${CODE_BOX.x}" y="${CODE_BOX.y}" width="${codeWidth(f.code)}" height="${CODE_BOX.h}" rx="${CODE_BOX.h / 2}" fill="#fff"/>` : ""}
-  ${chips.map((c) => `<rect x="${c.x}" y="${CHIP_Y}" width="${c.w}" height="${c.h}" rx="${c.h / 2}" fill="#fff"/>`).join("")}
 </svg>`;
 }
 
@@ -121,15 +132,18 @@ function overlaySvg(f: CardFields, logo: string, hasPhoto: boolean) {
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${color}" fill-opacity="${tint}"/>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#shine)"/>
     <rect x="${x + edge / 2}" y="${y + edge / 2}" width="${w - edge}" height="${h - edge}" rx="${r - edge / 2}" fill="none" stroke="${MINT}" stroke-opacity=".95" stroke-width="${edge}"/>`;
-  const right = PANEL.x + PANEL.w - 40;
+  const right = INNER.x + INNER.w - 26;
   const chips = chipBoxes(f.chips);
-  const headline = fit(f.headline, 24);
-  const headSize = headline.length > 16 ? 46 : 56;
+  const headline = fit(f.headline, 28);
+  const headSize = headline.length > 18 ? 48 : 58;
   const priceSmall = f.price.length > 22;
-  const label = fit(f.label, 42), place = fit(f.place, 52);
-  /** A green glass box for one line, from the panel's right edge inward. */
-  const box = (w: number, y: number, h: number, tint: number) =>
-    glass(right - Math.min(w, PANEL.w - 80) + 16, y, Math.min(w, PANEL.w - 80), h, h / 2, tint, 1.5, TEAL);
+  const label = fit(f.label, 50), place = fit(f.place, 56);
+  const L = rows(f);
+  /** A green glass box across the panel's full inner width. */
+  const box = (r: { y: number; h: number }, tint: number) => glass(INNER.x, r.y, INNER.w, r.h, Math.min(r.h / 2, 24), tint, 1.5, TEAL);
+  /** Text baseline that centres a line of the given size in a row. */
+  const mid = (r: { y: number; h: number }, size: number) => r.y + r.h / 2 + size * 0.36;
+  const lb = L.label!, hd = L.headline!, pl = L.place!, pr = L.price!, ch = L.chips;
   const logoX = W - F - M - LOGO_BOX.w;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   <defs>
@@ -154,19 +168,19 @@ function overlaySvg(f: CardFields, logo: string, hasPhoto: boolean) {
   <text x="${W / 2}" y="${H - F / 2 + 7}" font-family="Cairo" font-size="18" font-weight="600" fill="#fff" fill-opacity=".85" text-anchor="middle" letter-spacing="3">valueaqar.com</text>
 
   ${glass(PANEL.x, PANEL_Y, PANEL.w, PANEL.h, R, 0.5, 2.5)}
-  ${box(textW(label, 24) + 44, PANEL_Y + 22, 46, 0.34)}
-  ${T(right - 22, PANEL_Y + 54, 24, 600, "#fff", label)}
-  ${box(Math.ceil(textW(headline, headSize) * 1.25) + 64, PANEL_Y + 80, 92, 0.3)}
-  ${T(right - 28, PANEL_Y + 80 + 46 + headSize * 0.36, headSize, 800, "#fff", headline)}
-  ${box(textW(place, 24) + 72, PANEL_Y + 184, 50, 0.26)}
-  <circle cx="${right - 22}" cy="${PANEL_Y + 209}" r="7" fill="${MINT}"/>
-  ${T(right - 40, PANEL_Y + 217, 24, 600, "#fff", place, "end", 0.95)}
-  ${chips.map((c) => `${glass(c.x, CHIP_Y, c.w, c.h, c.h / 2, 0.3, 1.5, TEAL)}${T(c.x + c.w / 2, CHIP_Y + 37, c.size, 600, "#fff", c.text, "middle")}`).join("")}
-  ${glass(PANEL.x + 24, PANEL_Y + 316, PANEL.w - 48, 72, 22, 0.42, 1.5, TEAL)}
-  ${f.priceLabel ? T(right - 16, PANEL_Y + 362, 24, 600, "#fff", f.priceLabel, "end", 0.85) : ""}
+  ${box(lb, 0.34)}
+  ${T(right, mid(lb, 26), 26, 600, "#fff", label)}
+  ${box(hd, 0.3)}
+  ${T(right, mid(hd, headSize), headSize, 800, "#fff", headline)}
+  ${box(pl, 0.26)}
+  <circle cx="${right - 6}" cy="${pl.y + pl.h / 2}" r="8" fill="${MINT}"/>
+  ${T(right - 26, mid(pl, 26), 26, 600, "#fff", place, "end", 0.95)}
+  ${ch ? chips.map((c) => `${glass(c.x, ch.y, c.w, ch.h, Math.min(ch.h / 2, 24), 0.3, 1.5, TEAL)}${T(c.x + c.w / 2, mid(ch, c.size), c.size, 600, "#fff", c.text, "middle")}`).join("") : ""}
+  ${box(pr, 0.42)}
+  ${f.priceLabel ? T(right, mid(pr, 26), 26, 600, "#fff", f.priceLabel, "end", 0.85) : ""}
   ${f.priceLabel
-    ? `<text x="${PANEL.x + 52}" y="${PANEL_Y + 368}" font-family="Cairo" font-size="${priceSmall ? 32 : 42}" font-weight="800" fill="#fff" text-anchor="start" direction="rtl">${RLM}${esc(f.price)}</text>`
-    : T(right - 16, PANEL_Y + 364, 30, 800, "#fff", fit(f.price, 44))}
+    ? `<text x="${INNER.x + 26}" y="${mid(pr, priceSmall ? 34 : 44)}" font-family="Cairo" font-size="${priceSmall ? 34 : 44}" font-weight="800" fill="#fff" text-anchor="start" direction="rtl">${RLM}${esc(f.price)}</text>`
+    : T(right, mid(pr, 32), 32, 800, "#fff", fit(f.price, 46))}
 
   ${f.code ? `${glass(CODE_BOX.x, CODE_BOX.y, codeWidth(f.code), CODE_BOX.h, CODE_BOX.h / 2, 0.55, 1.5)}
   <text x="${CODE_BOX.x + codeWidth(f.code) / 2}" y="${CODE_BOX.y + 38}" font-family="Cairo" font-size="24" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="1">${esc(f.code)}</text>` : ""}
