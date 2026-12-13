@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { adText, isLiveAd, quadMatrix, titleParts, EMPTY_AD } from "./home-ads";
+
+/** Apply a matrix3d string to a point the way the browser does (homogeneous divide). */
+function apply(m: string, x: number, y: number) {
+  const v = m.slice(9, -1).split(",").map(Number);
+  const X = v[0]! * x + v[4]! * y + v[12]!;
+  const Y = v[1]! * x + v[5]! * y + v[13]!;
+  const W = v[3]! * x + v[7]! * y + v[15]!;
+  return [X / W, Y / W];
+}
+
+describe("home ads", () => {
+  it("maps the box corners onto the quad", () => {
+    const q = [[622, 100], [972, 198], [972, 690], [622, 692]] as const;
+    const m = quadMatrix(300, 500, q);
+    const corners = [apply(m, 0, 0), apply(m, 300, 0), apply(m, 300, 500), apply(m, 0, 500)];
+    corners.forEach((c, i) => { expect(c[0]).toBeCloseTo(q[i]![0], 2); expect(c[1]).toBeCloseTo(q[i]![1], 2); });
+  });
+
+  it("puts the green word where it is in the title, or at the end", () => {
+    expect(titleParts("ملاذ أكثر من مجرد سكن، إنه ملاذ.", "ملاذ.")).toEqual(["ملاذ أكثر من مجرد سكن، إنه ", "ملاذ.", ""]);
+    expect(titleParts("Your home", "now")).toEqual(["Your home ", "now", ""]);
+    expect(titleParts("بدون", "")).toEqual(["بدون", "", ""]);
+  });
+
+  it("is live only when on and inside its dates", () => {
+    const now = Date.parse("2026-12-13T12:00:00Z");
+    expect(isLiveAd({ is_active: true, starts_at: null, ends_at: null }, now)).toBe(true);
+    expect(isLiveAd({ is_active: false, starts_at: null, ends_at: null }, now)).toBe(false);
+    expect(isLiveAd({ is_active: true, starts_at: "2026-12-14T00:00:00Z", ends_at: null }, now)).toBe(false);
+    expect(isLiveAd({ is_active: true, starts_at: null, ends_at: "2026-12-13T11:00:00Z" }, now)).toBe(false);
+  });
+
+  it("falls back to Arabic when English is empty", () => {
+    const a = { ...EMPTY_AD, title_ar: "عنوان", highlight_ar: "كلمة", card_lines_ar: ["سطر 1", " ", "سطر 2"] };
+    expect(adText(a, "en")).toEqual({ title: "عنوان", highlight: "كلمة", body: "", lines: ["سطر 1", "سطر 2"] });
+    const b = { ...a, title_en: "Title", highlight_en: "word", card_lines_en: ["Line"] };
+    expect(adText(b, "en")).toMatchObject({ title: "Title", highlight: "word", lines: ["Line"] });
+  });
+});

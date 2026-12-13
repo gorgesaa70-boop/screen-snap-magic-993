@@ -845,6 +845,8 @@ const EN: Record<string, string> = {
   "المتابعة بحساب Apple": "Continue with Apple",
   "المتابعة بحساب Facebook": "Continue with Facebook",
   "وحدة معروضة": "units listed",
+  "إعادة": "Replay",
+  "الإعلانات": "Ads",
   "وحدة مطابقة": "matching units",
   "مفيش وحدات مطابقة، جرّب توسّع البحث": "No matching units — try a wider search",
   "بندخّلك بحساب Facebook…": "Signing you in with Facebook…",

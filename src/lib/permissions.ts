@@ -50,6 +50,7 @@ export const SECTION_GROUPS: { label: string; sections: Section[] }[] = [
     { key: "assistant", label: "المساعد والزرار العايم" },
     { key: "news", label: "شريط الأخبار" },
     { key: "announce", label: "رسالة التثبيت" },
+    { key: "home_ads", label: "إعلانات الرئيسية", hint: "الإعلان المتحرك تحت البحث في الصفحة الرئيسية" },
     { key: "closed", label: "غلق الموقع" },
     { key: "wa", label: "رقم الواتساب العائم" },
     { key: "app", label: "التطبيق" },

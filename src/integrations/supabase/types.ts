@@ -4449,6 +4449,79 @@ export type Database = {
         }
         Relationships: []
       }
+      home_ads: {
+        Row: {
+          id: string
+          is_active: boolean
+          sort_order: number
+          starts_at: string | null
+          ends_at: string | null
+          logo_url: string | null
+          title_ar: string
+          title_en: string | null
+          highlight_ar: string | null
+          highlight_en: string | null
+          body_ar: string | null
+          body_en: string | null
+          card_lines_ar: string[]
+          card_lines_en: string[]
+          link_url: string | null
+          main_image: string | null
+          side_images: string[]
+          strip_images: string[]
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          starts_at?: string | null
+          ends_at?: string | null
+          logo_url?: string | null
+          title_ar: string
+          title_en?: string | null
+          highlight_ar?: string | null
+          highlight_en?: string | null
+          body_ar?: string | null
+          body_en?: string | null
+          card_lines_ar?: string[]
+          card_lines_en?: string[]
+          link_url?: string | null
+          main_image?: string | null
+          side_images?: string[]
+          strip_images?: string[]
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          starts_at?: string | null
+          ends_at?: string | null
+          logo_url?: string | null
+          title_ar?: string
+          title_en?: string | null
+          highlight_ar?: string | null
+          highlight_en?: string | null
+          body_ar?: string | null
+          body_en?: string | null
+          card_lines_ar?: string[]
+          card_lines_en?: string[]
+          link_url?: string | null
+          main_image?: string | null
+          side_images?: string[]
+          strip_images?: string[]
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       site_news: {
         Row: {
           created_at: string
