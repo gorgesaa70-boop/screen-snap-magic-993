@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
-/** How many listings one run handles (each draws a card and makes up to 3 Buffer calls). */
-const BATCH = 3;
+/** One post per run: drawing a card is heavy, and a run that is cut off after two cards never recorded the second
+ *  one's Buffer posts, so the retry posted it again (VA-253, 2026-12-13). The database calls this every 2 minutes. */
+const BATCH = 1;
 const MAX_ATTEMPTS = 3;
 const TEN_YEARS = 60 * 60 * 24 * 365 * 10;
 
@@ -77,6 +78,7 @@ export const Route = createFileRoute("/api/public/social/dispatch")({
               const signed = await db.storage.from("media").createSignedUrl(path, TEN_YEARS);
               if (signed.error || !signed.data) throw new Error(`signed url: ${signed.error?.message}`);
               cardUrl = signed.data.signedUrl;
+              await db.from("social_posts").update({ card_url: cardUrl }).eq("id", row.id);
             }
             const text = row.caption || post.text;
             const now = !!row.instant;
@@ -96,6 +98,8 @@ export const Route = createFileRoute("/api/public/social/dispatch")({
                   out = await bufferPost(key, ch, { ...args, now: false });
                 }
                 results[ch.service] = { id: out.id, dueAt: out.dueAt };
+                // Saved at once: if the run is cut off now, the retry skips this channel instead of posting twice.
+                await db.from("social_posts").update({ results }).eq("id", row.id);
               } catch (e) {
                 const msg = e instanceof Error ? e.message : String(e);
                 if (isQueueFull(msg)) queueFull = true; else failed = true;
