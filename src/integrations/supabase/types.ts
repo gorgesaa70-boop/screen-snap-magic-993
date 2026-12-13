@@ -149,6 +149,8 @@ export type Database = {
           social_categories: string[]
           social_channels: string[]
           social_lookahead: number
+          social_groups: string[]
+          social_groups_since: string
           social_since: string | null
           social_slots: number[]
           subscription_grace_days: number
@@ -200,6 +202,8 @@ export type Database = {
           social_categories?: string[]
           social_channels?: string[]
           social_lookahead?: number
+          social_groups?: string[]
+          social_groups_since?: string
           social_since?: string | null
           social_slots?: number[]
           subscription_grace_days?: number
@@ -250,6 +254,8 @@ export type Database = {
           social_categories?: string[]
           social_channels?: string[]
           social_lookahead?: number
+          social_groups?: string[]
+          social_groups_since?: string
           social_since?: string | null
           social_slots?: number[]
           subscription_grace_days?: number
@@ -4476,6 +4482,12 @@ export type Database = {
       }
       social_posts: {
         Row: {
+          group_id: string | null
+          group_type: string | null
+          instant: boolean
+          kind: string
+          label: string | null
+          unit_id: string | null
           attempts: number
           caption: string | null
           card_url: string | null
@@ -4484,7 +4496,7 @@ export type Database = {
           id: string
           next_attempt_at: string
           posted_at: string | null
-          property_id: string
+          property_id: string | null
           results: NonNullable<Json>
           scheduled_for: string | null
           status: string
@@ -4492,6 +4504,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          group_id?: string | null
+          group_type?: string | null
+          instant?: boolean
+          kind?: string
+          label?: string | null
+          unit_id?: string | null
           attempts?: number
           caption?: string | null
           card_url?: string | null
@@ -4500,13 +4518,19 @@ export type Database = {
           id?: string
           next_attempt_at?: string
           posted_at?: string | null
-          property_id: string
+          property_id?: string | null
           results?: NonNullable<Json>
           scheduled_for?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          group_id?: string | null
+          group_type?: string | null
+          instant?: boolean
+          kind?: string
+          label?: string | null
+          unit_id?: string | null
           attempts?: number
           caption?: string | null
           card_url?: string | null
@@ -6271,13 +6295,19 @@ export type Database = {
           card_url: string | null
           created_at: string
           error: string | null
+          group_id: string | null
+          group_type: string | null
           id: string
+          instant: boolean
+          kind: string
+          label: string | null
           next_attempt_at: string
           posted_at: string | null
-          property_id: string
+          property_id: string | null
           results: NonNullable<Json>
           scheduled_for: string | null
           status: string
+          unit_id: string | null
           updated_at: string
         }[]
         SetofOptions: {

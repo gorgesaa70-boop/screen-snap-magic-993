@@ -6,7 +6,10 @@ import { listingCode, formatDate } from "@/components/site/data";
 const when = (d: string) => new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(d));
 
 const CHANNELS: { id: string; label: string }[] = [{ id: "facebook", label: "فيسبوك" }, { id: "instagram", label: "إنستجرام" }, { id: "tiktok", label: "تيك توك" }];
-const CATEGORIES: { id: string; label: string }[] = [{ id: "residential", label: "العقارات" }, { id: "mall", label: "وحدات المولات" }, { id: "industrial", label: "الصناعي" }];
+const CATEGORIES: { id: string; label: string }[] = [{ id: "residential", label: "العقارات" }, { id: "industrial", label: "الصناعي" }];
+/** Release 74: malls / compounds / projects: an announcement when a new one goes live, then one unit a day. */
+const GROUPS: { id: string; label: string }[] = [{ id: "mall", label: "المولات" }, { id: "compound", label: "الكمبوندات" }, { id: "project", label: "مشروعات المطورين" }];
+const GROUP_PATH: Record<string, string> = { mall: "malls", compound: "compounds", project: "projects" };
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: "مستني دوره", cls: "bg-secondary text-primary" },
   processing: { label: "بيتنشر دلوقتي", cls: "bg-teal-soft text-primary" },
@@ -16,11 +19,12 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   skipped: { label: "مش هيتنشر", cls: "bg-muted text-muted-foreground" },
 };
 
-type Settings = { social_autopost: boolean; social_since: string | null; social_channels: string[]; social_categories: string[]; social_slots: number[]; social_lookahead: number };
+type Settings = { social_autopost: boolean; social_since: string | null; social_channels: string[]; social_categories: string[]; social_slots: number[]; social_lookahead: number; social_groups?: string[] };
 type Row = {
   id: string; status: string; results: Record<string, { id?: string; dueAt?: string | null; error?: string }>; error: string | null;
   card_url: string | null; created_at: string; posted_at: string | null; next_attempt_at: string; scheduled_for: string | null;
   properties: { id: string; title: string; listing_no: number | null } | null;
+  kind?: string; group_type?: string | null; group_id?: string | null; label?: string | null; instant?: boolean;
 };
 
 /** لوحة الإدارة ← الإعدادات ← النشر على السوشيال: every newly approved listing goes to Facebook / Instagram / TikTok by itself. */
@@ -28,17 +32,24 @@ export function SocialAutopostAdmin() {
   const qc = useQueryClient();
   const s = useQuery({
     queryKey: ["social-settings"],
-    queryFn: async () => (await dbx.from("app_settings").select("social_autopost, social_since, social_channels, social_categories, social_slots, social_lookahead").eq("id", 1).maybeSingle()).data as Settings | null,
+    queryFn: async () => {
+      const cols = "social_autopost, social_since, social_channels, social_categories, social_slots, social_lookahead";
+      const r = await dbx.from("app_settings").select(`${cols}, social_groups`).eq("id", 1).maybeSingle();
+      if (!r.error) return r.data as Settings | null;
+      return (await dbx.from("app_settings").select(cols).eq("id", 1).maybeSingle()).data as Settings | null;
+    },
   });
   const posts = useQuery({
     queryKey: ["social-posts"],
     refetchInterval: 30_000,
     queryFn: async () => {
-      const { data, error } = await dbx.from("social_posts")
-        .select("id, status, results, error, card_url, created_at, posted_at, next_attempt_at, scheduled_for, properties(id, title, listing_no)")
-        .order("updated_at", { ascending: false }).limit(50);
-      if (error) throw error;
-      return data as unknown as Row[];
+      const base = "id, status, results, error, card_url, created_at, posted_at, next_attempt_at, scheduled_for, properties(id, title, listing_no)";
+      const r = await dbx.from("social_posts").select(`${base}, kind, group_type, group_id, label, instant`).order("updated_at", { ascending: false }).limit(50);
+      if (!r.error) return r.data as unknown as Row[];
+      // Before release 74 the new columns are missing: the old list still shows.
+      const old = await dbx.from("social_posts").select(base).order("updated_at", { ascending: false }).limit(50);
+      if (old.error) throw old.error;
+      return old.data as unknown as Row[];
     },
   });
 
@@ -50,7 +61,7 @@ export function SocialAutopostAdmin() {
   });
 
   async function backfill() {
-    if (!confirm("هيتحط في الطابور كل العقارات المتاحة اللي على الموقع ولسه ماتنشرتش، من الأحدث للأقدم، وتنزل في مواعيد النشر. أي عقار جديد بياخد أول ميعاد قبلهم. نكمّل؟")) return;
+    if (!confirm("هيتحط في الطابور كل العقارات المتاحة اللي على الموقع ولسه ماتنشرتش، من الأحدث للأقدم، وتنزل في مواعيد النشر. العقار الجديد بيتنشر فورًا من غير ما يستنى. نكمّل؟")) return;
     const { data, error } = await dbx.rpc("social_backfill");
     if (error) { toast.error(/social_backfill/.test(error.message) ? "محتاجة تحديث قاعدة البيانات (إصدار 46)" : error.message); return; }
     toast.success(`اتحط ${data ?? 0} عقار في الطابور`);
@@ -59,7 +70,7 @@ export function SocialAutopostAdmin() {
   }
 
   async function save(patch: Partial<Settings>) {
-    if (patch.social_autopost && !confirm("من دلوقتي، كل عقار جديد يتوافق عليه هيتنشر لوحده على السوشيال بعد 10 دقايق. نكمّل؟")) return;
+    if (patch.social_autopost && !confirm("من دلوقتي، كل عقار جديد يتوافق عليه هيتنشر لوحده على السوشيال فورًا، وكل مول أو كمبوند هينزل منه وحدة كل يوم. نكمّل؟")) return;
     const { error } = await dbx.from("app_settings").update(patch).eq("id", 1);
     if (error) { toast.error(/social_/.test(error.message) ? "محتاجة تحديث قاعدة البيانات (إصدار 46)" : error.message); return; }
     qc.invalidateQueries({ queryKey: ["social-settings"] });
@@ -88,8 +99,9 @@ export function SocialAutopostAdmin() {
           {st.social_autopost && st.social_since && <span className="text-xs text-muted-foreground">شغّال من {formatDate(st.social_since)} — العقارات اللي قبل كده مش هتتنشر.</span>}
         </div>
         <p className="mt-2 text-xs leading-6 text-muted-foreground">
-          كل عقار جديد يتوافق عليه بيتعمله صورة بشكل فاليو عقار (الصورة والسعر والمساحة والكود) ونص كامل بالهاشتاجات، وينزل على كل القنوات المختارة في نفس الميعاد من مواعيد النشر.
-          بيستنى 10 دقايق علشان تقدر تدوس «ماتنشرش». أقرب ميعادين بس بيتحجزوا، فالعقار الجديد دايمًا بياخد أول ميعاد فاضي قبل القديم.
+          كل عقار جديد يتوافق عليه بيتعمله صورة بشكل فاليو عقار (زجاج كحلي وإطار زجاجي، والسعر والمساحة والكود) ونص كامل بالهاشتاجات، وينزل <b>فورًا</b> على كل القنوات المختارة.
+          المول أو الكمبوند الجديد: أول ما ينزل على الموقع بيتنشر عنه بوست «متوفر الآن على فاليو عقار»، وبعدها كل يوم في نفس الساعة بتنزل وحدة واحدة منه بتفاصيلها، لحد ما وحداته المتاحة كلها تتنشر.
+          مواعيد النشر تحت بقت للعقارات القديمة اللي اتحطت بـ«انشر العقارات الموجودة» بس.
           محتاج مفتاح <span dir="ltr">BUFFER_API_KEY</span> في Secrets.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
@@ -100,6 +112,12 @@ export function SocialAutopostAdmin() {
           <span className="font-bold text-primary">يتنشر:</span>
           {CATEGORIES.map((c) => <button key={c.id} type="button" className={pill(st.social_categories.includes(c.id))} onClick={() => save({ social_categories: toggle(st.social_categories, c.id) })}>{c.label}</button>)}
         </div>
+        {st.social_groups && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-bold text-primary">وحدة كل يوم من:</span>
+            {GROUPS.map((c) => <button key={c.id} type="button" className={pill(st.social_groups!.includes(c.id))} onClick={() => save({ social_groups: toggle(st.social_groups!, c.id) })}>{c.label}</button>)}
+          </div>
+        )}
         <div className="mt-4">
           <p className="text-sm font-bold text-primary">مواعيد النشر (بتوقيت مصر) — {st.social_slots.length} في اليوم</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -131,11 +149,14 @@ export function SocialAutopostAdmin() {
                   {r.card_url ? <a href={r.card_url} target="_blank" rel="noreferrer"><img src={r.card_url} alt="" className="size-16 rounded-lg border object-cover" /></a> : <div className="size-16 rounded-lg bg-muted" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-primary">
-                      {p ? <a href={`/properties/${p.id}`} target="_blank" rel="noreferrer" className="hover:underline">{p.listing_no != null ? `${listingCode(p.listing_no)} · ` : ""}{p.title}</a> : "عقار اتمسح"}
+                      {r.kind === "group" || (r.kind === "unit" && !p)
+                        ? <a href={`/${GROUP_PATH[r.group_type ?? ""] ?? "malls"}/${r.group_id}`} target="_blank" rel="noreferrer" className="hover:underline">{r.kind === "group" ? "إعلان: " : "وحدة اليوم: "}{r.label}</a>
+                        : p ? <a href={`/properties/${p.id}`} target="_blank" rel="noreferrer" className="hover:underline">{r.kind === "unit" ? "وحدة اليوم: " : ""}{p.listing_no != null ? `${listingCode(p.listing_no)} · ` : ""}{p.title}</a> : "عقار اتمسح"}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                       <span className={`rounded-full px-2.5 py-1 font-bold ${badge.cls}`}>{badge.label}</span>
-                      {r.scheduled_for && <span className="font-bold text-primary">{r.status === "posted" ? "ميعاد النشر" : "هينزل"}: {when(r.scheduled_for)}</span>}
+                      {r.instant && <span className="font-bold text-teal">فوري</span>}
+                      {r.scheduled_for && !r.instant && <span className="font-bold text-primary">{r.status === "posted" ? "ميعاد النشر" : "هينزل"}: {when(r.scheduled_for)}</span>}
                       {CHANNELS.map((c) => {
                         const x = r.results?.[c.id];
                         if (!x) return null;

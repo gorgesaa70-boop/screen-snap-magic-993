@@ -2152,7 +2152,7 @@ commit;`); }
   const fresh = await newListing("شقة جديدة");
   await expectOk("pending listing waits", () => queued(fresh), (r) => r.length === 0);
   await approve(fresh);
-  await expectOk("approved new listing joins the queue (10 minutes to cancel)", () => queued(fresh), (r) => r.length === 1 && r[0].status === "pending" && new Date(r[0].next_attempt_at) > new Date());
+  await expectOk("approved new listing goes out right away (release 74)", () => queued(fresh), (r) => r.length === 1 && r[0].status === "pending" && r[0].instant === true && new Date(r[0].next_attempt_at) <= new Date());
   await sys(`update public.properties set review_status = 'pending' where id = '${fresh}'`); await approve(fresh);
   await expectOk("approved again after an edit: still one post", () => queued(fresh), (r) => r.length === 1);
   const demo = await newListing("تجريبي"); await sys(`update public.properties set is_demo = true where id = '${demo}'`); await approve(demo);
@@ -2179,6 +2179,7 @@ commit;`); }
   }
   {
     // Release 46: fixed posting times — all channels at the same minute; only the next few times are booked.
+    // Since release 74 new listings go out at once; the times are for the backlog (rows marked not instant here).
     // Posts left by the release 45 checks may hold one of the next hours (depends on the time of day); free them.
     await sys(`update public.social_posts set status = 'skipped' where status <> 'skipped'`);
     const B = "b0000000-0000-0000-0000-000000000046", BU = "00000000-0000-0000-0000-000000000046";
@@ -2188,7 +2189,7 @@ commit;`); }
     await as(U.admin, `update public.app_settings set social_autopost = true, social_slots = array[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]::smallint[], social_lookahead = 2 where id = 1`);
     await expectErr("posting hours must be 0–23", () => as(U.admin, `update public.app_settings set social_slots = array[24]::smallint[] where id = 1`));
     await expectOk("the next 2 hourly times are free, in order", () => sys(`select t from public.social_free_slots() t`), (r) => r.length === 2 && new Date(r[0].t) < new Date(r[1].t) && new Date(r[0].t) > new Date());
-    const mk = async (t) => { const id = (await sys(`insert into public.properties (broker_id, title, price, type, area, status) values ('${B}', '${t}', 1, 'شقة', 'الحي الأول', 'بيع') returning id`))[0].id; await sys(`update public.properties set review_status = 'approved' where id = '${id}'`); await sys(`update public.social_posts set next_attempt_at = now() where property_id = '${id}'`); return id; };
+    const mk = async (t) => { const id = (await sys(`insert into public.properties (broker_id, title, price, type, area, status) values ('${B}', '${t}', 1, 'شقة', 'الحي الأول', 'بيع') returning id`))[0].id; await sys(`update public.properties set review_status = 'approved' where id = '${id}'`); await sys(`update public.social_posts set instant = false, next_attempt_at = now() where property_id = '${id}'`); return id; };
     const a = await mk("أ"); await sys("select pg_sleep(0.01)"); const b2 = await mk("ب"); await sys("select pg_sleep(0.01)"); const c = await mk("ج");
     await sys(`select set_config('request.jwt.claim.role','service_role',false)`);
     const first = await sys(`select property_id, scheduled_for from public.social_claim(5)`);

@@ -88,12 +88,14 @@ function downShare(l: SocialListing) {
   return pct > 0 && pct < 100 ? pct : null;
 }
 
-export function caption(l: SocialListing, opts: { appUrl?: string | null } = {}): string {
+export function caption(l: SocialListing, opts: { appUrl?: string | null; groupName?: string | null } = {}): string {
   const purpose = PURPOSE_LABEL[l.status] ?? "";
   const unit = l.price_unit ? (PRICE_UNIT_LABEL[l.price_unit] ?? "") : l.status === "إيجار" ? PRICE_UNIT_LABEL["month"]! : "";
   const icon = TYPE_ICON[l.type] ?? "🏠";
   const where = [l.city, l.area !== l.city ? l.area : ""].filter(Boolean).join(" – ");
-  const lines: string[] = ["فاليو عقار", `${icon} ${l.title}${l.title.includes(purpose) ? "" : ` ${purpose}`}`, `📍 ${where}`];
+  const lines: string[] = ["فاليو عقار", `${icon} ${l.title}${l.title.includes(purpose) ? "" : ` ${purpose}`}`];
+  if (opts.groupName && !l.title.includes(opts.groupName)) lines.push(`🏬 في ${opts.groupName}`);
+  lines.push(`📍 ${where}`);
   if (l.price) {
     const perMeter = l.status === "بيع" && l.size && l.type !== "عمارة" ? ` · سعر المتر ${fmt(Number(l.price) / Number(l.size))} جنيه` : "";
     lines.push(`💰 ${fmt(Number(l.price))} جنيه${unit.replace(" / ", " ")}${perMeter}`);
@@ -127,36 +129,181 @@ export function shortTitle(l: SocialListing) {
   return t.length > 90 ? `${t.slice(0, 89)}…` : t;
 }
 
-/** What the card image shows. */
-export type CardFields = { code: string; chip: string; title: string; place: string; price: string; size: string; specLabel: string; spec: string; photo: string | null };
+/** What the card image shows (the brand-glass card, release 74). */
+export type CardFields = {
+  /** Small code capsule, top-left («VA-207»). */
+  code: string;
+  /** Small mint line above the headline (the city, or the mall / compound name). */
+  label: string;
+  headline: string;
+  place: string;
+  /** Up to 3 glass capsules. */
+  chips: string[];
+  priceLabel: string;
+  price: string;
+  photo: string | null;
+};
 
-export function cardFields(l: SocialListing): CardFields {
-  const purpose = PURPOSE_LABEL[l.status] ?? "";
-  const unit = l.price_unit ? (PRICE_UNIT_LABEL[l.price_unit] ?? "") : l.status === "إيجار" ? PRICE_UNIT_LABEL["month"]! : "";
-  let specLabel = "المواصفات", spec = "";
+/** Card numbers in Latin digits (clearer on a small image): 2,000,000 ج.م */
+const fmtCard = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
+/** «8 وحدات»، «12 وحدة» */
+export const unitsWord = (n: number) => (n === 1 ? "وحدة واحدة" : n === 2 ? "وحدتين" : n <= 10 ? `${n} وحدات` : `${n} وحدة`);
+/** Names on the card drop a Latin part in brackets («سولي في (SOLY VIE)» → «سولي في»): mixed directions break the line. */
+const cardName = (s: string) => s.replace(/\s*\([^)]*[A-Za-z][^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim() || s;
+
+/** Pieces of the listing a card shows: size, rooms and baths (or the payment plan / finishing). */
+function listingChips(l: SocialListing): string[] {
+  const out: string[] = [];
+  if (l.size) out.push(`${fmtSize(Number(l.size))} م²`);
+  if (l.rooms) out.push(`${l.rooms} غرف`);
+  if (l.baths) out.push(`${l.baths} حمام`);
   if (isInstallment(l)) {
     const pct = downShare(l);
-    specLabel = "نظام السداد";
-    spec = [pct ? `مقدم ${pct}%` : "تقسيط", l.installment_years ? years(l.installment_years) : ""].filter(Boolean).join(" · ");
-  } else if (l.rooms || l.baths) {
-    spec = [l.rooms ? `${l.rooms} غرف` : "", l.baths ? `${l.baths} حمام` : ""].filter(Boolean).join(" · ");
-  } else if (l.finishing && FINISHING_LABEL[l.finishing]) {
-    specLabel = "التشطيب";
-    spec = FINISHING_LABEL[l.finishing]!;
-  } else {
-    specLabel = "النوع";
-    spec = `${l.type} ${purpose}`.trim();
+    out.push([pct ? `مقدم ${pct}%` : "تقسيط", l.installment_years ? years(l.installment_years) : ""].filter(Boolean).join(" · "));
   }
-  const place = [l.city, l.area !== l.city ? l.area : "", ...descLines(l).slice(0, 2)].filter(Boolean).join(" - ");
+  if (out.length < 3 && l.finishing && FINISHING_LABEL[l.finishing]) out.push(FINISHING_LABEL[l.finishing]!);
+  return out.slice(0, 3);
+}
+
+/** A listing's card. In a mall, the mall's name is the small line and its photo stands in when the unit has none. */
+export function cardFields(l: SocialListing, inGroup?: { name: string; images?: string[] | null } | null): CardFields {
+  const purpose = PURPOSE_LABEL[l.status] ?? "";
+  const unit = l.price_unit ? (PRICE_UNIT_LABEL[l.price_unit] ?? "") : l.status === "إيجار" ? PRICE_UNIT_LABEL["month"]! : "";
+  const place = [l.area !== l.city ? l.area : "", l.city].filter(Boolean).join(" - ");
   return {
     code: l.listing_no != null ? listingCode(l.listing_no) : "",
-    chip: `${PLURAL[l.type] ?? l.type} ${purpose}`.trim(),
-    title: `${l.title}${l.title.includes(purpose) ? "" : ` ${purpose}`}${l.title.includes(l.city) ? "" : ` – ${l.city}`}`,
+    label: inGroup?.name ? cardName(inGroup.name) : l.city,
+    headline: `${l.type} ${purpose}`.trim(),
     place,
-    price: l.price ? `${fmt(Number(l.price))} ج.م${unit}` : "السعر عند التواصل",
-    size: l.size ? `${fmtSize(Number(l.size))} م²` : "—",
-    specLabel,
-    spec: spec || "—",
-    photo: l.images?.[0] || l.image_url || null,
+    chips: listingChips(l),
+    priceLabel: l.price ? (l.status === "بيع" ? "السعر" : "الإيجار") : "",
+    price: l.price ? `${fmtCard(Number(l.price))} ج.م${unit}` : "السعر عند التواصل",
+    photo: l.images?.[0] || l.image_url || inGroup?.images?.[0] || null,
   };
 }
+
+// ---- Malls, compounds and developer projects (release 74) ----
+
+export type GroupType = "mall" | "compound" | "project";
+export type SocialGroup = {
+  type: GroupType;
+  id: string;
+  name: string;
+  /** Mall kind (commercial / medical / administrative / mixed); compounds and projects leave it empty. */
+  kind?: string | null;
+  city?: string | null;
+  area?: string | null;
+  location?: string | null;
+  images: string[] | null;
+  /** Available units right now. */
+  units: number;
+  downPct?: number | null;
+  years?: number | null;
+};
+export type SocialUnit = {
+  id: string;
+  unit_no: number | null;
+  unit_type: string;
+  size: number | null;
+  rooms: number | null;
+  baths: number | null;
+  price: number | null;
+  finishing?: string | null;
+  floor?: string | null;
+  building?: string | null;
+};
+
+const MALL_KIND: Record<string, string> = { commercial: "مول تجاري", medical: "مجمع طبي", administrative: "مبنى إداري", mixed: "مول متعدد الاستخدامات" };
+export const GROUP_WORD: Record<GroupType, string> = { mall: "مول", compound: "كمبوند", project: "مشروع" };
+const GROUP_PATH: Record<GroupType, string> = { mall: "malls", compound: "compounds", project: "projects" };
+const GROUP_TAG: Record<GroupType, string> = { mall: "مولات_تجارية", compound: "كمبوندات", project: "مشروعات_عقارية" };
+
+export const groupUrl = (g: Pick<SocialGroup, "type" | "id">) => `${SITE_URL}/${GROUP_PATH[g.type]}/${g.id}`;
+/** «كمبوند ملاذ»: the word is added unless the name already says it (or says مجمع / مول). */
+export function groupTitle(g: Pick<SocialGroup, "type" | "name" | "kind">) {
+  const word = g.type === "mall" && g.kind === "medical" ? "مجمع" : GROUP_WORD[g.type];
+  return /^(مول|كمبوند|كومبوند|مجمع|مشروع|برج|سنتر)/.test(g.name.trim()) ? g.name.trim() : `${word} ${g.name.trim()}`;
+}
+/** Area and city (the free-text location is often a long sentence: only when short). */
+const groupPlace = (g: SocialGroup) =>
+  [g.location && g.location.length <= 30 ? g.location : "", g.area && g.area !== g.city ? g.area : "", g.city].filter(Boolean).join(" - ");
+const unitCode = (type: GroupType, u: SocialUnit) => (u.unit_no != null ? `${type === "project" ? "VP" : "VC"}-${u.unit_no}` : "");
+
+function groupTags(g: SocialGroup, extra: string[] = []) {
+  const raw = ["فاليو_عقار", GROUP_TAG[g.type], tag(g.name), g.city ?? "", ...extra, "عقارات_الإسكندرية", "عقارات"];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const r of raw) {
+    const t = r ? tag(r) : "";
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    out.push("#" + t);
+    if (out.length === MAX_HASHTAGS) break;
+  }
+  return out;
+}
+
+function planText(g: SocialGroup) {
+  return [g.downPct ? `مقدم ${g.downPct}%` : "", g.years ? `${g.downPct ? "على " : "تقسيط على "}${years(g.years)}` : ""].filter(Boolean).join(" ");
+}
+
+/** The announcement card: «متوفر الآن على فاليو عقار». */
+export function groupCard(g: SocialGroup): CardFields {
+  const chips = [g.type === "mall" ? (MALL_KIND[g.kind ?? ""] ?? "مول") : g.type === "compound" ? "كمبوند سكني" : "مشروع عقاري"];
+  if (g.units > 0) chips.push(`${unitsWord(g.units)} متاحة`);
+  const plan = planText(g);
+  if (plan) chips.push(plan);
+  return {
+    code: "", label: "متوفر الآن على فاليو عقار", headline: groupTitle({ ...g, name: cardName(g.name) }), place: groupPlace(g) || "برج العرب الجديدة",
+    chips, priceLabel: "", price: "الحجز والاستفسار من خلال فاليو عقار", photo: g.images?.[0] ?? null,
+  };
+}
+
+export function groupCaption(g: SocialGroup): string {
+  const title = groupTitle(g);
+  const lines = [`✨ الآن ${title} متوفر على فاليو عقار`, `تقدر تحجز وتستفسر من خلال فاليو عقار`];
+  const place = groupPlace(g);
+  if (place) lines.push(`📍 ${place}`);
+  if (g.units > 0) lines.push(`🏢 ${unitsWord(g.units)} متاحة دلوقتي`);
+  const plan = planText(g);
+  if (plan) lines.push(`💳 ${plan}`);
+  lines.push(`👈 كل الوحدات والتفاصيل: ${groupUrl(g)}`, "", groupTags(g).join(" "));
+  return lines.join("\n");
+}
+
+/** A compound / project unit's card: the compound's photo, the unit's details. */
+export function unitCard(g: SocialGroup, u: SocialUnit): CardFields {
+  const chips: string[] = [];
+  if (u.size) chips.push(`${fmtSize(Number(u.size))} م²`);
+  if (u.rooms) chips.push(`${u.rooms} غرف`);
+  if (u.baths) chips.push(`${u.baths} حمام`);
+  if (chips.length < 3 && u.floor) chips.push(`دور ${u.floor}`);
+  if (chips.length < 3 && u.finishing) chips.push(FINISHING_LABEL[u.finishing] ?? u.finishing);
+  return {
+    code: unitCode(g.type, u), label: groupTitle({ ...g, name: cardName(g.name) }), headline: `${u.unit_type} للبيع`,
+    place: [u.building ? `عمارة ${u.building}` : "", groupPlace(g)].filter(Boolean).join(" - ") || "برج العرب الجديدة",
+    chips: chips.slice(0, 3), priceLabel: u.price ? "السعر" : planText(g) ? "نظام السداد" : "",
+    price: u.price ? `${fmtCard(Number(u.price))} ج.م` : planText(g) || "السعر عند التواصل",
+    photo: g.images?.[0] ?? null,
+  };
+}
+
+export function unitCaption(g: SocialGroup, u: SocialUnit): string {
+  const title = groupTitle(g);
+  const lines = [`🏠 ${u.unit_type} للبيع في ${title}`];
+  const place = groupPlace(g);
+  if (place) lines.push(`📍 ${place}`);
+  if (u.price) lines.push(`💰 ${fmt(Number(u.price))} جنيه`);
+  const plan = planText(g);
+  if (plan) lines.push(`💳 ${plan}`);
+  const facts = [u.size ? `📐 ${fmtSize(Number(u.size))} م²` : "", u.rooms ? `🛏️ ${u.rooms} غرف` : "", u.baths ? `🛁 ${u.baths} حمام` : "",
+    u.floor ? `الدور: ${u.floor}` : "", u.building ? `عمارة ${u.building}` : ""].filter(Boolean);
+  if (facts.length) lines.push(facts.join(" · "));
+  if (u.finishing) lines.push(`🧱 التشطيب: ${FINISHING_LABEL[u.finishing] ?? u.finishing}`);
+  const code = unitCode(g.type, u);
+  if (code) lines.push(`🔖 كود الوحدة: ${code}`);
+  lines.push(`تقدر تحجز وتستفسر من خلال فاليو عقار`, `👈 الوحدة وكل وحدات ${title}: ${groupUrl(g)}`, "", groupTags(g, [u.unit_type]).join(" "));
+  return lines.join("\n");
+}
+
+export const groupShortTitle = (s: string) => (s.length > 90 ? `${s.slice(0, 89)}…` : s);
