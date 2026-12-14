@@ -25,10 +25,14 @@ async function assertNotTeam(userId: string) {
   if ((data ?? []).some((r) => r.role === "admin" || r.role === "staff")) throw new Error("الحساب ده تبع فريق فاليو عقار، والأدمن بس يقدر يغيّره");
 }
 
+const ACCOUNT_TYPES = ["individual", "office", "company", "developer", "owner"] as const;
 const createSchema = z.object({
   name: z.string().trim().min(2).max(100),
-  email: z.string().trim().email().max(255),
-  mode: z.enum(["invite", "password"]),
+  // Not needed when the account signs in with its phone (WhatsApp code).
+  email: z.string().trim().email().max(255).optional(),
+  // phone = signs in with a WhatsApp code on its phone, no email needed.
+  mode: z.enum(["invite", "password", "phone"]),
+  accountType: z.enum(ACCOUNT_TYPES).default("individual"),
   password: z.string().min(8).max(72).optional(),
   phone: z.string().trim().max(20).optional(),
   specialty: z.string().trim().max(120).optional(),
@@ -44,19 +48,48 @@ export const createBrokerAccount = createServerFn({ method: "POST" })
     await assertCan(context as Ctx, "brokers");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    const { cleanPhone } = await import("@/lib/phone");
+    const local = data.phone ? cleanPhone(data.phone) : null;
+    if (data.phone && !local) return { ok: false as const, error: "رقم الموبايل مش صحيح" };
+    // The form of the number the WhatsApp sign-in uses (2010…, or the international digits).
+    const intl = local ? (local.startsWith("+") ? local.slice(1) : "20" + local.slice(1)) : null;
+    if (data.mode !== "phone" && !data.email) return { ok: false as const, error: "اكتب البريد الإلكتروني" };
+    if (data.mode === "phone" && !intl) return { ok: false as const, error: "اكتب رقم الموبايل اللي الحساب هيدخل بيه" };
+    if (intl) {
+      // One phone = one account: not another account, not someone's team member.
+      const db = supabaseAdmin as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const { data: taken } = await db.rpc("brokers_by_phone", { _phone: intl });
+      if ((taken ?? []).length) return { ok: false as const, error: "الرقم ده مسجّل لحساب تاني على المنصة" };
+      const { data: members } = await db.from("company_members").select("id").eq("phone", intl).limit(1);
+      if ((members ?? []).length) return { ok: false as const, error: "الرقم ده عضو في فريق شركة — شيله من الفريق الأول" };
+    }
+
     let userId: string;
-    if (data.mode === "invite") {
-      const { data: inv, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, { redirectTo: data.redirectTo });
+    if (data.mode === "phone") {
+      // Someone who already signed in with this phone (as a customer) keeps their login; otherwise a new one.
+      const { data: ids } = await (supabaseAdmin as any).rpc("auth_user_ids_by_phone", { _phone: intl }); // eslint-disable-line @typescript-eslint/no-explicit-any
+      const existing = ((ids ?? []) as string[])[0];
+      if (existing) {
+        const { data: own } = await supabaseAdmin.from("brokers").select("id").eq("user_id", existing).limit(1);
+        if ((own ?? []).length) return { ok: false as const, error: "صاحب الرقم ده عنده حساب بالفعل" };
+        userId = existing;
+      } else {
+        const { data: cu, error } = await supabaseAdmin.auth.admin.createUser({ phone: intl!, phone_confirm: true, email: `wa-${intl}@phone.valueaqar.invalid`, email_confirm: true });
+        if (error || !cu.user) return { ok: false as const, error: error?.message ?? "حصلت مشكلة" };
+        userId = cu.user.id;
+      }
+    } else if (data.mode === "invite") {
+      const { data: inv, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email!, { redirectTo: data.redirectTo });
       if (error) return { ok: false as const, error: error.message };
       userId = inv.user.id;
     } else {
       if (!data.password) return { ok: false as const, error: "كلمة المرور مطلوبة" };
-      const { data: cu, error } = await supabaseAdmin.auth.admin.createUser({ email: data.email, password: data.password, email_confirm: true });
+      const { data: cu, error } = await supabaseAdmin.auth.admin.createUser({ email: data.email!, password: data.password, email_confirm: true });
       if (error) return { ok: false as const, error: error.message };
       userId = cu.user.id;
     }
 
-    await supabaseAdmin.from("user_roles").insert({ user_id: userId, role: "broker" });
+    await supabaseAdmin.from("user_roles").upsert({ user_id: userId, role: "broker" }, { onConflict: "user_id,role", ignoreDuplicates: true });
     let planId = data.planId;
     if (!planId) {
       const { data: free } = await supabaseAdmin.from("plans").select("id").eq("code", "free").maybeSingle();
@@ -66,9 +99,10 @@ export const createBrokerAccount = createServerFn({ method: "POST" })
       user_id: userId,
       slug: `b-${crypto.randomUUID().slice(0, 8)}`,
       name: data.name,
-      email: data.email,
-      phone: data.phone || null,
-      whatsapp: data.phone || null,
+      account_type: data.accountType,
+      email: data.email || null,
+      phone: intl,
+      whatsapp: intl,
       specialty: data.specialty || null,
       areas: data.areas,
       plan_id: planId ?? null,
