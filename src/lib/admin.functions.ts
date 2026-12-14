@@ -38,6 +38,8 @@ const createSchema = z.object({
   specialty: z.string().trim().max(120).optional(),
   areas: z.array(z.string().max(60)).max(20).default([]),
   planId: z.string().uuid().optional(),
+  // The logo / photo the admin uploaded with the account (a storage URL).
+  photoUrl: z.string().trim().url().max(2000).optional(),
   redirectTo: z.string().url(),
 });
 
@@ -100,6 +102,7 @@ export const createBrokerAccount = createServerFn({ method: "POST" })
       slug: `b-${crypto.randomUUID().slice(0, 8)}`,
       name: data.name,
       account_type: data.accountType,
+      photo_url: data.photoUrl ?? null,
       email: data.email || null,
       phone: intl,
       whatsapp: intl,

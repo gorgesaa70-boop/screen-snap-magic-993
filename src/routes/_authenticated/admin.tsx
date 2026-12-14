@@ -19,7 +19,7 @@ import { useMe } from "@/hooks/useAuth";
 import { DashShell } from "@/components/dash/DashShell";
 import { AdminToday } from "@/components/dash/AdminToday";
 import { Stat, Tabs, Field, inputCls, btnPrimary, btnOutline, Avatar } from "@/components/site/ui";
-import { STAGES_WITH_DATA, PRICE_UNIT_LABEL, ACCOUNT_LABEL, LEAD_KINDS, REVIEW, STAGES, formatPrice, formatDate, waLink, type BrokerRow, type PlanRow, type PropertyRow, leadKindLabel, PUBLIC_BROKER_COLS } from "@/components/site/data";
+import { STAGES_WITH_DATA, PRICE_UNIT_LABEL, ACCOUNT_LABEL, LEAD_KINDS, REVIEW, STAGES, formatPrice, formatDate, waLink, type BrokerRow, type PlanRow, type PropertyRow, leadKindLabel, PUBLIC_BROKER_COLS, uploadImage } from "@/components/site/data";
 import { can, hasAny } from "@/lib/permissions";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -372,9 +372,31 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
   );
 }
 
-/** Admin corrects an account's details (name, type, contact details, register). */
+/** The account's logo / photo (shown wherever the account appears). Optional: without it the account shows its initial. */
+function LogoPicker({ name, url, onChange }: { name: string; url: string | null; onChange: (url: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      <Avatar name={name.trim() || "؟"} url={url} size="size-16" />
+      <label className={`${btnOutline} cursor-pointer`}>
+        {busy ? "بيترفع…" : url ? "تغيير اللوجو" : "رفع اللوجو / صورة الحساب"}
+        <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={async (e) => {
+          const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
+          setBusy(true);
+          try { onChange(await uploadImage(file)); } catch (err) { toast.error((err as Error).message); }
+          setBusy(false);
+        }} />
+      </label>
+      {url && !busy && <button type="button" onClick={() => onChange(null)} className="text-sm font-bold text-destructive hover:underline">شيل الصورة</button>}
+      <span className="text-xs text-muted-foreground">اختياري — بيظهر مكان أول حرف من الاسم.</span>
+    </div>
+  );
+}
+
+/** Admin corrects an account's details (name, type, contact details, register, logo). */
 function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
   const [f, setF] = useState({ name: b.name, account_type: b.account_type, phone: b.phone ? "+" + b.phone : "", whatsapp: b.whatsapp ? "+" + b.whatsapp : "", email: b.email ?? "", contact_person: b.contact_person ?? "", address: b.address ?? "", commercial_register: b.commercial_register ?? "" });
+  const [photo, setPhoto] = useState<string | null>(b.photo_url ?? null);
   const [busy, setBusy] = useState(false);
   // Stored like the rest of the accounts: country code + number, digits only.
   const digits = (v: string) => { if (!v.trim()) return null; const c = cleanPhone(v); return c ? (c.startsWith("+") ? c.slice(1) : "20" + c.slice(1)) : undefined; };
@@ -383,7 +405,7 @@ function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
     if (f.name.trim().length < 2) { toast.error("اكتب الاسم"); return; }
     if (phone === undefined || whatsapp === undefined) { toast.error("رقم الموبايل أو الواتساب مش صحيح"); return; }
     setBusy(true);
-    const { error } = await supabase.from("brokers").update({ name: f.name.trim().slice(0, 120), account_type: f.account_type, phone, whatsapp, email: f.email.trim() || null, contact_person: f.contact_person.trim() || null, address: f.address.trim() || null, commercial_register: f.commercial_register.trim() || null }).eq("id", b.id);
+    const { error } = await supabase.from("brokers").update({ name: f.name.trim().slice(0, 120), photo_url: photo, account_type: f.account_type, phone, whatsapp, email: f.email.trim() || null, contact_person: f.contact_person.trim() || null, address: f.address.trim() || null, commercial_register: f.commercial_register.trim() || null }).eq("id", b.id);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("اتحفظت بيانات الحساب"); onDone();
@@ -391,6 +413,7 @@ function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
   const input = (k: keyof typeof f, label: string, ltr = false) => <Field label={label}><input dir={ltr ? "ltr" : undefined} className={inputCls} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>;
   return (
     <div className="grid gap-2 rounded-2xl border bg-secondary/40 p-4 sm:grid-cols-2">
+      <LogoPicker name={f.name} url={photo} onChange={setPhoto} />
       {input("name", "اسم الحساب")}
       <Field label="نوع الحساب"><select className={inputCls} value={f.account_type} onChange={(e) => setF({ ...f, account_type: e.target.value })}>{Object.entries(ACCOUNT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
       {input("phone", "الموبايل", true)}
@@ -406,20 +429,21 @@ function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
 
 function NewBroker({ onDone }: { onDone: () => void }) {
   const create = useServerFn(createBrokerAccount);
-  const [f, setF] = useState({ name: "", accountType: "developer" as "individual" | "office" | "company" | "developer" | "owner", email: "", phone: "", specialty: "", password: "", mode: "phone" as "invite" | "password" | "phone", planId: "", areas: [] as string[] });
+  const [f, setF] = useState({ name: "", accountType: "developer" as "individual" | "office" | "company" | "developer" | "owner", email: "", phone: "", specialty: "", password: "", mode: "phone" as "invite" | "password" | "phone", planId: "", areas: [] as string[], photoUrl: null as string | null });
   const byPhone = f.mode === "phone";
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await create({ data: { ...f, email: byPhone ? f.email.trim() || undefined : f.email, planId: f.planId || undefined, password: f.mode === "password" ? f.password : undefined, phone: f.phone || undefined, specialty: f.specialty || undefined, redirectTo: `${window.location.origin}/reset-password` } });
+      const r = await create({ data: { ...f, email: byPhone ? f.email.trim() || undefined : f.email, planId: f.planId || undefined, photoUrl: f.photoUrl || undefined, password: f.mode === "password" ? f.password : undefined, phone: f.phone || undefined, specialty: f.specialty || undefined, redirectTo: `${window.location.origin}/reset-password` } });
       if (!r.ok) toast.error(r.error); else { toast.success(f.mode === "invite" ? "تم إرسال الدعوة للبريد" : byPhone ? "تم إنشاء الحساب — اعتمده، وبعدها يدخل برقمه بكود واتساب" : "تم إنشاء الحساب"); onDone(); }
     } catch { toast.error("تحقق من البيانات (كلمة المرور 8 أحرف على الأقل)"); }
     setBusy(false);
   }
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 md:p-6">
+      <LogoPicker name={f.name} url={f.photoUrl} onChange={(photoUrl) => setF({ ...f, photoUrl })} />
       <Field label="نوع الحساب"><select className={inputCls} value={f.accountType} onChange={(e) => setF({ ...f, accountType: e.target.value as typeof f.accountType })}>{(["developer", "company", "office", "individual", "owner"] as const).map((k) => <option key={k} value={k}>{ACCOUNT_LABEL[k]}</option>)}</select></Field>
       <Field label={f.accountType === "developer" ? "اسم شركة التطوير" : f.accountType === "individual" ? "اسم الوسيط" : f.accountType === "owner" ? "اسم المالك" : "اسم الشركة / المكتب"}><input required className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={100} /></Field>
       <Field label="طريقة الدخول"><select className={inputCls} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value as "invite" | "password" | "phone" })}><option value="phone">برقم الموبايل (كود واتساب)</option><option value="invite">إرسال دعوة بالبريد</option><option value="password">إيميل وكلمة مرور</option></select></Field>
