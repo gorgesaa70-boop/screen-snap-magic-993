@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { inputCls, btnPrimary } from "@/components/site/ui";
 import { replyAsOwner } from "@/lib/whatsapp-inbox.functions";
+import { useMe } from "@/hooks/useAuth";
 import { contactLeak } from "@/lib/wa-owner";
 
 // The owner inbox comes from release 39 (not in the generated types until the database is migrated).
@@ -15,6 +16,8 @@ const db = supabase as unknown as SupabaseClient<any>; // eslint-disable-line @t
 export type OwnerThread = {
   id: string; name: string | null; phone_tail: string; property_id: string | null; property_code: number | null; property_title: string | null;
   last_message: string; last_at: string; unread: number; is_current: boolean; can_reply: boolean;
+  // Release 77: who inside the company has it (null = the whole team), or waiting for one of a group to take it.
+  member_id?: string | null; member_name?: string | null; waiting?: boolean;
 };
 type Msg = { id: string; direction: "in" | "out"; sender: "customer" | "bot" | "staff" | "owner"; body: string; status: string | null; created_at: string };
 
@@ -30,6 +33,32 @@ export function useOwnerThreads() {
       return (data ?? []) as OwnerThread[];
     },
   });
+}
+
+/** The holder or a manager hands a chat to someone of the team (or back to the whole team). */
+function AssignChat({ t }: { t: OwnerThread }) {
+  const qc = useQueryClient();
+  const { me } = useMe();
+  const lead = me?.memberRole === "owner" || me?.memberRole === "manager";
+  const companyId = me?.broker?.id;
+  const team = useQuery({
+    queryKey: ["route-members", companyId], enabled: lead && !!companyId,
+    queryFn: async () => ((await db.from("company_members").select("id, name, role, is_active").eq("company_id", companyId!).order("created_at")).data ?? []) as { id: string; name: string; is_active: boolean }[],
+  });
+  const list = (team.data ?? []).filter((m) => m.is_active);
+  if (!lead || !t.is_current || list.length === 0) return null;
+  return (
+    <select aria-label="مين يتابع المحادثة" className={`${inputCls} h-9 w-auto max-w-44 text-xs`} value={t.member_id ?? ""}
+      onChange={async (e) => {
+        const { error } = await db.rpc("wa_owner_assign", { _id: t.id, _member: e.target.value || null });
+        if (error) { toast.error(error.message); return; }
+        toast.success(e.target.value ? "اتحوّلت، ووصله إشعار" : "رجعت للفريق كله");
+        void qc.invalidateQueries({ queryKey: ["owner-wa-threads"] });
+      }}>
+      <option value="">الفريق كله</option>
+      {list.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+    </select>
+  );
 }
 
 function Thread({ t, onBack }: { t: OwnerThread; onBack: () => void }) {
@@ -69,7 +98,9 @@ function Thread({ t, onBack }: { t: OwnerThread; onBack: () => void }) {
               {t.property_code != null ? `VA-${t.property_code} · ` : ""}{t.property_title}
             </a>
           )}
+          {(t.member_name || t.waiting) && <p className="text-[11px] font-bold text-muted-foreground">{t.member_name ? `مع: ${t.member_name}` : "مستنية حد من الفريق يستلمها — أول رد بيبقى معاك"}</p>}
         </div>
+        <AssignChat t={t} />
       </div>
       <div className="max-h-[60vh] flex-1 space-y-2 overflow-y-auto p-3">
         {(q.data ?? []).map((m) => (
@@ -139,6 +170,8 @@ export function OwnerChats() {
                   <span className="text-muted-foreground">{time(t.last_at)}</span>
                   {t.property_code != null && <span className="rounded bg-secondary px-1.5 font-bold text-primary">VA-{t.property_code}</span>}
                   {!t.is_current && <span className="rounded bg-muted px-1.5 font-bold text-muted-foreground">مع الفريق</span>}
+                  {t.is_current && t.member_name && <span className="rounded bg-teal-soft px-1.5 font-bold text-primary">{t.member_name}</span>}
+                  {t.waiting && <span className="rounded bg-[#f2b84b]/30 px-1.5 font-bold text-primary">مستنية حد يستلمها</span>}
                 </span>
               </span>
             </button>

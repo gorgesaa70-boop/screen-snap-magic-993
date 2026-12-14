@@ -4,7 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, X, Star, Phone, Pencil, Trash2 } from "lucide-react";
+import { Check, X, Star, Phone, Pencil, Trash2, Users } from "lucide-react";
+import { CompanyTeam } from "@/components/dash/CompanyTeam";
+import { MessageRouting } from "@/components/dash/MessageRouting";
 import { AvailabilitySelect, DeleteButton } from "@/components/dash/ManageActions";
 import { PropertyForm } from "@/components/dash/PropertyForm";
 import { MallUnitForm } from "@/components/dash/MallUnitForm";
@@ -17,7 +19,7 @@ import { useMe } from "@/hooks/useAuth";
 import { DashShell } from "@/components/dash/DashShell";
 import { AdminToday } from "@/components/dash/AdminToday";
 import { Stat, Tabs, Field, inputCls, btnPrimary, btnOutline, Avatar } from "@/components/site/ui";
-import { STAGES_WITH_DATA, PRICE_UNIT_LABEL, ACCOUNT_LABEL, LEAD_KINDS, REVIEW, STAGES, formatPrice, formatDate, waLink, type BrokerRow, type PlanRow, type PropertyRow, leadKindLabel, PUBLIC_BROKER_COLS } from "@/components/site/data";
+import { STAGES_WITH_DATA, PRICE_UNIT_LABEL, ACCOUNT_LABEL, LEAD_KINDS, REVIEW, STAGES, formatPrice, formatDate, waLink, type BrokerRow, type PlanRow, type PropertyRow, leadKindLabel, PUBLIC_BROKER_COLS, uploadImage } from "@/components/site/data";
 import { can, hasAny } from "@/lib/permissions";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -265,6 +267,7 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
   const removeLogin = useServerFn(deleteAccountAsAdmin);
   const [showNew, setShowNew] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [teamOf, setTeamOf] = useState<string | null>(null);
   /** Deletes the whole account: its login first (if any), then the broker / company itself. */
   async function removeAccount(b: BrokerRow) {
     if (!confirm(`متأكد إنك عايز تمسح حساب «${b.name}»؟\nإعلاناته هتتمسح، واللي عليه عملاء أو صفقات هيفضل في السجلات بس.`)) return;
@@ -291,7 +294,7 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
   };
   return (
     <div className="space-y-3">
-      <button onClick={() => setShowNew(!showNew)} className={btnPrimary}>{showNew ? "إغلاق" : "إضافة وسيط / إرسال دعوة"}</button>
+      <button onClick={() => setShowNew(!showNew)} className={btnPrimary}>{showNew ? "إغلاق" : "إضافة حساب"}</button>
       {showNew && <NewBroker onDone={() => { setShowNew(false); reload(); }} />}
       <div className="flex flex-wrap gap-2">
         <select aria-label="الحالة" className={`${inputCls} w-auto`} value={status} onChange={(e) => setStatus(e.target.value as AccountStatus | "")}>
@@ -342,6 +345,9 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
                 <button className={btnPrimary} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
               )}
               <button className={btnOutline} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
+              {["office", "company", "developer"].includes(b.account_type) && (
+                <button className={teamOf === b.id ? btnPrimary : btnOutline} aria-expanded={teamOf === b.id} onClick={() => setTeamOf(teamOf === b.id ? null : b.id)}><Users className="size-4" />الفريق ومين يستلم</button>
+              )}
               <button className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-destructive/40 px-3 text-sm font-bold text-destructive hover:bg-destructive/5" onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
               {st === "pending" && (
                 <button className={btnOutline} onClick={async () => {
@@ -353,6 +359,12 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
             </div>
           </div>
           {editing === b.id && <BrokerEdit b={b} onDone={() => { setEditing(null); reload(); }} />}
+          {teamOf === b.id && (
+            <div className="space-y-5 rounded-2xl border border-teal/40 bg-secondary/40 p-4">
+              <div><h3 className="mb-2 font-extrabold text-primary">فريق «{b.name}»</h3><CompanyTeam companyId={b.id} /></div>
+              <div><h3 className="mb-2 font-extrabold text-primary">مين يستلم الرسايل</h3><MessageRouting companyId={b.id} /></div>
+            </div>
+          )}
           </div>
         );
       })}
@@ -360,9 +372,31 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
   );
 }
 
-/** Admin corrects an account's details (name, type, contact details, register). */
+/** The account's logo / photo (shown wherever the account appears). Optional: without it the account shows its initial. */
+function LogoPicker({ name, url, onChange }: { name: string; url: string | null; onChange: (url: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      <Avatar name={name.trim() || "؟"} url={url} size="size-16" />
+      <label className={`${btnOutline} cursor-pointer`}>
+        {busy ? "بيترفع…" : url ? "تغيير اللوجو" : "رفع اللوجو / صورة الحساب"}
+        <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={async (e) => {
+          const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
+          setBusy(true);
+          try { onChange(await uploadImage(file)); } catch (err) { toast.error((err as Error).message); }
+          setBusy(false);
+        }} />
+      </label>
+      {url && !busy && <button type="button" onClick={() => onChange(null)} className="text-sm font-bold text-destructive hover:underline">شيل الصورة</button>}
+      <span className="text-xs text-muted-foreground">اختياري — بيظهر مكان أول حرف من الاسم.</span>
+    </div>
+  );
+}
+
+/** Admin corrects an account's details (name, type, contact details, register, logo). */
 function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
   const [f, setF] = useState({ name: b.name, account_type: b.account_type, phone: b.phone ? "+" + b.phone : "", whatsapp: b.whatsapp ? "+" + b.whatsapp : "", email: b.email ?? "", contact_person: b.contact_person ?? "", address: b.address ?? "", commercial_register: b.commercial_register ?? "" });
+  const [photo, setPhoto] = useState<string | null>(b.photo_url ?? null);
   const [busy, setBusy] = useState(false);
   // Stored like the rest of the accounts: country code + number, digits only.
   const digits = (v: string) => { if (!v.trim()) return null; const c = cleanPhone(v); return c ? (c.startsWith("+") ? c.slice(1) : "20" + c.slice(1)) : undefined; };
@@ -371,7 +405,7 @@ function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
     if (f.name.trim().length < 2) { toast.error("اكتب الاسم"); return; }
     if (phone === undefined || whatsapp === undefined) { toast.error("رقم الموبايل أو الواتساب مش صحيح"); return; }
     setBusy(true);
-    const { error } = await supabase.from("brokers").update({ name: f.name.trim().slice(0, 120), account_type: f.account_type, phone, whatsapp, email: f.email.trim() || null, contact_person: f.contact_person.trim() || null, address: f.address.trim() || null, commercial_register: f.commercial_register.trim() || null }).eq("id", b.id);
+    const { error } = await supabase.from("brokers").update({ name: f.name.trim().slice(0, 120), photo_url: photo, account_type: f.account_type, phone, whatsapp, email: f.email.trim() || null, contact_person: f.contact_person.trim() || null, address: f.address.trim() || null, commercial_register: f.commercial_register.trim() || null }).eq("id", b.id);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("اتحفظت بيانات الحساب"); onDone();
@@ -379,6 +413,7 @@ function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
   const input = (k: keyof typeof f, label: string, ltr = false) => <Field label={label}><input dir={ltr ? "ltr" : undefined} className={inputCls} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>;
   return (
     <div className="grid gap-2 rounded-2xl border bg-secondary/40 p-4 sm:grid-cols-2">
+      <LogoPicker name={f.name} url={photo} onChange={setPhoto} />
       {input("name", "اسم الحساب")}
       <Field label="نوع الحساب"><select className={inputCls} value={f.account_type} onChange={(e) => setF({ ...f, account_type: e.target.value })}>{Object.entries(ACCOUNT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
       {input("phone", "الموبايل", true)}
@@ -394,25 +429,28 @@ function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
 
 function NewBroker({ onDone }: { onDone: () => void }) {
   const create = useServerFn(createBrokerAccount);
-  const [f, setF] = useState({ name: "", email: "", phone: "", specialty: "", password: "", mode: "invite" as "invite" | "password", planId: "", areas: [] as string[] });
+  const [f, setF] = useState({ name: "", accountType: "developer" as "individual" | "office" | "company" | "developer" | "owner", email: "", phone: "", specialty: "", password: "", mode: "phone" as "invite" | "password" | "phone", planId: "", areas: [] as string[], photoUrl: null as string | null });
+  const byPhone = f.mode === "phone";
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await create({ data: { ...f, planId: f.planId || undefined, password: f.mode === "password" ? f.password : undefined, phone: f.phone || undefined, specialty: f.specialty || undefined, redirectTo: `${window.location.origin}/reset-password` } });
-      if (!r.ok) toast.error(r.error); else { toast.success(f.mode === "invite" ? "تم إرسال الدعوة للبريد" : "تم إنشاء الحساب"); onDone(); }
+      const r = await create({ data: { ...f, email: byPhone ? f.email.trim() || undefined : f.email, planId: f.planId || undefined, photoUrl: f.photoUrl || undefined, password: f.mode === "password" ? f.password : undefined, phone: f.phone || undefined, specialty: f.specialty || undefined, redirectTo: `${window.location.origin}/reset-password` } });
+      if (!r.ok) toast.error(r.error); else { toast.success(f.mode === "invite" ? "تم إرسال الدعوة للبريد" : byPhone ? "تم إنشاء الحساب — اعتمده، وبعدها يدخل برقمه بكود واتساب" : "تم إنشاء الحساب"); onDone(); }
     } catch { toast.error("تحقق من البيانات (كلمة المرور 8 أحرف على الأقل)"); }
     setBusy(false);
   }
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 md:p-6">
-      <Field label="اسم الوسيط / المكتب"><input required className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={100} /></Field>
-      <Field label="البريد الإلكتروني"><input required type="email" dir="ltr" className={inputCls} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-      <Field label="الهاتف"><input dir="ltr" className={inputCls} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} /></Field>
+      <LogoPicker name={f.name} url={f.photoUrl} onChange={(photoUrl) => setF({ ...f, photoUrl })} />
+      <Field label="نوع الحساب"><select className={inputCls} value={f.accountType} onChange={(e) => setF({ ...f, accountType: e.target.value as typeof f.accountType })}>{(["developer", "company", "office", "individual", "owner"] as const).map((k) => <option key={k} value={k}>{ACCOUNT_LABEL[k]}</option>)}</select></Field>
+      <Field label={f.accountType === "developer" ? "اسم شركة التطوير" : f.accountType === "individual" ? "اسم الوسيط" : f.accountType === "owner" ? "اسم المالك" : "اسم الشركة / المكتب"}><input required className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={100} /></Field>
+      <Field label="طريقة الدخول"><select className={inputCls} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value as "invite" | "password" | "phone" })}><option value="phone">برقم الموبايل (كود واتساب)</option><option value="invite">إرسال دعوة بالبريد</option><option value="password">إيميل وكلمة مرور</option></select></Field>
+      <Field label={byPhone ? "رقم الموبايل اللي هيدخل بيه" : "الهاتف"}><input required={byPhone} dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" className={inputCls} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} /></Field>
+      <Field label={byPhone ? "البريد الإلكتروني (اختياري)" : "البريد الإلكتروني"}><input required={!byPhone} type="email" dir="ltr" className={inputCls} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
       <Field label="التخصص"><input className={inputCls} value={f.specialty} onChange={(e) => setF({ ...f, specialty: e.target.value })} maxLength={120} /></Field>
-      <p className="self-end pb-2 text-xs text-muted-foreground">الحساب بياخد أول شهر مجانًا على الباقة الوسطى أول ما يتعتمد، وبعدها تفعّل باقته من هنا.</p>
-      <Field label="طريقة الإنشاء"><select className={inputCls} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value as "invite" | "password" })}><option value="invite">إرسال دعوة بالبريد</option><option value="password">إنشاء بكلمة مرور</option></select></Field>
+      <p className="self-end pb-2 text-xs text-muted-foreground">الحساب بياخد أول شهر مجانًا على الباقة الوسطى أول ما يتعتمد، وبعدها تفعّل باقته من هنا.{f.accountType === "developer" && " بعد الاعتماد اضغط «الفريق ومين يستلم» تحت الحساب علشان تضيف فريقه."}</p>
       {f.mode === "password" && <Field label="كلمة المرور المؤقتة"><input dir="ltr" minLength={8} required className={inputCls} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>}
       <div className="sm:col-span-2"><AreaPicker small value={f.areas} onChange={(areas) => setF({ ...f, areas })} /></div>
       <button disabled={busy} className={`${btnPrimary} sm:col-span-2`}>{busy ? "..." : "حفظ"}</button>

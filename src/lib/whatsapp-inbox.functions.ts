@@ -55,6 +55,10 @@ export const replyAsOwner = createServerFn({ method: "POST" })
     const db = supabaseAdmin as any; // eslint-disable-line @typescript-eslint/no-explicit-any
     const { data: conv } = await db.from("wa_conversations").select("phone, last_inbound_at, owner_broker_id, owner_replied_at").eq("id", data.id).maybeSingle();
     if (!conv || conv.owner_broker_id !== me.data) return { ok: false as const, error: "المحادثة دي مش معاك دلوقتي." };
+    // Release 77: inside the company only the account the chat was routed to (or the holder / a manager) replies;
+    // an account of a waiting group takes the chat with its first reply. Before the release the function is missing: allowed as before.
+    const take = await (context as Ctx).supabase.rpc("wa_owner_take" as never, { _id: data.id } as never);
+    if (!take.error && take.data === false) return { ok: false as const, error: "المحادثة دي متحوّلة لحد تاني في فريقك." };
     if (!conv.last_inbound_at || Date.now() - new Date(conv.last_inbound_at).getTime() > 24 * 3_600_000)
       return { ok: false as const, error: "عدّى أكتر من 24 ساعة من آخر رسالة من العميل، فواتساب مش هيسمح برسالة. استنى لما يبعت تاني." };
     const { data: broker } = await db.from("brokers").select("name").eq("id", me.data).maybeSingle();
