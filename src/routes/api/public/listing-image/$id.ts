@@ -7,7 +7,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /**
  * The brand image of a listing with no photo (2026-12-14): drawn once from its details, stored in the media bucket
  * under a name that changes with the details (so an edit gives a new image), and served from there after.
- * One size everywhere: 1080×1350, the social media one.
+ * ?s=site (default) → 1200×900 for the site's 4:3 cards; ?s=post → 1080×1350, the social media one.
  */
 export const Route = createFileRoute("/api/public/listing-image/$id")({
   server: {
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/api/public/listing-image/$id")({
         const id = String(params.id).toLowerCase();
         if (!UUID.test(id)) return new Response("not found", { status: 404 });
 
+        const size = new URL(request.url).searchParams.get("s") === "post" ? "post" : "site";
         const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
         const { LISTING_IMAGE_COLS, imageKey, listingImage } = await import("@/lib/listing-image");
         const { data: l } = await db.from("properties")
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/api/public/listing-image/$id")({
           mall = m?.name ?? null;
         }
         const img = listingImage(l, mall);
-        const path = `auto/${id}-${imageKey(img)}.jpg`;
+        const path = `auto/${id}-${size}-${imageKey(img)}.jpg`;
 
         let bytes = memory.get(path);
         if (!bytes) {
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/api/public/listing-image/$id")({
             bytes = new Uint8Array(await stored.data.arrayBuffer());
           } else {
             const { renderListingImage } = await import("@/lib/listing-image.server");
-            bytes = await renderListingImage(img, new URL(request.url).origin);
+            bytes = await renderListingImage(img, size, new URL(request.url).origin);
             const up = await db.storage.from("media").upload(path, bytes, { contentType: "image/jpeg", upsert: true });
             if (up.error) console.error("listing image upload", up.error.message);
           }
