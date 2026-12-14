@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
 import { t, useLang } from "@/lib/i18n";
 import { thumb } from "@/lib/images";
 import {
+  adBackground,
   adText, fetchHomeAds, isLiveAd, quadMatrix, slotBox, titleParts, HOME_ADS_KEY,
   CARD_SLOT, MAIN_SLOT, SIDE_SLOTS, STRIP_SLOTS, STAGE, type HomeAdDraft, type Quad,
 } from "@/lib/home-ads";
@@ -155,9 +156,10 @@ export function HomeAdView({ ad, lang, onDone, extra, replayable = true }: {
       )}
     </>
   );
+  const bg = adBackground(ad);
   const label = [text.title, text.highlight].filter(Boolean).join(" ");
   return (
-    <div ref={root} className="ha" role="group" aria-label={label}>
+    <div ref={root} className={`ha ${bg.className}`} style={bg.style as CSSProperties} role="group" aria-label={label}>
       {ad.link_url && <a href={ad.link_url} className="ha-link" aria-label={label} />}
       {body}
     </div>

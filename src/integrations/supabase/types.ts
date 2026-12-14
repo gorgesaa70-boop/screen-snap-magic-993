@@ -4462,6 +4462,8 @@ export type Database = {
           highlight_ar: string | null
           highlight_en: string | null
           body_ar: string | null
+          bg_color: string | null
+          bg_image: string | null
           body_en: string | null
           card_lines_ar: string[]
           card_lines_en: string[]
@@ -4486,6 +4488,8 @@ export type Database = {
           highlight_ar?: string | null
           highlight_en?: string | null
           body_ar?: string | null
+          bg_color?: string | null
+          bg_image?: string | null
           body_en?: string | null
           card_lines_ar?: string[]
           card_lines_en?: string[]
@@ -4509,6 +4513,8 @@ export type Database = {
           highlight_ar?: string | null
           highlight_en?: string | null
           body_ar?: string | null
+          bg_color?: string | null
+          bg_image?: string | null
           body_en?: string | null
           card_lines_ar?: string[]
           card_lines_en?: string[]

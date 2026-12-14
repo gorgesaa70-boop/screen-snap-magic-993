@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adText, isLiveAd, quadMatrix, titleParts, EMPTY_AD } from "./home-ads";
+import { adText, isLiveAd, quadMatrix, titleParts, EMPTY_AD, adBackground, isLightColor } from "./home-ads";
 
 /** Apply a matrix3d string to a point the way the browser does (homogeneous divide). */
 function apply(m: string, x: number, y: number) {
@@ -37,5 +37,22 @@ describe("home ads", () => {
     expect(adText(a, "en")).toEqual({ title: "عنوان", highlight: "كلمة", body: "", lines: ["سطر 1", "سطر 2"] });
     const b = { ...a, title_en: "Title", highlight_en: "word", card_lines_en: ["Line"] };
     expect(adText(b, "en")).toMatchObject({ title: "Title", highlight: "word", lines: ["Line"] });
+  });
+});
+
+describe("ad background", () => {
+  it("tells light colours from dark ones", () => {
+    expect(isLightColor("#f5f7fa")).toBe(true);
+    expect(isLightColor("#ffffff")).toBe(true);
+    expect(isLightColor("#0b1f3a")).toBe(false);
+    expect(isLightColor("#2fd27f")).toBe(false);
+    expect(isLightColor("nope")).toBe(false);
+  });
+  it("a photo wins over a colour, nothing means the default dark one", () => {
+    expect(adBackground({ bg_color: "#0b1f3a", bg_image: "https://x/y.jpg" }).kind).toBe("image");
+    expect(adBackground({ bg_color: "#0b1f3a", bg_image: null })).toMatchObject({ kind: "color", className: "ha-bgcolor", style: { background: "#0b1f3a" } });
+    expect(adBackground({ bg_color: "#ffffff", bg_image: null }).className).toContain("ha-light");
+    expect(adBackground({ bg_color: "#0b1", bg_image: null }).kind).toBe("default");
+    expect(adBackground({ bg_color: null, bg_image: null }).kind).toBe("default");
   });
 });
