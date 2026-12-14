@@ -61,7 +61,7 @@ let ready: Promise<{
 }> | null = null;
 
 /** Loads the WebAssembly modules once per server instance (imported as modules, which Cloudflare Workers require). */
-function engines() {
+export function engines() {
   ready ??= (async () => {
     const resvg = await import("@resvg/resvg-wasm");
     const resvgWasm = (await import("@resvg/resvg-wasm/index_bg.wasm?module")).default;

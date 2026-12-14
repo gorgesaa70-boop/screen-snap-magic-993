@@ -24,7 +24,7 @@ export function AbTestCard({ canEdit }: { canEdit: boolean }) {
 
   async function set(name: string | null, b?: Record<string, number>) {
     if (!name && !confirm("توقف التجربة؟ كل الزوار هيرجعوا للترتيب العادي.")) return;
-    const { error } = await supabase.rpc("vaie_ab_set", { _name: name, _b: b ?? {} });
+    const { error } = await supabase.rpc("vaie_ab_set", { _name: name as string, _b: b ?? {} } /* null stops the test */);
     if (error) { toast.error(error.message); return; }
     toast.success(name ? "التجربة بدأت" : "التجربة وقفت");
     void qc.invalidateQueries({ queryKey: ["vaie-ab"] });

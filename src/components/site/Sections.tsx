@@ -113,8 +113,9 @@ export function PropertyCard({ p, whatsapp }: { p: Property; whatsapp?: string |
   return (
     <article ref={seen} className="group flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition duration-300 animate-in fade-in slide-in-from-bottom-2 hover:-translate-y-0.5 hover:shadow-card motion-reduce:animate-none motion-reduce:hover:translate-y-0">
       <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-muted">
+        {/* A listing without photos shows its brand image (the site's 4:3 copy) whole, on navy. */}
         <img src={thumb(p.image)} alt={p.title} loading="lazy" decoding="async" width={944} height={704}
-          className="size-full object-cover transition duration-500 group-hover:scale-105" />
+          className={`size-full transition duration-500 group-hover:scale-105 ${p.image.includes("/api/public/listing-image/") ? "bg-[#0c1d3b] object-contain" : "object-cover"}`} />
         <span className={`absolute top-3 right-3 rounded-full px-3 py-1 text-xs font-bold ${p.assignment ? "bg-[#e76f51] text-white" : p.status === "بيع" ? "bg-primary text-primary-foreground" : p.status === "مصيف" ? "bg-[#f2b84b] text-primary" : "bg-teal text-accent-foreground"}`}>
           {tr(p.assignment ? "تنازل" : PURPOSE_LABEL[p.status] ?? p.status)}
         </span>
