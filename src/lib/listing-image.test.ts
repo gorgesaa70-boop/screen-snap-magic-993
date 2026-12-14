@@ -55,7 +55,7 @@ describe("site photos", () => {
   it("a listing with no photo shows its brand image, versioned by its last edit", () => {
     const p = toProperty(row(null, null));
     expect(p.image).toBe(listingImageUrl(flat.id, "2026-12-14T10:00:00Z"));
-    expect(p.image).toMatch(/^\/api\/public\/listing-image\/0b3f0c2e-1111-4222-8333-444455556666\?v=[0-9a-z]+$/);
+    expect(p.image).toMatch(/^\/api\/public\/listing-image\/0b3f0c2e-1111-4222-8333-444455556666\?s=site&v=[0-9a-z]+$/);
   });
 
   it("its own photos win; demos keep the sample photo", () => {

@@ -167,7 +167,8 @@ export const unitPhotos = (r: Pick<PropertyRow, "images" | "image_url">, parentP
 /** A listing with no photo at all shows its brand image, drawn from its details (/api/public/listing-image, 2026-12-14).
  *  The last edit is in the address, so an edited listing loads its new image. */
 export const listingImageUrl = (id: string, updatedAt?: string | null) =>
-  `/api/public/listing-image/${id}${updatedAt ? `?v=${(Date.parse(updatedAt) || 0).toString(36)}` : ""}`;
+  // s=site also keeps browsers from reusing the tall copy they cached for this address before the site size (PR #187).
+  `/api/public/listing-image/${id}?s=site${updatedAt ? `&v=${(Date.parse(updatedAt) || 0).toString(36)}` : ""}`;
 const photosOf = (r: PropertyRow, parentPhotos?: string[] | null) => {
   const p = unitPhotos(r, parentPhotos);
   return p[0] === "/demo/p1.jpg" && r.id && !r.is_demo ? [listingImageUrl(r.id, r.updated_at)] : p;
