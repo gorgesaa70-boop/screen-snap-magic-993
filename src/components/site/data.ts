@@ -164,15 +164,26 @@ const num = (v: number | null | undefined) => (v == null ? undefined : Number(v)
 export const unitPhotos = (r: Pick<PropertyRow, "images" | "image_url">, parentPhotos?: string[] | null): string[] =>
   r.images?.length ? r.images : r.image_url ? [r.image_url] : parentPhotos?.length ? parentPhotos : ["/demo/p1.jpg"];
 
+/** A listing with no photo at all shows its brand image, drawn from its details (/api/public/listing-image, 2026-12-14).
+ *  The last edit is in the address, so an edited listing loads its new image. */
+export const listingImageUrl = (id: string, updatedAt?: string | null) =>
+  `/api/public/listing-image/${id}${updatedAt ? `?v=${(Date.parse(updatedAt) || 0).toString(36)}` : ""}`;
+const photosOf = (r: PropertyRow, parentPhotos?: string[] | null) => {
+  const p = unitPhotos(r, parentPhotos);
+  return p[0] === "/demo/p1.jpg" && r.id && !r.is_demo ? [listingImageUrl(r.id, r.updated_at)] : p;
+};
+
 /** One listing row as the site shows it. `.map(toProperty)` is safe: it takes the row only. */
 export const toProperty = (r: PropertyRow): Property => toPropertyWith(r);
 /** Same, with the photos of the mall / compound the unit sits in for when it has none (see unitPhotos). */
-export const toPropertyWith = (r: PropertyRow, parentPhotos?: string[] | null): Property => ({
+export const toPropertyWith = (r: PropertyRow, parentPhotos?: string[] | null): Property => {
+  const photos = photosOf(r, parentPhotos);
+  return {
   id: r.id,
   title: r.title,
   description: r.description,
-  image: unitPhotos(r, parentPhotos)[0] ?? "/demo/p1.jpg",
-  images: unitPhotos(r, parentPhotos),
+  image: photos[0] ?? "/demo/p1.jpg",
+  images: photos,
   price: Number(r.price),
   type: r.type,
   city: r.city,
@@ -210,7 +221,8 @@ export const toPropertyWith = (r: PropertyRow, parentPhotos?: string[] | null): 
     furnished: r.furnished ?? undefined, minMonths: r.min_months ?? undefined, deposit: num(r.deposit), guests: r.guests ?? undefined,
     from: r.available_from ?? undefined, to: r.available_to ?? undefined,
   },
-});
+  };
+};
 
 /** Columns the public may read. Phone / WhatsApp / e-mail come only from broker_contacts() (see withContacts). */
 export const PUBLIC_BROKER_COLS = "id,slug,name,specialty,bio,photo_url,areas,facebook,is_demo,account_type,show_contact";
