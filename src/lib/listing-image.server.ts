@@ -1,11 +1,12 @@
 // Draws a listing's brand image (no photo): navy background with mint light and a skyline drawing, the 3D logo on a
-// dark glass tile, the type and place, glass boxes for the details, the price panel and the code. One size everywhere,
-// the social media one (1080×1350): the site shows it whole. Text is SVG rendered by resvg (Arabic shaping,
-// right-to-left); the glass blurs the background under it.
+// dark glass tile, the type and place, glass boxes for the details, the price panel and the code. Two sizes: «post»
+// (1080×1350, social media) and «site» (1200×900, the site's 4:3 cards: boxes on the right, price on the left).
+// Text is SVG rendered by resvg (Arabic shaping, right-to-left); the glass blurs the background under it.
 import type { ListingImage } from "@/lib/listing-image";
 import { blur, engines } from "@/lib/social-card.server";
 
-export const IMAGE_W = 1080, IMAGE_H = 1350;
+export type ImageSize = "post" | "site";
+export const IMAGE_DIM: Record<ImageSize, { w: number; h: number }> = { post: { w: 1080, h: 1350 }, site: { w: 1200, h: 900 } };
 
 type Box = { x: number; y: number; w: number; h: number };
 type Assets = { fonts: Uint8Array[]; logo: Uint8Array; logoW: number; logoH: number };
@@ -32,6 +33,8 @@ type Layout = {
   price: { w: number; h: number; label: number; price: [number, number]; payment: number };
   code: { y: number; size: number } | null;
   tagline: { y: number; size: number } | null;
+  /** Site size: the boxes panel on the right, capsules + price + code stacked on the left around this centre. */
+  side: { leftCx: number } | null;
   cell: { icon: number; value: number; label: number; valueSize: [number, number]; labelSize: number };
 };
 
@@ -47,27 +50,62 @@ const POST: Layout = {
   price: { w: 532, h: 184, label: 46, price: [64, 52], payment: 160 },
   code: { y: 1250, size: 30 },
   tagline: { y: 1279, size: 24 },
+  side: null,
   cell: { icon: 44, value: 120, label: 164, valueSize: [58, 70], labelSize: 27 },
 };
+
+const SITE: Layout = {
+  frame: { x: 30, y: 30, w: 1140, h: 840, r: 30 },
+  logo: { x: 430, y: 56, w: 340, h: 116, r: 22 },
+  chip: null,
+  head: { x: 600, y: 252, anchor: "middle", sizes: [66, 58, 50] },
+  place: { x: 600, y: 302, size: 28, anchor: "middle" },
+  band: { top: 340, bottom: 846 },
+  panel: { x: 620, w: 480, pad: 20, gap: 16, rowH: 150 },
+  chips: { h: 50, size: 26 },
+  price: { w: 450, h: 170, label: 42, price: [54, 44], payment: 146 },
+  code: { y: 0, size: 26 },
+  tagline: null,
+  side: { leftCx: 350 },
+  cell: { icon: 38, value: 100, label: 134, valueSize: [44, 50], labelSize: 23 },
+};
+const LAYOUT: Record<ImageSize, Layout> = { post: POST, site: SITE };
 
 
 /** Panel, capsules and price stacked in the band, centred vertically. The boxes go two to a row: 1 → full width,
  *  2 → side by side, 3 → two side by side and the third under them as wide as both, 4 → two above two. */
-function stack(img: ListingImage, L: Layout) {
+function stack(img: ListingImage, L: Layout, W: number) {
   const n = img.cells.length;
   const cols = n === 0 ? 0 : n === 1 ? 1 : 2;
   const rows = cols ? Math.ceil(n / cols) : 0;
   const panelH = rows ? 2 * L.panel.pad + rows * L.panel.rowH + (rows - 1) * L.panel.gap : 0;
   const gap1 = 34, gap2 = 32;
   const chipsH = img.chips.length ? L.chips.h : 0;
-  const total = panelH + (panelH && chipsH ? gap1 : 0) + chipsH + ((panelH || chipsH) ? gap2 : 0) + L.price.h;
-  let y = L.band.top + Math.max(0, (L.band.bottom - L.band.top - total) / 2);
-  const panel = panelH ? { x: L.panel.x, y, w: L.panel.w, h: panelH, r: 28 } : null;
-  if (panelH) y += panelH + (chipsH ? gap1 : gap2);
-  const chipsY = chipsH ? y : 0;
-  if (chipsH) y += chipsH + gap2;
-  const W = IMAGE_W;
-  const price = { x: (W - L.price.w) / 2, y, w: L.price.w, h: L.price.h, r: 24 };
+  const band = L.band.bottom - L.band.top;
+  let panel: (Box & { r: number }) | null, chipsY: number, price: Box & { r: number }, cx0: number, codeY: number;
+  if (L.side) {
+    // Site: the boxes on the right; capsules, price and code on the left. Each column centred in the band.
+    const panelX = panel0(L, panelH, (band - panelH) / 2);
+    panel = panelX;
+    const codeH = img.code ? 44 : 0;
+    const left = chipsH + (chipsH ? 26 : 0) + L.price.h + codeH;
+    let y = L.band.top + Math.max(0, (band - left) / 2);
+    chipsY = chipsH ? y : 0;
+    if (chipsH) y += chipsH + 26;
+    cx0 = L.side.leftCx;
+    price = { x: cx0 - L.price.w / 2, y, w: L.price.w, h: L.price.h, r: 24 };
+    codeY = y + L.price.h + 40;
+  } else {
+    const total = panelH + (panelH && chipsH ? gap1 : 0) + chipsH + ((panelH || chipsH) ? gap2 : 0) + L.price.h;
+    let y = L.band.top + Math.max(0, (band - total) / 2);
+    panel = panel0(L, panelH, y - L.band.top);
+    if (panelH) y += panelH + (chipsH ? gap1 : gap2);
+    chipsY = chipsH ? y : 0;
+    if (chipsH) y += chipsH + gap2;
+    cx0 = W / 2;
+    price = { x: (W - L.price.w) / 2, y, w: L.price.w, h: L.price.h, r: 24 };
+    codeY = L.code?.y ?? 0;
+  }
   const cells: Box[] = [];
   if (panel) {
     const cw = (panel.w - 2 * L.panel.pad - L.panel.gap * (cols - 1)) / cols;
@@ -81,10 +119,11 @@ function stack(img: ListingImage, L: Layout) {
   }
   const chipW = img.chips.map((c) => tw(c, L.chips.size) + 78);
   const chipsTotal = chipW.reduce((a, b) => a + b, 0) + 22 * (img.chips.length - 1);
-  let cx = W / 2 + chipsTotal / 2;
+  let cx = cx0 + chipsTotal / 2;
   const chips = img.chips.map((text, i) => { cx -= chipW[i]!; const b = { x: cx, y: chipsY, w: chipW[i]!, h: L.chips.h, text }; cx -= 22; return b; });
-  return { panel, cells, chips, price };
+  return { panel, cells, chips, price, cx: cx0, codeY };
 }
+const panel0 = (L: Layout, h: number, offset: number) => (h ? { x: L.panel.x, y: L.band.top + offset, w: L.panel.w, h, r: 28 } : null);
 
 const ICON_BG = "#2D4261";
 function icon(k: string, cx: number, cy: number, scale: number) {
@@ -135,9 +174,10 @@ function maskSvg(w: number, h: number, L: Layout, s: ReturnType<typeof stack>) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${s.panel ? r(s.panel, s.panel.r) : ""}${r(s.price, s.price.r)}${r(L.logo, L.logo.r)}${s.chips.map((b) => r(b, b.h / 2)).join("")}</svg>`;
 }
 
-function overlaySvg(img: ListingImage, a: Assets, s: ReturnType<typeof stack>) {
-  const L = POST;
-  const W = IMAGE_W, H = IMAGE_H;
+function overlaySvg(img: ListingImage, size: ImageSize, a: Assets, s: ReturnType<typeof stack>) {
+  const L = LAYOUT[size];
+  const { w: W, h: H } = IMAGE_DIM[size];
+  const post = size === "post";
   const T = (x: number, y: number, sz: number, weight: number, fill: string, text: string, anchor = "middle", op = 1) =>
     `<text x="${x}" y="${y}" font-family="Cairo" font-size="${sz}" font-weight="${weight}" fill="${fill}" fill-opacity="${op}" text-anchor="${anchor}" direction="rtl">${RLM}${esc(text)}</text>`;
   const rect = (b: Box, r: number, fill: string, op: number, stroke = "none", sop = 1, sw = 2, extra = "") =>
@@ -150,11 +190,11 @@ function overlaySvg(img: ListingImage, a: Assets, s: ReturnType<typeof stack>) {
   const logoW = L.logo.w - 48, logoH = (logoW * a.logoH) / a.logoW;
   const headline = fit(img.headline, 22);
   const headSize = headline.length <= 10 ? L.head.sizes[0] : headline.length <= 16 ? L.head.sizes[1] : L.head.sizes[2];
-  const place = fit(img.place, 40);
+  const place = fit(img.place, post ? 40 : 46);
   const pin = (x: number, y: number) => `<g transform="translate(${x},${y})"><path d="M0 0C-11 0-18 8-18 17C-18 30 0 44 0 44S18 30 18 17C18 8 11 0 0 0Z" fill="${MINT}"/><circle cx="0" cy="17" r="6.5" fill="#142747"/></g>`;
   const pinX = L.place.anchor === "end" ? L.place.x + 32 : L.place.x + tw(place, L.place.size) * 0.42 + 20;
   const valueSize = s.cells.length > 2 ? L.cell.valueSize[0] : L.cell.valueSize[1];
-  const cellIcon = 0.82;
+  const cellIcon = post ? 0.82 : 0.68;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   <defs>
@@ -185,7 +225,7 @@ function overlaySvg(img: ListingImage, a: Assets, s: ReturnType<typeof stack>) {
   ${rect(s.panel, s.panel.r, "#1C3152", 0.72, "#5F8F9A", 0.75, 2)}
   ${rect(s.panel, s.panel.r, "url(#shine)", 1)}
   ${hGlow(s.panel.x + s.panel.w / 2, s.panel.y, s.panel.w * 0.42)}
-  ${s.panel.h > 300 ? `${vGlow(s.panel.x, s.panel.y + s.panel.h * 0.62, 170)}${vGlow(s.panel.x + s.panel.w, s.panel.y + s.panel.h * 0.62, 170)}` : ""}
+  ${s.panel.h > 300 && post ? `${vGlow(s.panel.x, s.panel.y + s.panel.h * 0.62, 170)}${vGlow(s.panel.x + s.panel.w, s.panel.y + s.panel.h * 0.62, 170)}` : ""}
   ${s.cells.map((b, i) => {
     const c = img.cells[i]!;
     return `${rect({ x: b.x + 4, y: b.y + 8, w: b.w - 8, h: b.h }, 22, "#020C1C", 0.35, "none", 1, 0, 'filter="url(#drop)"')}
@@ -204,12 +244,12 @@ function overlaySvg(img: ListingImage, a: Assets, s: ReturnType<typeof stack>) {
   ${hGlow(s.price.x + s.price.w / 2, s.price.y, s.price.w * 0.41)}
   ${hGlow(s.price.x + s.price.w / 2, s.price.y + s.price.h, s.price.w * 0.56)}
   ${img.priceLabel
-    ? `${T(W / 2, s.price.y + L.price.label, 30, 800, "#71B6AB", img.priceLabel)}
-  ${T(W / 2, s.price.y + (img.payment ? L.price.label + (L.price.payment - L.price.label) * 0.62 : s.price.h / 2 + L.price.price[0] * 0.55), img.price.length > 16 ? L.price.price[1] : L.price.price[0], 800, WHITE, img.price)}
-  ${img.payment ? T(W / 2, s.price.y + L.price.payment, 27, 600, SOFT_MINT, fit(img.payment, 34)) : ""}`
-    : T(W / 2, s.price.y + s.price.h / 2 + 14, 40, 800, WHITE, img.price)}
+    ? `${T(s.cx, s.price.y + L.price.label, post ? 30 : 26, 800, "#71B6AB", img.priceLabel)}
+  ${T(s.cx, s.price.y + (img.payment ? L.price.label + (L.price.payment - L.price.label) * 0.62 : s.price.h / 2 + L.price.price[0] * 0.55), img.price.length > 16 ? L.price.price[1] : L.price.price[0], 800, WHITE, img.price)}
+  ${img.payment ? T(s.cx, s.price.y + L.price.payment, post ? 27 : 23, 600, SOFT_MINT, fit(img.payment, 34)) : ""}`
+    : T(s.cx, s.price.y + s.price.h / 2 + 14, post ? 40 : 34, 800, WHITE, img.price)}
 
-  ${L.code && img.code ? T(W / 2, L.code.y, L.code.size, 800, "#6BC2AE", img.code) : ""}
+  ${L.code && img.code ? T(s.cx, s.codeY, L.code.size, 800, "#6BC2AE", img.code) : ""}
   ${L.tagline ? T(W / 2, L.tagline.y, L.tagline.size, 600, "#E8EEF4", "عقارك الصح.. بقيمته الصح", "middle", 0.82) : ""}
 </svg>`;
 }
@@ -221,10 +261,10 @@ const b64 = (u: Uint8Array) => {
 };
 
 /** The image's pixels (RGBA). Shared by the server and the sample script. */
-export function composeListingImage(R: Resvg, img: ListingImage, a: Assets): Uint8Array {
-  const L = POST;
-  const W = IMAGE_W, H = IMAGE_H;
-  const s = stack(img, L);
+export function composeListingImage(R: Resvg, img: ListingImage, size: ImageSize, a: Assets): Uint8Array {
+  const L = LAYOUT[size];
+  const { w: W, h: H } = IMAGE_DIM[size];
+  const s = stack(img, L, W);
   const canvas = Uint8Array.from(new R(backgroundSvg(W, H)).render().pixels);
   // Glass: the background under the panels is swapped for a blurred copy.
   const soft = blur(canvas, W, H, 16);
@@ -234,7 +274,7 @@ export function composeListingImage(R: Resvg, img: ListingImage, a: Assets): Uin
     if (!m) continue;
     for (let k = 0; k < 3; k++) canvas[i + k] = soft[i + k]! * m + canvas[i + k]! * (1 - m);
   }
-  const o = new R(overlaySvg(img, a, s), { font: { fontBuffers: a.fonts, defaultFontFamily: "Cairo", loadSystemFonts: false } }).render().pixels;
+  const o = new R(overlaySvg(img, size, a, s), { font: { fontBuffers: a.fonts, defaultFontFamily: "Cairo", loadSystemFonts: false } }).render().pixels;
   for (let i = 0; i < canvas.length; i += 4) {
     const al = o[i + 3]! / 255;
     canvas[i + 3] = 255;
@@ -261,9 +301,10 @@ function loadAssets(origin: string) {
 }
 
 /** The finished image as JPEG bytes. */
-export async function renderListingImage(img: ListingImage, origin: string): Promise<Uint8Array> {
+export async function renderListingImage(img: ListingImage, size: ImageSize, origin: string): Promise<Uint8Array> {
   const [e, a] = await Promise.all([engines(), loadAssets(origin)]);
-  const canvas = composeListingImage(e.Resvg, img, a);
-  const jpeg = await e.encodeJpeg({ data: new Uint8ClampedArray(canvas.buffer), width: IMAGE_W, height: IMAGE_H, colorSpace: "srgb" } as ImageData);
+  const canvas = composeListingImage(e.Resvg, img, size, a);
+  const { w, h } = IMAGE_DIM[size];
+  const jpeg = await e.encodeJpeg({ data: new Uint8ClampedArray(canvas.buffer), width: w, height: h, colorSpace: "srgb" } as ImageData);
   return new Uint8Array(jpeg);
 }
