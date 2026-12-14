@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageShell, Avatar, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 import { Gallery, PlaceMap } from "@/components/site/Gallery";
 import { PropertyCard } from "@/components/site/Sections";
-import { formatPrice, toProperty, unitCodeOf, waLink, withUnitCode } from "@/components/site/data";
+import { formatPrice, toPropertyWith, unitCodeOf, waLink, withUnitCode } from "@/components/site/data";
 import { UNIT_STATUS, compoundCover, compoundWhere, developerLabel, fetchCompound, isReady, type CompoundUnitRow } from "@/components/site/compounds";
 import { InstallmentCalc, ShareButton } from "@/components/site/CustomerTools";
 import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -157,7 +157,7 @@ function CompoundPage() {
             <div className="mt-8">
               <h2 className="text-lg font-extrabold text-primary">{t("عروض إعادة البيع والإيجار في الكمبوند")}</h2>
               <p className="text-xs text-muted-foreground">{t("وحدات معروضة من الوسطاء والملاك المسجلين على فاليو عقار.")}</p>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2">{resale.map((p) => <PropertyCard key={p.id} p={toProperty(p)} />)}</div>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">{resale.map((p) => <PropertyCard key={p.id} p={toPropertyWith(p, images)} />)}</div>
             </div>
           )}
           {c.lat != null && c.lng != null && <PlaceMap lat={c.lat} lng={c.lng} label={t("موقع الكمبوند على الخريطة")} />}

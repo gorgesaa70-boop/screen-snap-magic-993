@@ -7,8 +7,9 @@ import { t, useLang } from "@/lib/i18n";
 import { COMPARE_MAX, removeCompare, useCompareIds } from "@/lib/compare";
 import { PageShell, btnOutline } from "@/components/site/ui";
 import { ShareButton } from "@/components/site/CustomerTools";
-import { FINISHING_LABEL, PRICE_UNIT_LABEL, PURPOSE_LABEL, formatDate, formatPrice, toProperty, type Property } from "@/components/site/data";
+import { FINISHING_LABEL, PRICE_UNIT_LABEL, PURPOSE_LABEL, formatDate, formatPrice, toPropertyWith, type Property } from "@/components/site/data";
 import { thumb } from "@/lib/images";
+import { parentPhotosFor } from "@/components/site/parent-photos";
 
 export const Route = createFileRoute("/compare")({
   head: () => ({ meta: [{ title: "مقارنة الوحدات | فاليو عقار" }, { name: "robots", content: "noindex" }] }),
@@ -52,7 +53,8 @@ function ComparePage() {
     queryFn: async () => {
       const { data, error } = await supabase.from("properties").select("*").in("id", ids);
       if (error) throw error;
-      const found = new Map(data.map((r) => [r.id, toProperty(r)]));
+      const photos = await parentPhotosFor(data);
+      const found = new Map(data.map((r) => [r.id, toPropertyWith(r, photos.get(r.id))]));
       return ids.flatMap((id) => { const p = found.get(id); return p ? [p] : []; });
     },
   });

@@ -16,7 +16,8 @@ import { Gallery, PlaceMap } from "@/components/site/Gallery";
 import { getAttribution } from "@/lib/attribution";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell, Avatar, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
-import { PURPOSE_LABEL, PRICE_UNIT_LABEL, FURNISHED_LABEL, FINISHING_LABEL, type Property, ACCOUNT_LABEL, formatPrice, formatDate, toProperty, waLink, listingMessage, WHATSAPP_NUMBER, withContacts, type PublicBroker } from "@/components/site/data";
+import { PURPOSE_LABEL, PRICE_UNIT_LABEL, FURNISHED_LABEL, FINISHING_LABEL, type Property, ACCOUNT_LABEL, formatPrice, formatDate, toPropertyWith, waLink, listingMessage, WHATSAPP_NUMBER, withContacts, type PublicBroker } from "@/components/site/data";
+import { parentPhotosFor } from "@/components/site/parent-photos";
 import { AlertButton, FavoriteButton, ShareButton, VerifiedBadge } from "@/components/site/CustomerTools";
 import { PropertyCard } from "@/components/site/Sections";
 import { CompareButton } from "@/components/site/CompareBar";
@@ -51,6 +52,8 @@ async function fetchProperty(id: string) {
   }
   // Mall units: the mall's name and the other units, so the page says something of its own (see UnitInsight).
   let unit: UnitContext | null = null;
+  // No photo of its own: show the mall / compound photos (started now, read below; no request if it has one).
+  const parentPhotos = parentPhotosFor([data]);
   if (data.category === "mall" && data.mall_id) {
     const [mall, sibs] = await Promise.all([
       supabase.from("malls").select("id, name").eq("id", data.mall_id).maybeSingle(),
@@ -58,7 +61,7 @@ async function fetchProperty(id: string) {
     ]);
     if (mall.data) unit = { mall: mall.data, floor: data.floor, siblings: (sibs.data ?? []).map((s) => ({ ...s, price: Number(s.price), size: Number(s.size) })) };
   }
-  return { p: toProperty(data), broker, unit, sourceUrl: data.source_url, approved: data.review_status === "approved", createdAt: data.created_at,
+  return { p: toPropertyWith(data, (await parentPhotos).get(data.id)), broker, unit, sourceUrl: data.source_url, approved: data.review_status === "approved", createdAt: data.created_at,
     coBroke: { share: data.co_broke_share, ownerListing: !data.broker_id && !!data.owner_lead_id } };
 }
 

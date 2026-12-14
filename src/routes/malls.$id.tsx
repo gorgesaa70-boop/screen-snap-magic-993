@@ -95,10 +95,12 @@ function MallPage() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((u) => {
             const b = brokers.data?.find((x) => x.id === u.broker_id);
+            // A unit without its own photo shows the mall's cover.
+            const photo = u.images?.[0] || u.image_url || mallImages(m)[0];
             return (
               <div key={u.id} className="overflow-hidden rounded-2xl border bg-card shadow-card">
                 <div className="relative aspect-[4/3] bg-muted">
-                  {u.image_url ? <img src={thumb(u.image_url)} alt={u.title} loading="lazy" className="size-full object-cover" /> : <div className="grid size-full place-items-center"><Store className="size-12 text-muted-foreground" /></div>}
+                  {photo ? <img src={thumb(photo)} alt={u.title} loading="lazy" className="size-full object-cover" /> : <div className="grid size-full place-items-center"><Store className="size-12 text-muted-foreground" /></div>}
                   <span className="absolute top-3 right-3 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">{t("لل")}{t(u.status)}</span>
                   <AvailabilityBadge p={u} className="absolute top-12 right-3" />
                 </div>
