@@ -106,12 +106,6 @@ export type Database = {
       }
       app_settings: {
         Row: {
-          vaie_profiles: boolean
-          vaie_retention_days: number
-          vaie_tracking: boolean
-          vaie_ranking: boolean
-          vaie_intent: boolean
-          vaie_weights: Json
           android_url: string | null
           announce_ar: string | null
           announce_en: string | null
@@ -148,9 +142,9 @@ export type Database = {
           social_autopost: boolean
           social_categories: string[]
           social_channels: string[]
-          social_lookahead: number
           social_groups: string[]
           social_groups_since: string
+          social_lookahead: number
           social_since: string | null
           social_slots: number[]
           subscription_grace_days: number
@@ -158,6 +152,19 @@ export type Database = {
           transfer_max_companies: number
           updated_at: string
           updated_by: string | null
+          vaie_ab: NonNullable<Json>
+          vaie_also: boolean
+          vaie_intent: boolean
+          vaie_notify: boolean
+          vaie_notify_daily: number
+          vaie_notify_weekly: number
+          vaie_profiles: boolean
+          vaie_quiet_from: number
+          vaie_quiet_to: number
+          vaie_ranking: boolean
+          vaie_retention_days: number
+          vaie_tracking: boolean
+          vaie_weights: NonNullable<Json>
           wa_bot_ai: boolean
           wa_bot_enabled: boolean
           work_end_hour: number
@@ -201,9 +208,9 @@ export type Database = {
           social_autopost?: boolean
           social_categories?: string[]
           social_channels?: string[]
-          social_lookahead?: number
           social_groups?: string[]
           social_groups_since?: string
+          social_lookahead?: number
           social_since?: string | null
           social_slots?: number[]
           subscription_grace_days?: number
@@ -211,6 +218,19 @@ export type Database = {
           transfer_max_companies?: number
           updated_at?: string
           updated_by?: string | null
+          vaie_ab?: NonNullable<Json>
+          vaie_also?: boolean
+          vaie_intent?: boolean
+          vaie_notify?: boolean
+          vaie_notify_daily?: number
+          vaie_notify_weekly?: number
+          vaie_profiles?: boolean
+          vaie_quiet_from?: number
+          vaie_quiet_to?: number
+          vaie_ranking?: boolean
+          vaie_retention_days?: number
+          vaie_tracking?: boolean
+          vaie_weights?: NonNullable<Json>
           wa_bot_ai?: boolean
           wa_bot_enabled?: boolean
           work_end_hour?: number
@@ -253,9 +273,9 @@ export type Database = {
           social_autopost?: boolean
           social_categories?: string[]
           social_channels?: string[]
-          social_lookahead?: number
           social_groups?: string[]
           social_groups_since?: string
+          social_lookahead?: number
           social_since?: string | null
           social_slots?: number[]
           subscription_grace_days?: number
@@ -263,6 +283,19 @@ export type Database = {
           transfer_max_companies?: number
           updated_at?: string
           updated_by?: string | null
+          vaie_ab?: NonNullable<Json>
+          vaie_also?: boolean
+          vaie_intent?: boolean
+          vaie_notify?: boolean
+          vaie_notify_daily?: number
+          vaie_notify_weekly?: number
+          vaie_profiles?: boolean
+          vaie_quiet_from?: number
+          vaie_quiet_to?: number
+          vaie_ranking?: boolean
+          vaie_retention_days?: number
+          vaie_tracking?: boolean
+          vaie_weights?: NonNullable<Json>
           wa_bot_ai?: boolean
           wa_bot_enabled?: boolean
           work_end_hour?: number
@@ -427,6 +460,7 @@ export type Database = {
           suspended_at: string | null
           updated_at: string
           user_id: string | null
+          valunivo_sync: boolean
           whatsapp: string | null
         }
         ComputedFields: never
@@ -459,6 +493,7 @@ export type Database = {
           suspended_at?: string | null
           updated_at?: string
           user_id?: string | null
+          valunivo_sync: boolean
           whatsapp?: string | null
         }
         Update: {
@@ -490,6 +525,7 @@ export type Database = {
           suspended_at?: string | null
           updated_at?: string
           user_id?: string | null
+          valunivo_sync?: boolean
           whatsapp?: string | null
         }
         Relationships: [
@@ -1363,6 +1399,88 @@ export type Database = {
           },
         ]
       }
+      home_ads: {
+        Row: {
+          bg_color: string | null
+          bg_image: string | null
+          body_ar: string | null
+          body_en: string | null
+          card_lines_ar: string[]
+          card_lines_en: string[]
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          highlight_ar: string | null
+          highlight_en: string | null
+          id: string
+          is_active: boolean
+          link_url: string | null
+          logo_url: string | null
+          main_image: string | null
+          replay_seconds: number
+          side_images: string[]
+          sort_order: number
+          starts_at: string | null
+          strip_images: string[]
+          title_ar: string
+          title_en: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bg_color?: string | null
+          bg_image?: string | null
+          body_ar?: string | null
+          body_en?: string | null
+          card_lines_ar?: string[]
+          card_lines_en?: string[]
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          highlight_ar?: string | null
+          highlight_en?: string | null
+          id?: string
+          is_active?: boolean
+          link_url?: string | null
+          logo_url?: string | null
+          main_image?: string | null
+          replay_seconds?: number
+          side_images?: string[]
+          sort_order?: number
+          starts_at?: string | null
+          strip_images?: string[]
+          title_ar: string
+          title_en?: string | null
+          updated_at?: string
+        }
+        Update: {
+          bg_color?: string | null
+          bg_image?: string | null
+          body_ar?: string | null
+          body_en?: string | null
+          card_lines_ar?: string[]
+          card_lines_en?: string[]
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          highlight_ar?: string | null
+          highlight_en?: string | null
+          id?: string
+          is_active?: boolean
+          link_url?: string | null
+          logo_url?: string | null
+          main_image?: string | null
+          replay_seconds?: number
+          side_images?: string[]
+          sort_order?: number
+          starts_at?: string | null
+          strip_images?: string[]
+          title_ar?: string
+          title_en?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       industrial_activities: {
         Row: {
           created_at: string
@@ -1840,12 +1958,6 @@ export type Database = {
       }
       leads: {
         Row: {
-          device: string | null
-          intent_score: number | null
-          intent_confidence: string | null
-          intent_reasons: Json
-          intent_at: string | null
-          intent_notified_at: string | null
           admin_queue_at: string | null
           admin_queue_reason: string | null
           ai_score: number | null
@@ -1868,6 +1980,7 @@ export type Database = {
           created_by: string | null
           customer_id: string | null
           details: string | null
+          device: string | null
           external_ref: string | null
           first_broker_id: string | null
           first_referred_at: string | null
@@ -1876,6 +1989,11 @@ export type Database = {
           first_response_outcome: string | null
           follow_up_at: string | null
           id: string
+          intent_at: string | null
+          intent_confidence: string | null
+          intent_notified_at: string | null
+          intent_reasons: NonNullable<Json>
+          intent_score: number | null
           kind: string
           lead_no: number
           lost_reason: string | null
@@ -1895,6 +2013,7 @@ export type Database = {
           referred_at: string | null
           reminded_follow_up_at: string | null
           reminded_visit_at: string | null
+          route_pool: string[] | null
           routed_rule_id: string | null
           size_m2: number | null
           sla_alerted_at: string | null
@@ -1906,6 +2025,7 @@ export type Database = {
           transfer_deadline_at: string | null
           updated_at: string
           utm: Json | null
+          valunivo_sync: boolean
           via_broker_id: string | null
           visit_at: string | null
           wanted_lead_id: string | null
@@ -1915,12 +2035,18 @@ export type Database = {
           lead_chat_enabled: boolean | null
           lead_title: string | null
           next_transfer_company: string | null
+          vaie_lead_targets: string[] | null
+          valunivo_lead_account: string | null
+          valunivo_lead_payload: Json | null
           wanted_is_open: boolean | null
         }
         ComputedFields:
           | "lead_chat_enabled"
           | "lead_title"
           | "next_transfer_company"
+          | "vaie_lead_targets"
+          | "valunivo_lead_account"
+          | "valunivo_lead_payload"
           | "wanted_is_open"
         Insert: {
           admin_queue_at?: string | null
@@ -1945,6 +2071,7 @@ export type Database = {
           created_by?: string | null
           customer_id?: string | null
           details?: string | null
+          device?: string | null
           external_ref?: string | null
           first_broker_id?: string | null
           first_referred_at?: string | null
@@ -1953,6 +2080,11 @@ export type Database = {
           first_response_outcome?: string | null
           follow_up_at?: string | null
           id?: string
+          intent_at?: string | null
+          intent_confidence?: string | null
+          intent_notified_at?: string | null
+          intent_reasons?: NonNullable<Json>
+          intent_score?: number | null
           kind?: string
           lead_no?: never
           lost_reason?: string | null
@@ -1972,6 +2104,7 @@ export type Database = {
           referred_at?: string | null
           reminded_follow_up_at?: string | null
           reminded_visit_at?: string | null
+          route_pool?: string[] | null
           routed_rule_id?: string | null
           size_m2?: number | null
           sla_alerted_at?: string | null
@@ -1983,6 +2116,7 @@ export type Database = {
           transfer_deadline_at?: string | null
           updated_at?: string
           utm?: Json | null
+          valunivo_sync?: boolean
           via_broker_id?: string | null
           visit_at?: string | null
           wanted_lead_id?: string | null
@@ -2013,6 +2147,7 @@ export type Database = {
           created_by?: string | null
           customer_id?: string | null
           details?: string | null
+          device?: string | null
           external_ref?: string | null
           first_broker_id?: string | null
           first_referred_at?: string | null
@@ -2021,6 +2156,11 @@ export type Database = {
           first_response_outcome?: string | null
           follow_up_at?: string | null
           id?: string
+          intent_at?: string | null
+          intent_confidence?: string | null
+          intent_notified_at?: string | null
+          intent_reasons?: NonNullable<Json>
+          intent_score?: number | null
           kind?: string
           lead_no?: never
           lost_reason?: string | null
@@ -2040,6 +2180,7 @@ export type Database = {
           referred_at?: string | null
           reminded_follow_up_at?: string | null
           reminded_visit_at?: string | null
+          route_pool?: string[] | null
           routed_rule_id?: string | null
           size_m2?: number | null
           sla_alerted_at?: string | null
@@ -2051,6 +2192,7 @@ export type Database = {
           transfer_deadline_at?: string | null
           updated_at?: string
           utm?: Json | null
+          valunivo_sync?: boolean
           via_broker_id?: string | null
           visit_at?: string | null
           wanted_lead_id?: string | null
@@ -2353,6 +2495,57 @@ export type Database = {
           {
             foreignKeyName: "malls_developer_id_fkey"
             columns: ["developer_id"]
+            isOneToOne: false
+            referencedRelation: "brokers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_routes: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          last_member_id: string | null
+          last_routed_at: string | null
+          member_ids: string[]
+          mode: string
+          scope_id: string | null
+          scope_kind: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          last_member_id?: string | null
+          last_routed_at?: string | null
+          member_ids: string[]
+          mode?: string
+          scope_id?: string | null
+          scope_kind: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          last_member_id?: string | null
+          last_routed_at?: string | null
+          member_ids?: string[]
+          mode?: string
+          scope_id?: string | null
+          scope_kind?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_routes_company_id_fkey"
+            columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "brokers"
             referencedColumns: ["id"]
@@ -4183,6 +4376,62 @@ export type Database = {
           },
         ]
       }
+      shared_alerts: {
+        Row: {
+          created_at: string
+          kind: string
+          phone: string
+          request_id: string
+          unit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          phone: string
+          request_id: string
+          unit_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          phone?: string
+          request_id?: string
+          unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_alerts_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "shared_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_alerts_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "shared_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shared_open_notified: {
+        Row: {
+          notified_at: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          notified_at?: string
+          phone: string
+        }
+        Update: {
+          notified_at?: string
+          phone?: string
+        }
+        Relationships: []
+      }
       shared_rent_payments: {
         Row: {
           amount: number
@@ -4225,82 +4474,118 @@ export type Database = {
           },
         ]
       }
+      shared_request_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          request_id: string
+          sender: string
+          sender_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          request_id: string
+          sender: string
+          sender_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+          sender?: string
+          sender_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_request_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "shared_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shared_requests: {
         Row: {
-          move_in: string | null
-          owner_id: string | null
-          owner_reminded_at: string | null
-          owner_replied_at: string | null
-          owner_stage: string | null
-          shift: string | null
-          stay: string | null
-          workplace: string | null
           admin_notes: string | null
           budget: number | null
           created_at: string
           customer_id: string | null
           gender: string | null
           id: string
+          move_in: string | null
           name: string
           near: string | null
+          owner_id: string | null
+          owner_reminded_at: string | null
+          owner_replied_at: string | null
+          owner_stage: string | null
           people: number | null
           phone: string
           request_no: number
+          shift: string | null
           stage: string
+          stay: string | null
           unit_id: string | null
           updated_at: string
           who: string
+          workplace: string | null
         }
         ComputedFields: never
         Insert: {
-          move_in?: string | null
-          owner_id?: string | null
-          owner_reminded_at?: string | null
-          owner_replied_at?: string | null
-          owner_stage?: string | null
-          shift?: string | null
-          stay?: string | null
-          workplace?: string | null
           admin_notes?: string | null
           budget?: number | null
           created_at?: string
           customer_id?: string | null
           gender?: string | null
           id?: string
+          move_in?: string | null
           name: string
           near?: string | null
+          owner_id?: string | null
+          owner_reminded_at?: string | null
+          owner_replied_at?: string | null
+          owner_stage?: string | null
           people?: number | null
           phone: string
           request_no?: never
+          shift?: string | null
           stage?: string
+          stay?: string | null
           unit_id?: string | null
           updated_at?: string
           who?: string
+          workplace?: string | null
         }
         Update: {
-          move_in?: string | null
-          owner_id?: string | null
-          owner_reminded_at?: string | null
-          owner_replied_at?: string | null
-          owner_stage?: string | null
-          shift?: string | null
-          stay?: string | null
-          workplace?: string | null
           admin_notes?: string | null
           budget?: number | null
           created_at?: string
           customer_id?: string | null
           gender?: string | null
           id?: string
+          move_in?: string | null
           name?: string
           near?: string | null
+          owner_id?: string | null
+          owner_reminded_at?: string | null
+          owner_replied_at?: string | null
+          owner_stage?: string | null
           people?: number | null
           phone?: string
           request_no?: never
+          shift?: string | null
           stage?: string
+          stay?: string | null
           unit_id?: string | null
           updated_at?: string
           who?: string
+          workplace?: string | null
         }
         Relationships: [
           {
@@ -4376,12 +4661,12 @@ export type Database = {
           area: string | null
           created_at: string
           deposit: number | null
+          description: string | null
           featured_until: string | null
           free_places: number | null
-          includes: string[]
-          description: string | null
           gender: string
           id: string
+          includes: string[]
           is_active: boolean
           kind: string
           monthly_price: number
@@ -4402,12 +4687,12 @@ export type Database = {
           area?: string | null
           created_at?: string
           deposit?: number | null
+          description?: string | null
           featured_until?: string | null
           free_places?: number | null
-          includes?: string[]
-          description?: string | null
           gender: string
           id?: string
+          includes?: string[]
           is_active?: boolean
           kind?: string
           monthly_price: number
@@ -4427,12 +4712,12 @@ export type Database = {
           area?: string | null
           created_at?: string
           deposit?: number | null
+          description?: string | null
           featured_until?: string | null
           free_places?: number | null
-          includes?: string[]
-          description?: string | null
           gender?: string
           id?: string
+          includes?: string[]
           is_active?: boolean
           kind?: string
           monthly_price?: number
@@ -4445,88 +4730,6 @@ export type Database = {
           review_status?: string
           title?: string
           total_places?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      home_ads: {
-        Row: {
-          id: string
-          is_active: boolean
-          sort_order: number
-          starts_at: string | null
-          ends_at: string | null
-          logo_url: string | null
-          title_ar: string
-          title_en: string | null
-          highlight_ar: string | null
-          highlight_en: string | null
-          body_ar: string | null
-          bg_color: string | null
-          bg_image: string | null
-          body_en: string | null
-          card_lines_ar: string[]
-          card_lines_en: string[]
-          link_url: string | null
-          replay_seconds: number
-          main_image: string | null
-          side_images: string[]
-          strip_images: string[]
-          created_by: string | null
-          created_at: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          is_active?: boolean
-          sort_order?: number
-          starts_at?: string | null
-          ends_at?: string | null
-          logo_url?: string | null
-          title_ar: string
-          title_en?: string | null
-          highlight_ar?: string | null
-          highlight_en?: string | null
-          body_ar?: string | null
-          bg_color?: string | null
-          bg_image?: string | null
-          body_en?: string | null
-          card_lines_ar?: string[]
-          card_lines_en?: string[]
-          link_url?: string | null
-          replay_seconds?: number
-          main_image?: string | null
-          side_images?: string[]
-          strip_images?: string[]
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          is_active?: boolean
-          sort_order?: number
-          starts_at?: string | null
-          ends_at?: string | null
-          logo_url?: string | null
-          title_ar?: string
-          title_en?: string | null
-          highlight_ar?: string | null
-          highlight_en?: string | null
-          body_ar?: string | null
-          bg_color?: string | null
-          bg_image?: string | null
-          body_en?: string | null
-          card_lines_ar?: string[]
-          card_lines_en?: string[]
-          link_url?: string | null
-          replay_seconds?: number
-          main_image?: string | null
-          side_images?: string[]
-          strip_images?: string[]
-          created_by?: string | null
-          created_at?: string
           updated_at?: string
         }
         Relationships: []
@@ -4564,67 +4767,67 @@ export type Database = {
       }
       social_posts: {
         Row: {
-          group_id: string | null
-          group_type: string | null
-          instant: boolean
-          kind: string
-          label: string | null
-          unit_id: string | null
           attempts: number
           caption: string | null
           card_url: string | null
           created_at: string
           error: string | null
+          group_id: string | null
+          group_type: string | null
           id: string
+          instant: boolean
+          kind: string
+          label: string | null
           next_attempt_at: string
           posted_at: string | null
           property_id: string | null
           results: NonNullable<Json>
           scheduled_for: string | null
           status: string
+          unit_id: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          group_id?: string | null
-          group_type?: string | null
-          instant?: boolean
-          kind?: string
-          label?: string | null
-          unit_id?: string | null
           attempts?: number
           caption?: string | null
           card_url?: string | null
           created_at?: string
           error?: string | null
+          group_id?: string | null
+          group_type?: string | null
           id?: string
+          instant?: boolean
+          kind?: string
+          label?: string | null
           next_attempt_at?: string
           posted_at?: string | null
           property_id?: string | null
           results?: NonNullable<Json>
           scheduled_for?: string | null
           status?: string
+          unit_id?: string | null
           updated_at?: string
         }
         Update: {
-          group_id?: string | null
-          group_type?: string | null
-          instant?: boolean
-          kind?: string
-          label?: string | null
-          unit_id?: string | null
           attempts?: number
           caption?: string | null
           card_url?: string | null
           created_at?: string
           error?: string | null
+          group_id?: string | null
+          group_type?: string | null
           id?: string
+          instant?: boolean
+          kind?: string
+          label?: string | null
           next_attempt_at?: string
           posted_at?: string | null
-          property_id?: string
+          property_id?: string | null
           results?: NonNullable<Json>
           scheduled_for?: string | null
           status?: string
+          unit_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -4789,6 +4992,98 @@ export type Database = {
           },
         ]
       }
+      user_events: {
+        Row: {
+          created_at: string
+          device: string
+          event: string
+          id: number
+          item_id: string | null
+          item_kind: string
+          user_id: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device: string
+          event: string
+          id?: never
+          item_id?: string | null
+          item_kind: string
+          user_id?: string | null
+          value?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          device?: string
+          event?: string
+          id?: never
+          item_id?: string | null
+          item_kind?: string
+          user_id?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      user_interest_profiles: {
+        Row: {
+          areas: NonNullable<Json>
+          device: string | null
+          events_30d: number
+          finishing: NonNullable<Json>
+          key: string
+          kinds: NonNullable<Json>
+          last_event_at: string | null
+          pay: NonNullable<Json>
+          price_high: number | null
+          price_low: number | null
+          purposes: NonNullable<Json>
+          recent: NonNullable<Json>
+          stage: string
+          types: NonNullable<Json>
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          areas?: NonNullable<Json>
+          device?: string | null
+          events_30d?: number
+          finishing?: NonNullable<Json>
+          key: string
+          kinds?: NonNullable<Json>
+          last_event_at?: string | null
+          pay?: NonNullable<Json>
+          price_high?: number | null
+          price_low?: number | null
+          purposes?: NonNullable<Json>
+          recent?: NonNullable<Json>
+          stage?: string
+          types?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          areas?: NonNullable<Json>
+          device?: string | null
+          events_30d?: number
+          finishing?: NonNullable<Json>
+          key?: string
+          kinds?: NonNullable<Json>
+          last_event_at?: string | null
+          pay?: NonNullable<Json>
+          price_high?: number | null
+          price_low?: number | null
+          purposes?: NonNullable<Json>
+          recent?: NonNullable<Json>
+          stage?: string
+          types?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -4808,6 +5103,429 @@ export type Database = {
         }
         Relationships: []
       }
+      vaie_also: {
+        Row: {
+          item_id: string
+          other_id: string
+          rnk: number
+          score: number
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: string
+          other_id: string
+          rnk: number
+          score: number
+        }
+        Update: {
+          item_id?: string
+          other_id?: string
+          rnk?: number
+          score?: number
+        }
+        Relationships: []
+      }
+      vaie_daily: {
+        Row: {
+          accepted: number
+          bad: number
+          bot: number
+          day: string
+          flood: number
+          repeat: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepted?: number
+          bad?: number
+          bot?: number
+          day: string
+          flood?: number
+          repeat?: number
+        }
+        Update: {
+          accepted?: number
+          bad?: number
+          bot?: number
+          day?: string
+          flood?: number
+          repeat?: number
+        }
+        Relationships: []
+      }
+      vaie_notify_log: {
+        Row: {
+          id: number
+          item_id: string
+          kind: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          item_id: string
+          kind: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: never
+          item_id?: string
+          kind?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vaie_notify_queue: {
+        Row: {
+          created_at: string
+          id: number
+          item_id: string
+          kind: string
+          message: string
+          title: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          item_id: string
+          kind: string
+          message: string
+          title: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          item_id?: string
+          kind?: string
+          message?: string
+          title?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vaie_optouts: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vaie_popular: {
+        Row: {
+          item_id: string
+          score: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: string
+          score: number
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          score?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      vaie_state: {
+        Row: {
+          at: string | null
+          key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string | null
+          key: string
+          updated_at?: string
+        }
+        Update: {
+          at?: string | null
+          key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      vaie_weight_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          note: string | null
+          weights: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          note?: string | null
+          weights: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          note?: string | null
+          weights?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      valunivo_catalog: {
+        Row: {
+          hash: string
+          kind: string
+          parent_id: string | null
+          ref_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          hash: string
+          kind: string
+          parent_id?: string | null
+          ref_id: string
+          sent_at?: string
+        }
+        Update: {
+          hash?: string
+          kind?: string
+          parent_id?: string | null
+          ref_id?: string
+          sent_at?: string
+        }
+        Relationships: []
+      }
+      valunivo_config: {
+        Row: {
+          active: boolean
+          id: number
+          key: string | null
+          pull_after: number
+          pull_error: string | null
+          pulled_at: string | null
+          updated_at: string
+          updated_by: string | null
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          id?: number
+          key?: string | null
+          pull_after?: number
+          pull_error?: string | null
+          pulled_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          url?: string
+        }
+        Update: {
+          active?: boolean
+          id?: number
+          key?: string | null
+          pull_after?: number
+          pull_error?: string | null
+          pulled_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          url?: string
+        }
+        Relationships: []
+      }
+      valunivo_hidden: {
+        Row: {
+          at: string
+          property_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          property_id: string
+        }
+        Update: {
+          at?: string
+          property_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "valunivo_hidden_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      valunivo_inbound: {
+        Row: {
+          at: string | null
+          data: NonNullable<Json>
+          id: number
+          kind: string
+          received_at: string
+          ref: string
+          result: string
+          state: string | null
+          target: string | null
+          target_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string | null
+          data?: NonNullable<Json>
+          id: number
+          kind: string
+          received_at?: string
+          ref: string
+          result: string
+          state?: string | null
+          target?: string | null
+          target_id?: string | null
+        }
+        Update: {
+          at?: string | null
+          data?: NonNullable<Json>
+          id?: number
+          kind?: string
+          received_at?: string
+          ref?: string
+          result?: string
+          state?: string | null
+          target?: string | null
+          target_id?: string | null
+        }
+        Relationships: []
+      }
+      valunivo_links: {
+        Row: {
+          va_id: string
+          valunivo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          va_id: string
+          valunivo_id: string
+        }
+        Update: {
+          va_id?: string
+          valunivo_id?: string
+        }
+        Relationships: []
+      }
+      valunivo_pulls: {
+        Row: {
+          after: number
+          created_at: string
+          request_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          after: number
+          created_at?: string
+          request_id: number
+        }
+        Update: {
+          after?: number
+          created_at?: string
+          request_id?: number
+        }
+        Relationships: []
+      }
+      valunivo_queue: {
+        Row: {
+          kind: string
+          queued_at: string
+          ref_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          queued_at?: string
+          ref_id: string
+        }
+        Update: {
+          kind?: string
+          queued_at?: string
+          ref_id?: string
+        }
+        Relationships: []
+      }
+      valunivo_sends: {
+        Row: {
+          alerted: boolean
+          answer: string | null
+          attempts: number
+          checked_at: string | null
+          created_at: string
+          error: string | null
+          http_status: number | null
+          id: number
+          kind: string
+          label: string | null
+          payload: NonNullable<Json>
+          ref_id: string | null
+          request_id: number | null
+          sent_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          alerted?: boolean
+          answer?: string | null
+          attempts?: number
+          checked_at?: string | null
+          created_at?: string
+          error?: string | null
+          http_status?: number | null
+          id?: never
+          kind: string
+          label?: string | null
+          payload: NonNullable<Json>
+          ref_id?: string | null
+          request_id?: number | null
+          sent_at?: string
+          status?: string
+        }
+        Update: {
+          alerted?: boolean
+          answer?: string | null
+          attempts?: number
+          checked_at?: string | null
+          created_at?: string
+          error?: string | null
+          http_status?: number | null
+          id?: never
+          kind?: string
+          label?: string | null
+          payload?: NonNullable<Json>
+          ref_id?: string | null
+          request_id?: number | null
+          sent_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       wa_conversations: {
         Row: {
           bot_paused_until: string | null
@@ -4821,6 +5539,8 @@ export type Database = {
           owner_alerted_at: string | null
           owner_assigned_at: string | null
           owner_broker_id: string | null
+          owner_member_id: string | null
+          owner_pool: string[] | null
           owner_property_id: string | null
           owner_replied_at: string | null
           owner_unit_id: string | null
@@ -4843,6 +5563,8 @@ export type Database = {
           owner_alerted_at?: string | null
           owner_assigned_at?: string | null
           owner_broker_id?: string | null
+          owner_member_id?: string | null
+          owner_pool?: string[] | null
           owner_property_id?: string | null
           owner_replied_at?: string | null
           owner_unit_id?: string | null
@@ -4864,6 +5586,8 @@ export type Database = {
           owner_alerted_at?: string | null
           owner_assigned_at?: string | null
           owner_broker_id?: string | null
+          owner_member_id?: string | null
+          owner_pool?: string[] | null
           owner_property_id?: string | null
           owner_replied_at?: string | null
           owner_unit_id?: string | null
@@ -4886,6 +5610,13 @@ export type Database = {
             columns: ["owner_broker_id"]
             isOneToOne: false
             referencedRelation: "brokers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wa_conversations_owner_member_id_fkey"
+            columns: ["owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "company_members"
             referencedColumns: ["id"]
           },
           {
@@ -5157,6 +5888,7 @@ export type Database = {
           suspended_at: string | null
           updated_at: string
           user_id: string | null
+          valunivo_sync: boolean
           whatsapp: string | null
         }[]
         SetofOptions: {
@@ -5270,21 +6002,6 @@ export type Database = {
           _paid: number
         }
         Returns: undefined
-      }
-      shared_owner_reply: {
-        Args: { _message?: string; _request: string; _stage: string }
-        Returns: undefined
-      }
-      shared_send: { Args: { _body: string; _request: string }; Returns: undefined }
-      shared_thread: {
-        Args: { _request: string }
-        Returns: {
-          body: string
-          created_at: string
-          id: string
-          mine: boolean
-          sender: string
-        }[]
       }
       admin_record_shared_rent: {
         Args: {
@@ -5427,10 +6144,12 @@ export type Database = {
       can_answer_referral: { Args: { _owner: string }; Returns: boolean }
       can_edit_compound: { Args: { _compound: string }; Returns: boolean }
       can_read_investment_doc: { Args: { _folder: string }; Returns: boolean }
+      can_route_company: { Args: { _company: string }; Returns: boolean }
       can_staff_compound: { Args: { _compound: string }; Returns: boolean }
       can_upload_investment_doc: { Args: { _folder: string }; Returns: boolean }
       cancel_referral: { Args: { _id: string }; Returns: boolean }
       claim_first_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      claim_routed_lead: { Args: { _lead: string }; Returns: boolean }
       co_broke_market: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -5509,6 +6228,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_broker_account: { Args: { _user: string }; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       lead_alerts: {
         Args: Record<PropertyKey, never>
@@ -5560,6 +6280,7 @@ export type Database = {
         Args: { _kind: string; _stage: string }
         Returns: boolean
       }
+      link_my_device: { Args: { _device: string }; Returns: number }
       listing_days_for: {
         Args: { _broker: string; _owner_lead: string }
         Returns: number
@@ -5650,6 +6371,7 @@ export type Database = {
           suspended_at: string | null
           updated_at: string
           user_id: string | null
+          valunivo_sync: boolean
           whatsapp: string | null
         }[]
         SetofOptions: {
@@ -5697,6 +6419,7 @@ export type Database = {
           unread: number
         }[]
       }
+      my_interest_profile: { Args: { _device?: string }; Returns: Json }
       my_listing_freshness: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -5777,6 +6500,7 @@ export type Database = {
         Returns: Record<string, unknown>
       }
       my_permissions: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_personalization: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_phone: { Args: Record<PropertyKey, never>; Returns: string }
       my_plan_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       my_referral_payouts: {
@@ -5863,39 +6587,24 @@ export type Database = {
       my_shared_listing_requests: {
         Args: Record<PropertyKey, never>
         Returns: {
-          budget: number | null
+          budget: number
           created_at: string
-          gender: string | null
+          gender: string
           id: string
-          last_sender: string | null
+          last_sender: string
           messages: number
-          move_in: string | null
+          move_in: string
           name: string
-          near: string | null
-          owner_stage: string | null
-          people: number | null
+          near: string
+          owner_stage: string
+          people: number
           request_no: number
-          shift: string | null
-          stay: string | null
-          unit_id: string | null
-          unit_title: string | null
+          shift: string
+          stay: string
+          unit_id: string
+          unit_title: string
           who: string
-          workplace: string | null
-        }[]
-      }
-      my_shared_requests_v2: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          created_at: string
-          has_owner: boolean
-          id: string
-          last_sender: string | null
-          messages: number
-          near: string | null
-          owner_stage: string | null
-          request_no: number
-          stage: string
-          unit_title: string | null
+          workplace: string
         }[]
       }
       my_shared_requests: {
@@ -5904,6 +6613,21 @@ export type Database = {
           created_at: string
           id: string
           near: string
+          request_no: number
+          stage: string
+          unit_title: string
+        }[]
+      }
+      my_shared_requests_v2: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          has_owner: boolean
+          id: string
+          last_sender: string
+          messages: number
+          near: string
+          owner_stage: string
           request_no: number
           stage: string
           unit_title: string
@@ -5965,6 +6689,18 @@ export type Database = {
           >
           _msg: string
           _title: string
+        }
+        Returns: undefined
+      }
+      notify_route: {
+        Args: {
+          _member: string
+          _msg: string
+          _pool: string[]
+          _related: string
+          _title: string
+          _type: string
+          _url: string
         }
         Returns: undefined
       }
@@ -6119,6 +6855,10 @@ export type Database = {
           unit_type: string
         }[]
       }
+      property_route_scope: {
+        Args: { _property: string }
+        Returns: Record<string, unknown>
+      }
       rate_service_request: {
         Args: { _comment?: string; _req: string; _stars: number }
         Returns: string
@@ -6190,6 +6930,10 @@ export type Database = {
         Args: { _note?: string; _report: string }
         Returns: undefined
       }
+      route_pick: {
+        Args: { _company: string; _id: string; _kind: string }
+        Returns: Record<string, unknown>
+      }
       run_app_metrics_cleanup: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -6202,6 +6946,10 @@ export type Database = {
       run_scheduled_jobs: { Args: Record<PropertyKey, never>; Returns: Json }
       run_service_offers: { Args: Record<PropertyKey, never>; Returns: number }
       run_service_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      run_shared_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
@@ -6331,7 +7079,52 @@ export type Database = {
         Args: { _images: string[]; _mall: string }
         Returns: undefined
       }
+      set_personalization: {
+        Args: { _device?: string; _on: boolean }
+        Returns: boolean
+      }
+      shared_mask: { Args: { _t: string }; Returns: string }
       shared_notify_signups: { Args: { _send?: boolean }; Returns: number }
+      shared_owner_reply: {
+        Args: { _message?: string; _request: string; _stage: string }
+        Returns: undefined
+      }
+      shared_request_role: { Args: { _request: string }; Returns: string }
+      shared_send: {
+        Args: { _body: string; _request: string }
+        Returns: undefined
+      }
+      shared_send_alerts: {
+        Args: {
+          _kind: string
+          _u: Omit<
+            Database["public"]["Tables"]["shared_units"]["Row"],
+            Database["public"]["Tables"]["shared_units"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
+      shared_tell_customer: {
+        Args: {
+          _msg: string
+          _r: Omit<
+            Database["public"]["Tables"]["shared_requests"]["Row"],
+            Database["public"]["Tables"]["shared_requests"]["ComputedFields"]
+          >
+          _title: string
+        }
+        Returns: undefined
+      }
+      shared_thread: {
+        Args: { _request: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          mine: boolean
+          sender: string
+        }[]
+      }
       shared_unit_public: {
         Args: { _id: string }
         Returns: {
@@ -6399,6 +7192,11 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      social_daily_units: { Args: Record<PropertyKey, never>; Returns: number }
+      social_enqueue_group: {
+        Args: { _created: string; _id: string; _name: string; _type: string }
+        Returns: undefined
+      }
       social_finish: {
         Args: {
           _caption?: string
@@ -6461,26 +7259,13 @@ export type Database = {
         Args: { _device: string; _platform: string }
         Returns: undefined
       }
-      link_my_device: { Args: { _device: string }; Returns: number }
-      my_interest_profile: { Args: { _device?: string }; Returns: Json }
-      my_personalization: { Args: Record<PropertyKey, never>; Returns: boolean }
-      set_personalization: { Args: { _device?: string; _on: boolean }; Returns: boolean }
-      track_events: { Args: { _device: string; _events: Json }; Returns: number }
-      vaie_quality: { Args: { _days?: number }; Returns: Json }
-      vaie_public: { Args: Record<PropertyKey, never>; Returns: Json }
-      vaie_funnel: { Args: { _days?: number }; Returns: Json }
-      vaie_also_viewed: { Args: { _id: string }; Returns: string[] }
-      vaie_admin: { Args: never; Returns: Json }
-      vaie_admin_set: { Args: { _patch: Json }; Returns: Json }
-      vaie_weights_save: { Args: { _weights: Json; _note?: string | null }; Returns: number }
-      vaie_weights_restore: { Args: { _id: number }; Returns: number }
-      vaie_metrics: { Args: { _days?: number }; Returns: Json }
-      vaie_explain_profile: { Args: { _ref: string }; Returns: Json }
-      vaie_ab_report: { Args: never; Returns: Json }
-      vaie_ab_set: { Args: { _name: string | null; _b?: Json }; Returns: Json }
       track_app_search: {
         Args: { _device: string; _label: string; _results: number }
         Returns: undefined
+      }
+      track_events: {
+        Args: { _device: string; _events: Json }
+        Returns: number
       }
       track_listing: {
         Args: {
@@ -6502,6 +7287,129 @@ export type Database = {
         Returns: string
       }
       unregister_push_device: { Args: { _token: string }; Returns: undefined }
+      vaie_ab_report: { Args: Record<PropertyKey, never>; Returns: Json }
+      vaie_ab_set: { Args: { _b?: Json; _name: string }; Returns: Json }
+      vaie_ab_variant: {
+        Args: { _device: string; _salt: string }
+        Returns: string
+      }
+      vaie_admin: { Args: Record<PropertyKey, never>; Returns: Json }
+      vaie_admin_set: { Args: { _patch: Json }; Returns: Json }
+      vaie_also_viewed: { Args: { _id: string }; Returns: string[] }
+      vaie_check_weights: { Args: { _w: Json }; Returns: undefined }
+      vaie_event_weight: {
+        Args: { _event: string; _value: Json }
+        Returns: number
+      }
+      vaie_explain_profile: { Args: { _ref: string }; Returns: Json }
+      vaie_followers: {
+        Args: { _id: string }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      vaie_funnel: { Args: { _days?: number }; Returns: Json }
+      vaie_intent_for: {
+        Args: {
+          _at?: string
+          _device: string
+          _targets: string[]
+          _user: string
+        }
+        Returns: Json
+      }
+      vaie_lead_targets: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["leads"]["Row"],
+            Database["public"]["Tables"]["leads"]["ComputedFields"]
+          >
+        }
+        Returns: string[]
+      }
+      vaie_metrics: { Args: { _days?: number }; Returns: Json }
+      vaie_money: { Args: { _n: number }; Returns: string }
+      vaie_public: { Args: Record<PropertyKey, never>; Returns: Json }
+      vaie_quality: { Args: { _days?: number }; Returns: Json }
+      vaie_queue_followers: {
+        Args: {
+          _id: string
+          _kind: string
+          _message: string
+          _owner: string
+          _title: string
+          _url: string
+        }
+        Returns: undefined
+      }
+      vaie_queue_matches: { Args: { _limit?: number }; Returns: number }
+      vaie_refresh_also: { Args: Record<PropertyKey, never>; Returns: number }
+      vaie_refresh_intent: { Args: { _limit?: number }; Returns: number }
+      vaie_refresh_popular: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      vaie_refresh_profiles: { Args: { _limit?: number }; Returns: number }
+      vaie_run: { Args: Record<PropertyKey, never>; Returns: Json }
+      vaie_send_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      vaie_weights_restore: { Args: { _id: number }; Returns: number }
+      vaie_weights_save: {
+        Args: { _note?: string; _weights: Json }
+        Returns: number
+      }
+      valunivo_account_on: { Args: { _id: string }; Returns: boolean }
+      valunivo_accounts: { Args: Record<PropertyKey, never>; Returns: Json }
+      valunivo_apply: { Args: { _c: Json }; Returns: string }
+      valunivo_catalog_fill: { Args: { _account?: string }; Returns: number }
+      valunivo_catalog_resync: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      valunivo_catalog_run: { Args: { _limit?: number }; Returns: number }
+      valunivo_check: { Args: { _now?: string }; Returns: number }
+      valunivo_item: { Args: { _id: string; _kind: string }; Returns: Json }
+      valunivo_lead_account: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["leads"]["Row"],
+            Database["public"]["Tables"]["leads"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      valunivo_lead_payload: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["leads"]["Row"],
+            Database["public"]["Tables"]["leads"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      valunivo_post: {
+        Args: {
+          _again?: number
+          _kind: string
+          _label: string
+          _payload: Json
+          _ref: string
+        }
+        Returns: number
+      }
+      valunivo_pull_run: { Args: Record<PropertyKey, never>; Returns: number }
+      valunivo_save: {
+        Args: { _active: boolean; _key?: string; _url: string }
+        Returns: undefined
+      }
+      valunivo_set_accounts: {
+        Args: { _ids: string[]; _on: boolean }
+        Returns: number
+      }
+      valunivo_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      valunivo_test: { Args: Record<PropertyKey, never>; Returns: number }
       wa_assign_owner: {
         Args: { _phone: string; _property: string }
         Returns: string
@@ -6512,12 +7420,20 @@ export type Database = {
       }
       wa_dispatch_due: { Args: { _at?: string }; Returns: boolean }
       wa_mark_read: { Args: { _phone: string }; Returns: undefined }
+      wa_member_sees: {
+        Args: { _member: string; _pool: string[] }
+        Returns: boolean
+      }
       wa_notify_owner: {
         Args: { _msg: string; _phone: string }
         Returns: undefined
       }
       wa_notify_team: {
         Args: { _msg: string; _phone: string; _title: string }
+        Returns: undefined
+      }
+      wa_owner_assign: {
+        Args: { _id: string; _member: string }
         Returns: undefined
       }
       wa_owner_messages: {
@@ -6531,6 +7447,7 @@ export type Database = {
           status: string
         }[]
       }
+      wa_owner_take: { Args: { _id: string }; Returns: boolean }
       wa_owner_threads: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -6539,15 +7456,22 @@ export type Database = {
           is_current: boolean
           last_at: string
           last_message: string
+          member_id: string
+          member_name: string
           name: string
           phone_tail: string
           property_code: number
           property_id: string
           property_title: string
           unread: number
+          waiting: boolean
         }[]
       }
       wa_release_owner: { Args: { _phone: string }; Returns: undefined }
+      wa_route_member: {
+        Args: { _company: string; _id: string; _kind: string; _phone: string }
+        Returns: Record<string, unknown>
+      }
       wanted_board: {
         Args: Record<PropertyKey, never>
         Returns: {
