@@ -73,7 +73,7 @@ export const Route = createFileRoute("/api/public/social/dispatch")({
 
             let cardUrl = row.card_url;
             if (!cardUrl) {
-              const jpeg = post.image ? await renderListingImage(post.image, "post", origin) : await renderCard(post.card, origin);
+              const jpeg = post.image ? await renderListingImage(post.image, origin) : await renderCard(post.card, origin);
               const path = `social/${post.file}.jpg`;
               const up = await db.storage.from("media").upload(path, jpeg, { contentType: "image/jpeg", upsert: true });
               if (up.error) throw new Error(`upload: ${up.error.message}`);
