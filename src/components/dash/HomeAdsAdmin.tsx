@@ -126,16 +126,21 @@ function paneSize(q: Quad) {
   const r = (n: number) => Math.round((n * 2) / 10) * 10;
   return `${r(w)}×${r(h)}`;
 }
+/** Photos are stored at the best size (never bigger), so the ad stays light on phones. */
+function paneMax(q: Quad) {
+  const { w, h } = slotBox(q);
+  return Math.round(Math.max(w, h) * 2);
+}
 const Size = ({ children }: { children: React.ReactNode }) => <p dir="rtl" className="text-[11px] text-muted-foreground">المقاس المناسب: <span dir="ltr" className="font-bold">{children}</span> بكسل</p>;
 
 /** One photo box: upload, replace, remove. */
-function OnePhoto({ url, onChange, label, disabled, dark }: { url: string | null; onChange: (u: string | null) => void; label: string; disabled?: boolean; dark?: boolean }) {
+function OnePhoto({ url, onChange, label, disabled, dark, maxSide }: { url: string | null; onChange: (u: string | null) => void; label: string; disabled?: boolean; dark?: boolean; maxSide?: number }) {
   const [busy, setBusy] = useState(false);
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]; e.target.value = "";
     if (!file) return;
     setBusy(true);
-    try { onChange(await uploadImage(file)); } catch (err) { toast.error(err instanceof Error ? err.message : "الصورة ماترفعتش"); }
+    try { onChange(await uploadImage(file, maxSide)); } catch (err) { toast.error(err instanceof Error ? err.message : "الصورة ماترفعتش"); }
     setBusy(false);
   }
   return (
@@ -220,7 +225,7 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
             ))}
           </div>
         </div>
-        <HomeAdView key={`${previewKey}-${previewLang}`} ad={preview} lang={previewLang}
+        <HomeAdView key={previewLang} round={previewKey} ad={preview} lang={previewLang}
           onDone={() => { clearTimeout(replayTimer.current); replayTimer.current = setTimeout(() => setPreviewKey((k) => k + 1), replayMs(f)); }} />
         <p className="text-xs text-muted-foreground">المعاينة بتعيد نفسها كل {replayMs(f) / 1000} ثانية بعد ما الحركة تخلص، زي الموقع.</p>
       </div>
@@ -229,7 +234,7 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
         <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
           <div>
             <p className="mb-1 text-xs font-bold text-muted-foreground">اللوجو</p>
-            <OnePhoto url={f.logo_url} onChange={(u) => set("logo_url", u)} label="اللوجو" disabled={dis} dark />
+            <OnePhoto url={f.logo_url} onChange={(u) => set("logo_url", u)} label="اللوجو" disabled={dis} dark maxSide={600} />
             <Size>600×300</Size>
             <p className="mt-1 text-[11px] text-muted-foreground">بيظهر فوق على اليمين. PNG بخلفية شفافة، وأبيض أو فاتح لو الخلفية غامقة.</p>
           </div>
@@ -295,17 +300,17 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
         <div className="space-y-2 border-t pt-4">
           <p className="text-sm font-bold text-primary">الصور</p>
           <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
-            <div><p className="mb-1 text-xs font-bold text-muted-foreground">الصورة الكبيرة</p><OnePhoto url={f.main_image} onChange={(u) => set("main_image", u)} label="الصورة" disabled={dis} /><Size>{paneSize(MAIN_SLOT)}</Size></div>
+            <div><p className="mb-1 text-xs font-bold text-muted-foreground">الصورة الكبيرة</p><OnePhoto url={f.main_image} onChange={(u) => set("main_image", u)} label="الصورة" disabled={dis} maxSide={paneMax(MAIN_SLOT)} /><Size>{paneSize(MAIN_SLOT)}</Size></div>
             <div>
               <p className="mb-1 text-xs font-bold text-muted-foreground">الـ4 صور اللي جنبها</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[0, 1, 2, 3].map((i) => <div key={i}><OnePhoto url={f.side_images[i] || null} onChange={(u) => setAt("side_images", i, u)} label={`${i + 1}`} disabled={dis} /><Size>{paneSize(SIDE_SLOTS[i]!)}</Size></div>)}
+                {[0, 1, 2, 3].map((i) => <div key={i}><OnePhoto url={f.side_images[i] || null} onChange={(u) => setAt("side_images", i, u)} label={`${i + 1}`} disabled={dis} maxSide={paneMax(SIDE_SLOTS[i]!)} /><Size>{paneSize(SIDE_SLOTS[i]!)}</Size></div>)}
               </div>
             </div>
           </div>
           <p className="mb-1 text-xs font-bold text-muted-foreground">الـ5 صور اللي تحت</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {[0, 1, 2, 3, 4].map((i) => <div key={i}><OnePhoto url={f.strip_images[i] || null} onChange={(u) => setAt("strip_images", i, u)} label={`${i + 1}`} disabled={dis} /><Size>{paneSize(STRIP_SLOTS[i]!)}</Size></div>)}
+            {[0, 1, 2, 3, 4].map((i) => <div key={i}><OnePhoto url={f.strip_images[i] || null} onChange={(u) => setAt("strip_images", i, u)} label={`${i + 1}`} disabled={dis} maxSide={paneMax(STRIP_SLOTS[i]!)} /><Size>{paneSize(STRIP_SLOTS[i]!)}</Size></div>)}
           </div>
         </div>
 

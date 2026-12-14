@@ -482,13 +482,14 @@ export const formatDate = (d: string) =>
   new Intl.DateTimeFormat(getLang() === "en" ? "en-US" : "ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(new Date(d));
 
 /** Upload an image (plus its 640px card copy) to the user's private folder and return a long-lived signed URL. */
-export async function uploadImage(file: File) {
+/** maxSide: longest side of the stored photo (default 1600). */
+export async function uploadImage(file: File, maxSide?: number) {
   // Fresh session first: an expired login shows up as a confusing storage permission error.
   const { data: sess } = await supabase.auth.getSession();
   let userId = sess.session?.user.id;
   if (!userId || (sess.session!.expires_at ?? 0) * 1000 < Date.now() + 60_000) userId = (await supabase.auth.refreshSession()).data.session?.user.id;
   if (!userId) throw new UploadError("سجّل دخول الأول عشان ترفع صور");
-  const body = await prepareImage(file);
+  const body = await prepareImage(file, maxSide);
   const base = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   try {
     const url = await storeImage(`${base}.${extensionFor(body.type)}`, body);

@@ -282,5 +282,16 @@
   .ha-text p { font-size: 15px; margin-top: 8px; }
   .ha-visual { position: relative; inset: auto; aspect-ratio: 1290 / 1125; margin-bottom: 14px; }
   .ha-dots { bottom: 10px; }
+  /* Lighter art on phones (1400×788 copies in public/home-ads/m): about half the memory, so the phone never drops the page. */
+  .ha-ped { background-image: url("/home-ads/m/pedestal.webp"); }
+  .ha-pedlit { background-image: url("/home-ads/m/pedestal-with-beam.webp"); }
+  .ha-beama { background-image: url("/home-ads/m/beam-to-logo.webp"); -webkit-mask-image: linear-gradient(#000, #000), url("/home-ads/m/row-mask.png"); mask-image: linear-gradient(#000, #000), url("/home-ads/m/row-mask.png"); }
+  .ha-row { background-image: url("/home-ads/m/icons-row.webp"); }
+  .ha-panel { background-image: url("/home-ads/m/panel.png"); }
+  .ha-beamb { background-image: url("/home-ads/m/beam-to-photos.webp"); -webkit-mask-image: linear-gradient(#000, #000), url("/home-ads/m/frames-mask.png"); mask-image: linear-gradient(#000, #000), url("/home-ads/m/frames-mask.png"); }
+  .ha-frames { background-image: url("/home-ads/m/frames.webp"); }
+  .ha-pin { background-image: url("/home-ads/m/pin-cursor.webp"); }
 }
+/* The glow pulse only while the ad is on screen (see HomeAdView), never in the background. */
+.ha.ha-off .ha-pedlit { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ha * { animation: none !important; } }
