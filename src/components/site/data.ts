@@ -157,12 +157,22 @@ export const ACCOUNT_LABEL: Record<string, string> = { individual: "وسيط ع�
 
 const num = (v: number | null | undefined) => (v == null ? undefined : Number(v));
 
-export const toProperty = (r: PropertyRow): Property => ({
+/**
+ * A unit's photos: its own, else the photos of the mall / compound it sits in (`parentPhotos`), else the generic one.
+ * Shown only — nothing is copied into the unit, so a new mall photo shows on every unit without its own.
+ */
+export const unitPhotos = (r: Pick<PropertyRow, "images" | "image_url">, parentPhotos?: string[] | null): string[] =>
+  r.images?.length ? r.images : r.image_url ? [r.image_url] : parentPhotos?.length ? parentPhotos : ["/demo/p1.jpg"];
+
+/** One listing row as the site shows it. `.map(toProperty)` is safe: it takes the row only. */
+export const toProperty = (r: PropertyRow): Property => toPropertyWith(r);
+/** Same, with the photos of the mall / compound the unit sits in for when it has none (see unitPhotos). */
+export const toPropertyWith = (r: PropertyRow, parentPhotos?: string[] | null): Property => ({
   id: r.id,
   title: r.title,
   description: r.description,
-  image: r.images?.[0] || r.image_url || "/demo/p1.jpg",
-  images: r.images?.length ? r.images : [r.image_url || "/demo/p1.jpg"],
+  image: unitPhotos(r, parentPhotos)[0] ?? "/demo/p1.jpg",
+  images: unitPhotos(r, parentPhotos),
   price: Number(r.price),
   type: r.type,
   city: r.city,

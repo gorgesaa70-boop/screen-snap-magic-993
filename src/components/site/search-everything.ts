@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { dbx } from "@/lib/dbx";
 import { viaFeed } from "@/lib/feed";
-import { toProperty, type Property } from "./data";
+import { toProperty, toPropertyWith, type Property } from "./data";
 import { mallImages } from "./malls";
 import { compoundCover } from "./compounds";
 import { projectCover } from "./projects";
@@ -25,18 +25,17 @@ async function querySearchEverything(): Promise<Property[]> {
   ]);
   if (props.error) throw props.error;
   const mallById = new Map((malls.data ?? []).map((m) => [m.id, m]));
-  const compoundName = new Map((compounds.data ?? []).map((c) => [c.id, c.name]));
+  const compoundById = new Map((compounds.data ?? []).map((c) => [c.id, c]));
 
   const listings = props.data.map((r): Property => {
-    const p = toProperty(r);
+    // A unit without its own photo shows the photos of the mall / compound it sits in instead of the generic one.
     if (r.category === "mall") {
       const m = r.mall_id ? mallById.get(r.mall_id) : undefined;
-      // A unit without its own photo shows the mall's cover instead of the generic one.
-      const cover = m ? mallImages(m)[0] : undefined;
-      return { ...p, kind: "mall", place: m?.name, ...(cover && !r.images?.length && !r.image_url ? { image: cover, images: [cover] } : {}) };
+      return { ...toPropertyWith(r, m ? mallImages(m) : null), kind: "mall", place: m?.name };
     }
-    if (r.category === "industrial") return { ...p, kind: "industrial" };
-    return r.compound_id && compoundName.has(r.compound_id) ? { ...p, place: compoundName.get(r.compound_id) } : p;
+    if (r.category === "industrial") return { ...toProperty(r), kind: "industrial" };
+    const c = r.compound_id ? compoundById.get(r.compound_id) : undefined;
+    return c ? { ...toPropertyWith(r, mallImages(c)), place: c.name } : toProperty(r);
   });
 
   type Unit = { id: string; unit_type: string; size: number; price: number | null; rooms: number | null; baths: number | null; status: string; finishing?: string | null; updated_at: string };

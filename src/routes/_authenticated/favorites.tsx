@@ -5,7 +5,8 @@ import { Bell, BellOff, Heart, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DashShell } from "@/components/dash/DashShell";
 import { PropertyCard } from "@/components/site/Sections";
-import { formatPrice, toProperty } from "@/components/site/data";
+import { formatPrice, toPropertyWith } from "@/components/site/data";
+import { parentPhotosFor } from "@/components/site/parent-photos";
 
 export const Route = createFileRoute("/_authenticated/favorites")({
   head: () => ({ meta: [{ title: "المفضلة والتنبيهات | فاليو عقار" }, { name: "robots", content: "noindex" }] }),
@@ -19,7 +20,8 @@ function FavoritesPage() {
       const ids = ((await supabase.from("favorites").select("property_id").order("created_at", { ascending: false })).data ?? []).map((r) => r.property_id);
       if (!ids.length) return [];
       const { data } = await supabase.from("properties").select("*").in("id", ids).eq("review_status", "approved");
-      const byId = new Map((data ?? []).map((r) => [r.id, toProperty(r)]));
+      const photos = await parentPhotosFor(data ?? []);
+      const byId = new Map((data ?? []).map((r) => [r.id, toPropertyWith(r, photos.get(r.id))]));
       return ids.map((id) => byId.get(id)).filter((p) => !!p);
     },
   });
