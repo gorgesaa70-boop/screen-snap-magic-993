@@ -4,7 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, X, Star, Phone, Pencil, Trash2 } from "lucide-react";
+import { Check, X, Star, Phone, Pencil, Trash2, Users } from "lucide-react";
+import { CompanyTeam } from "@/components/dash/CompanyTeam";
+import { MessageRouting } from "@/components/dash/MessageRouting";
 import { AvailabilitySelect, DeleteButton } from "@/components/dash/ManageActions";
 import { PropertyForm } from "@/components/dash/PropertyForm";
 import { MallUnitForm } from "@/components/dash/MallUnitForm";
@@ -265,6 +267,7 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
   const removeLogin = useServerFn(deleteAccountAsAdmin);
   const [showNew, setShowNew] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [teamOf, setTeamOf] = useState<string | null>(null);
   /** Deletes the whole account: its login first (if any), then the broker / company itself. */
   async function removeAccount(b: BrokerRow) {
     if (!confirm(`متأكد إنك عايز تمسح حساب «${b.name}»؟\nإعلاناته هتتمسح، واللي عليه عملاء أو صفقات هيفضل في السجلات بس.`)) return;
@@ -342,6 +345,9 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
                 <button className={btnPrimary} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
               )}
               <button className={btnOutline} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
+              {["office", "company", "developer"].includes(b.account_type) && (
+                <button className={teamOf === b.id ? btnPrimary : btnOutline} aria-expanded={teamOf === b.id} onClick={() => setTeamOf(teamOf === b.id ? null : b.id)}><Users className="size-4" />الفريق ومين يستلم</button>
+              )}
               <button className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-destructive/40 px-3 text-sm font-bold text-destructive hover:bg-destructive/5" onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
               {st === "pending" && (
                 <button className={btnOutline} onClick={async () => {
@@ -353,6 +359,12 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
             </div>
           </div>
           {editing === b.id && <BrokerEdit b={b} onDone={() => { setEditing(null); reload(); }} />}
+          {teamOf === b.id && (
+            <div className="space-y-5 rounded-2xl border border-teal/40 bg-secondary/40 p-4">
+              <div><h3 className="mb-2 font-extrabold text-primary">فريق «{b.name}»</h3><CompanyTeam companyId={b.id} /></div>
+              <div><h3 className="mb-2 font-extrabold text-primary">مين يستلم الرسايل</h3><MessageRouting companyId={b.id} /></div>
+            </div>
+          )}
           </div>
         );
       })}

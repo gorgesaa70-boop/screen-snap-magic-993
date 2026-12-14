@@ -25,6 +25,7 @@ import { AvailabilityBadge } from "@/components/site/availability";
 import { MyProjects } from "@/components/dash/MyProjects";
 import { CompoundsHub } from "@/components/dash/CompoundsHub";
 import { CompanyTeam, MEMBER_ROLES } from "@/components/dash/CompanyTeam";
+import { MessageRouting } from "@/components/dash/MessageRouting";
 import { ListingPlan, useMyListingPlan } from "@/components/dash/ListingPlan";
 import { ListingStats } from "@/components/dash/ListingStats";
 import { Referrals, CoBrokeShare } from "@/components/dash/Referrals";
@@ -108,7 +109,7 @@ function Dashboard() {
   return <BrokerDash broker={me.broker} isAdmin={me.isAdmin} role={me.memberRole ?? "owner"} memberName={me.memberName} />;
 }
 
-const TABS = ["services", "overview", "projects", "compounds", "properties", "plan", "referrals", "leads", "wa", "team", "profile", "stats"] as const;
+const TABS = ["services", "overview", "projects", "compounds", "properties", "plan", "referrals", "leads", "wa", "team", "routing", "profile", "stats"] as const;
 type Tab = (typeof TABS)[number];
 const TEAM_ACCOUNTS = ["office", "company", "developer"];
 
@@ -171,6 +172,7 @@ function BrokerDash({ broker, isAdmin, role, memberName }: { broker: BrokerRow; 
         { id: "referrals", label: "الإحالات" },
         ...(isOwner || me?.provider ? [{ id: "services" as const, label: "خدماتي" }] : []),
         ...(isOwner && TEAM_ACCOUNTS.includes(broker.account_type) ? [{ id: "team" as const, label: "الفريق" }] : []),
+        ...(canList && TEAM_ACCOUNTS.includes(broker.account_type) ? [{ id: "routing" as const, label: "مين يستلم الرسايل" }] : []),
         ...(isOwner ? [{ id: "profile" as const, label: "الملف الشخصي" }] : []),
       ]} />
       {tab === "overview" && (
@@ -220,6 +222,7 @@ function BrokerDash({ broker, isAdmin, role, memberName }: { broker: BrokerRow; 
       {tab === "projects" && canList && <MyProjects developerId={broker.id} />}
       {tab === "compounds" && <CompoundsHub developerId={canList ? broker.id : null} canAdd={canList} />}
       {tab === "team" && isOwner && <CompanyTeam companyId={broker.id} />}
+      {tab === "routing" && canList && TEAM_ACCOUNTS.includes(broker.account_type) && <MessageRouting companyId={broker.id} />}
       {tab === "properties" && canList && <MyProperties brokerId={broker.id} list={P} remaining={plan.data ? Math.max(0, plan.data.max - plan.data.used) : null} reload={() => { props.refetch(); plan.refetch(); }} />}
       {tab === "plan" && canList && <ListingPlan canRequest={isOwner} />}
       {tab === "stats" && canList && <ListingStats />}

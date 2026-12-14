@@ -100,6 +100,18 @@ function LeadPage() {
     queryKey: ["lead-team", companyId], enabled: !!companyId && (seeAll || canTeam),
     queryFn: async () => (await dbx.from("company_members").select("id, name, role, is_active").eq("company_id", companyId!).order("name")).data ?? [],
   });
+  // Release 77: a request waiting for one of a group of the company's accounts («كذا حساب مع بعض»).
+  const pool = ((l as { route_pool?: string[] | null } | undefined)?.route_pool ?? null);
+  const myMember = useQuery({
+    queryKey: ["my-member-id", user?.id], enabled: !!pool && !l?.assigned_member_id && !!me?.memberRole && !canTeam,
+    queryFn: async () => ((await dbx.rpc("my_member_id")).data ?? null) as string | null,
+  });
+  const canClaim = !!pool && !l?.assigned_member_id && !!myMember.data && pool.includes(myMember.data);
+  async function claim() {
+    const { error } = await dbx.rpc("claim_routed_lead" as never, { _lead: id } as never);
+    if (error) { toast.error(error.message); q.refetch(); return; }
+    toast.success("الطلب بقى معاك"); q.refetch();
+  }
   const listStaff = useServerFn(staffDirectory);
   const staff = useQuery({
     queryKey: ["staff-directory"], enabled: seeAll,
@@ -290,6 +302,13 @@ function LeadPage() {
                   </select>
                 </Field>
                 {team.data?.length === 0 && <p className="mt-1 text-xs text-muted-foreground">الشركة ملهاش فريق مسجّل.</p>}
+                {pool && !l.assigned_member_id && <p className="mt-2 rounded-xl bg-[#f2b84b]/20 p-2 text-xs font-bold text-primary">مستني حد يستلمه من: {pool.map((x) => team.data?.find((m) => m.id === x)?.name ?? "—").join("، ")}</p>}
+              </div>
+            )}
+            {canClaim && (
+              <div className="mt-3 rounded-xl bg-[#f2b84b]/20 p-3">
+                <p className="mb-2 text-sm font-bold text-primary">الطلب ده وصل ليك ولزمايلك — أول واحد يستلمه بيبقى معاه.</p>
+                <button type="button" onClick={claim} className={btnPrimary}>استلم الطلب</button>
               </div>
             )}
           </section>
