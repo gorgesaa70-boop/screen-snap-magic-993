@@ -8,7 +8,7 @@ import {
   CARD_SLOT, MAIN_SLOT, SIDE_SLOTS, STRIP_SLOTS, STAGE, type HomeAdDraft, type Quad,
 } from "@/lib/home-ads";
 
-/** Seconds a finished ad stays before it plays again (one ad) or the next one plays (release 77). */
+/** Seconds a finished ad stays before it plays again (one ad) or the next one plays (release 78). */
 export function replayMs(ad: Pick<HomeAdDraft, "replay_seconds">) {
   const s = Number(ad.replay_seconds);
   return Math.min(120, Math.max(3, Number.isFinite(s) && s ? s : 10)) * 1000;

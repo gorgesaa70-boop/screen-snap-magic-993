@@ -1,4 +1,4 @@
--- Home page ads auto replay (release 77): the ad plays again (or the next ad plays) this many seconds after it finishes.
+-- Home page ads auto replay (release 78): the ad plays again (or the next ad plays) this many seconds after it finishes.
 -- Replaces the «إعادة» button. Existing ads get 10 seconds. Additive only; re-runnable.
 
 alter table public.home_ads add column if not exists replay_seconds integer not null default 10;
