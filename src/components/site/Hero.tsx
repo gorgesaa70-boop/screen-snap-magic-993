@@ -13,6 +13,7 @@ import { parseQuery } from "@/lib/query-parse";
 import { fetchSearchEverything } from "./search-everything";
 import { fetchOpportunities } from "@/lib/investments";
 import { LiveStrip } from "./LiveStrip";
+import { HomeAds } from "./HomeAds";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 import { t, useLang } from "@/lib/i18n";
 
@@ -196,6 +197,8 @@ export function Hero({ draft, setDraft, onSearch, onClear, onSmart }: Props) {
             </div>
           )}
         </form>
+        {/* Ads from «إعلانات الرئيسية»: under the search box, above the count. Nothing when no ad is live. */}
+        <HomeAds />
         {/* Live count: what's on the site now, or how many match the choices so far (before pressing «ابحث»). */}
         <div className="mt-2.5 min-h-5 px-1" aria-live="polite">
           {matching != null && (

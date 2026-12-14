@@ -2694,4 +2694,19 @@ commit;`);
     await as(U.admin, `update public.shared_units set featured_until=now()-interval '1 day' where id='${u.id}'`);
     await expectOk("and stop being featured when the date passes", () => as(null, `select featured from public.shared_units_public() where id='${u.id}'`), (r) => r[0].featured === false);
   }
+
+  console.log("\nHome page ads (release 75)");
+  await expectErr("an outsider can't add a home ad", () => as(U.outsider, `insert into public.home_ads (title_ar, is_active) values ('إعلان غريب', true)`));
+  await expectErr("an employee without the section can't add a home ad", () => as(U.staff, `insert into public.home_ads (title_ar, is_active) values ('إعلان موظف', true)`));
+  await expectOk("the admin adds a live ad", () => as(U.admin, `insert into public.home_ads (title_ar, is_active, side_images) values ('إعلان شغال', true, '{a,b}')`));
+  await expectOk("the admin adds a switched-off ad", () => as(U.admin, `insert into public.home_ads (title_ar, is_active) values ('إعلان متوقف', false)`));
+  await expectOk("the admin adds an ad that already ended", () => as(U.admin, `insert into public.home_ads (title_ar, is_active, starts_at, ends_at) values ('إعلان خلص', true, now()-interval '2 days', now()-interval '1 day')`));
+  await expectOk("the admin adds an ad that starts later", () => as(U.admin, `insert into public.home_ads (title_ar, is_active, starts_at) values ('إعلان بعدين', true, now()+interval '1 day')`));
+  await expectOk("visitors see only the live ad", () => as(null, `select title_ar from public.home_ads`), (r) => r.length === 1 && r[0].title_ar === "إعلان شغال");
+  await expectOk("the admin sees all of them", () => as(U.admin, `select id from public.home_ads`), (r) => r.length === 4);
+  await expectErr("an ad can't end before it starts", () => as(U.admin, `insert into public.home_ads (title_ar, starts_at, ends_at) values ('غلط', now(), now()-interval '1 hour')`));
+  await expectErr("more than 4 side photos are refused", () => as(U.admin, `insert into public.home_ads (title_ar, side_images) values ('كتير', '{a,b,c,d,e}')`));
+  await expectErr("a link must be https or a site page", () => as(U.admin, `insert into public.home_ads (title_ar, link_url) values ('لينك', 'javascript:alert(1)')`));
+  await expectOk("an outsider can't delete an ad", () => as(U.outsider, `delete from public.home_ads returning id`), (r) => r.length === 0);
+
 }
