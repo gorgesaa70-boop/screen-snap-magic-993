@@ -2710,6 +2710,8 @@ commit;`);
   await expectOk("an ad can have a background colour", () => as(U.admin, `insert into public.home_ads (title_ar, bg_color) values ('لون', '#0B1F3A') returning bg_color`), (r) => r[0].bg_color === "#0B1F3A");
   await expectOk("or a background photo", () => as(U.admin, `insert into public.home_ads (title_ar, bg_image) values ('صورة', 'https://x/y.jpg') returning bg_image`), (r) => r[0].bg_image === "https://x/y.jpg");
   await expectErr("a background colour must be #rrggbb", () => as(U.admin, `insert into public.home_ads (title_ar, bg_color) values ('غلط', 'red;}')`));
+  await expectOk("a new ad replays every 10 seconds by default", () => as(U.admin, `insert into public.home_ads (title_ar) values ('ثواني') returning replay_seconds`), (r) => r[0].replay_seconds === 10);
+  await expectErr("replay can't be under 3 seconds", () => as(U.admin, `insert into public.home_ads (title_ar, replay_seconds) values ('سريع', 1)`));
   await expectOk("an outsider can't delete an ad", () => as(U.outsider, `delete from public.home_ads returning id`), (r) => r.length === 0);
 
 }

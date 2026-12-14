@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -6,8 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Field, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 import { uploadImage } from "@/components/site/data";
 import { thumb } from "@/lib/images";
-import { HomeAdView } from "@/components/site/HomeAds";
-import { EMPTY_AD, HOME_ADS_KEY, isLiveAd, type HomeAd, type HomeAdDraft } from "@/lib/home-ads";
+import { HomeAdView, replayMs } from "@/components/site/HomeAds";
+import { EMPTY_AD, HOME_ADS_KEY, MAIN_SLOT, SIDE_SLOTS, STRIP_SLOTS, isLiveAd, slotBox, type HomeAd, type HomeAdDraft, type Quad } from "@/lib/home-ads";
 
 const ADMIN_KEY = ["home-ads-admin"] as const;
 
@@ -120,6 +120,14 @@ export function HomeAdsAdmin({ viewOnly = false }: { viewOnly?: boolean }) {
   );
 }
 
+/** The best upload size for a pane: twice its size on the design canvas (sharp on phones and big screens). */
+function paneSize(q: Quad) {
+  const { w, h } = slotBox(q);
+  const r = (n: number) => Math.round((n * 2) / 10) * 10;
+  return `${r(w)}×${r(h)}`;
+}
+const Size = ({ children }: { children: React.ReactNode }) => <p dir="rtl" className="text-[11px] text-muted-foreground">المقاس المناسب: <span dir="ltr" className="font-bold">{children}</span> بكسل</p>;
+
 /** One photo box: upload, replace, remove. */
 function OnePhoto({ url, onChange, label, disabled, dark }: { url: string | null; onChange: (u: string | null) => void; label: string; disabled?: boolean; dark?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -153,6 +161,8 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
   const [busy, setBusy] = useState(false);
   const [previewLang, setPreviewLang] = useState<"ar" | "en">("ar");
   const [previewKey, setPreviewKey] = useState(0);
+  const replayTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(replayTimer.current), []);
   const set = <K extends keyof HomeAdDraft>(k: K, v: HomeAdDraft[K]) => setF((x) => ({ ...x, [k]: v }));
   const setAt = (k: "side_images" | "strip_images" | "card_lines_ar" | "card_lines_en", i: number, v: string | null) =>
     setF((x) => { const arr = [...x[k]]; while (arr.length <= i) arr.push(""); arr[i] = v ?? ""; return { ...x, [k]: arr }; });
@@ -164,6 +174,7 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
     if (title.length < 2) { toast.error("اكتب العنوان بالعربي الأول"); return; }
     const link = f.link_url?.trim() ?? "";
     if (link && !/^(https:\/\/|\/)\S*$/.test(link)) { toast.error("الرابط لازم يبدأ بـ https:// أو / (صفحة جوه الموقع)"); return; }
+    if (!(f.replay_seconds >= 3 && f.replay_seconds <= 120)) { toast.error("مدة الإعادة لازم تكون من 3 لـ 120 ثانية"); return; }
     if (f.bg_color && !/^#[0-9a-f]{6}$/i.test(f.bg_color)) { toast.error("لون الخلفية لازم يكون زي #0b1f3a"); return; }
     if (f.starts_at && f.ends_at && Date.parse(f.ends_at) <= Date.parse(f.starts_at)) { toast.error("ميعاد النهاية لازم يكون بعد ميعاد البداية"); return; }
     // Only the editable columns (an existing row also carries id / created_at / …).
@@ -209,8 +220,9 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
             ))}
           </div>
         </div>
-        <HomeAdView key={`${previewKey}-${previewLang}`} ad={preview} lang={previewLang} />
-        <p className="text-xs text-muted-foreground">دوس «إعادة» تحت على الشمال عشان تشوف الحركة تاني بعد أي تعديل.</p>
+        <HomeAdView key={`${previewKey}-${previewLang}`} ad={preview} lang={previewLang}
+          onDone={() => { clearTimeout(replayTimer.current); replayTimer.current = setTimeout(() => setPreviewKey((k) => k + 1), replayMs(f)); }} />
+        <p className="text-xs text-muted-foreground">المعاينة بتعيد نفسها كل {replayMs(f) / 1000} ثانية بعد ما الحركة تخلص، زي الموقع.</p>
       </div>
 
       <fieldset disabled={dis} className="space-y-4 rounded-2xl border bg-card p-4 md:p-6">
@@ -218,6 +230,7 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
           <div>
             <p className="mb-1 text-xs font-bold text-muted-foreground">اللوجو</p>
             <OnePhoto url={f.logo_url} onChange={(u) => set("logo_url", u)} label="اللوجو" disabled={dis} dark />
+            <Size>600×300</Size>
             <p className="mt-1 text-[11px] text-muted-foreground">بيظهر فوق على اليمين. PNG بخلفية شفافة، وأبيض أو فاتح لو الخلفية غامقة.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -273,7 +286,8 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
           {bgMode === "image" && (
             <div className="grid gap-2 sm:grid-cols-[220px_1fr] sm:items-end">
               <OnePhoto url={f.bg_image} onChange={(u) => set("bg_image", u)} label="صورة الخلفية" disabled={dis} />
-              <p className="text-[11px] text-muted-foreground">بتغطي الإعلان كله، وعليها ضل غامق ناحية الكلام عشان يفضل باين. الأحسن صورة عرضها كبير (حوالي 2000×1125).</p>
+              <p className="text-[11px] text-muted-foreground">بتغطي الإعلان كله، وعليها ضل غامق ناحية الكلام عشان يفضل باين. </p>
+              <Size>2000×1125</Size>
             </div>
           )}
         </div>
@@ -281,17 +295,17 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
         <div className="space-y-2 border-t pt-4">
           <p className="text-sm font-bold text-primary">الصور</p>
           <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
-            <div><p className="mb-1 text-xs font-bold text-muted-foreground">الصورة الكبيرة</p><OnePhoto url={f.main_image} onChange={(u) => set("main_image", u)} label="الصورة" disabled={dis} /></div>
+            <div><p className="mb-1 text-xs font-bold text-muted-foreground">الصورة الكبيرة</p><OnePhoto url={f.main_image} onChange={(u) => set("main_image", u)} label="الصورة" disabled={dis} /><Size>{paneSize(MAIN_SLOT)}</Size></div>
             <div>
               <p className="mb-1 text-xs font-bold text-muted-foreground">الـ4 صور اللي جنبها</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[0, 1, 2, 3].map((i) => <OnePhoto key={i} url={f.side_images[i] || null} onChange={(u) => setAt("side_images", i, u)} label={`${i + 1}`} disabled={dis} />)}
+                {[0, 1, 2, 3].map((i) => <div key={i}><OnePhoto url={f.side_images[i] || null} onChange={(u) => setAt("side_images", i, u)} label={`${i + 1}`} disabled={dis} /><Size>{paneSize(SIDE_SLOTS[i]!)}</Size></div>)}
               </div>
             </div>
           </div>
           <p className="mb-1 text-xs font-bold text-muted-foreground">الـ5 صور اللي تحت</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {[0, 1, 2, 3, 4].map((i) => <OnePhoto key={i} url={f.strip_images[i] || null} onChange={(u) => setAt("strip_images", i, u)} label={`${i + 1}`} disabled={dis} />)}
+            {[0, 1, 2, 3, 4].map((i) => <div key={i}><OnePhoto url={f.strip_images[i] || null} onChange={(u) => setAt("strip_images", i, u)} label={`${i + 1}`} disabled={dis} /><Size>{paneSize(STRIP_SLOTS[i]!)}</Size></div>)}
           </div>
         </div>
 
@@ -303,6 +317,11 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
             <input type="datetime-local" className={inputCls} value={toLocalInput(f.ends_at)} onChange={(e) => set("ends_at", fromLocalInput(e.target.value))} />
           </Field>
         </div>
+        <Field label="يعيد الحركة كل كام ثانية (بعد ما تخلص)">
+          <input type="number" min={3} max={120} className={`${inputCls} w-32`} value={f.replay_seconds}
+            onChange={(e) => set("replay_seconds", Math.round(Number(e.target.value) || 0))} />
+        </Field>
+        <p className="-mt-2 text-[11px] text-muted-foreground">من 3 لـ 120 ثانية. لو فيه أكتر من إعلان شغال، بعد المدة دي بيظهر الإعلان اللي بعده.</p>
         <label className="flex items-center gap-2 text-sm font-bold">
           <input type="checkbox" className="size-4" checked={f.is_active} onChange={(e) => set("is_active", e.target.checked)} />
           شغال (يظهر على الموقع في مواعيده)

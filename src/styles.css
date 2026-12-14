@@ -241,8 +241,9 @@
 .ha.s4 .ha-beamb { clip-path: inset(0 1100px 0 0); }
 .ha-frames { background-image: url("/home-ads/frames.webp"); clip-path: inset(0 1590px 0 0); transition: clip-path 3.18s linear; }
 .ha.s4 .ha-frames { clip-path: inset(0 0 0 0); }
-.ha-photos { clip-path: inset(0 1490px 0 0); transition: clip-path 1.3s ease; }
-.ha.s6 .ha-photos { clip-path: inset(0 0 0 0); }
+/* The photos are uncovered with their glass card: same edge, same speed (500px/s), so each card shows up already filled. */
+.ha-photos { clip-path: inset(0 1590px 0 0); transition: clip-path 3.18s linear; }
+.ha.s4 .ha-photos { clip-path: inset(0 0 0 0); }
 .ha-ph { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-size: cover; background-position: center; border-radius: 10px; }
 .ha-ph::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, rgb(255 255 255 / .22), transparent 38%); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .18); }
 .ha-pin { background-image: url("/home-ads/pin-cursor.webp"); opacity: 0; transition: filter .25s ease; }
@@ -260,7 +261,6 @@
 .ha-dots { position: absolute; bottom: 1.2cqw; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 3; }
 .ha-dots button { width: 8px; height: 8px; border-radius: 99px; background: rgb(255 255 255 / .3); transition: width .3s; }
 .ha-dots button.on { width: 22px; background: #2fd27f; }
-.ha-replay { position: absolute; bottom: 1cqw; left: 1.2cqw; z-index: 3; display: inline-flex; align-items: center; gap: 4px; border-radius: 99px; background: rgb(255 255 255 / .12); padding: 4px 11px; font-size: 12px; color: #fff; }
 /* Own background (release 76): a colour, or a photo under a dark shade on the text side so the white text stays readable.
    On a light colour the text turns navy. The company logo always sits top right, above the text. */
 .ha.ha-bgimg { background: #050608; isolation: isolate; }
@@ -270,7 +270,6 @@
 .ha-light .ha-text h2 { color: #0b1f3a; }
 .ha-light .ha-text h2 span { color: #0f8a5f; }
 .ha-light .ha-text p { color: #233b57; }
-.ha-light .ha-replay { background: rgb(11 31 58 / .12); color: #0b1f3a; }
 .ha-light .ha-dots button { background: rgb(11 31 58 / .25); }
 .ha-light .ha-dots button.on { background: #0f8a5f; }
 /* Phones: logo and text on top, the animation below (left 1290px of the canvas). */
@@ -282,6 +281,6 @@
   .ha-text h2 { margin-top: 12px; font-size: 24px; }
   .ha-text p { font-size: 15px; margin-top: 8px; }
   .ha-visual { position: relative; inset: auto; aspect-ratio: 1290 / 1125; margin-bottom: 14px; }
-  .ha-dots { bottom: 10px; } .ha-replay { bottom: 6px; left: 10px; }
+  .ha-dots { bottom: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .ha * { animation: none !important; } }

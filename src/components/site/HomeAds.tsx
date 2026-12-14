@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { RotateCcw } from "lucide-react";
 import { t, useLang } from "@/lib/i18n";
 import { thumb } from "@/lib/images";
 import {
@@ -9,8 +8,11 @@ import {
   CARD_SLOT, MAIN_SLOT, SIDE_SLOTS, STRIP_SLOTS, STAGE, type HomeAdDraft, type Quad,
 } from "@/lib/home-ads";
 
-/** How long a finished ad stays before the next one plays (several ads). */
-const HOLD_MS = 6000;
+/** Seconds a finished ad stays before it plays again (one ad) or the next one plays (release 78). */
+export function replayMs(ad: Pick<HomeAdDraft, "replay_seconds">) {
+  const s = Number(ad.replay_seconds);
+  return Math.min(120, Math.max(3, Number.isFinite(s) && s ? s : 10)) * 1000;
+}
 const STEPS = ["play", "go1", "s2b", "s4", "s6", "done"] as const;
 const CURSOR_FROM = { left: "820px", top: "940px" };
 const CURSOR_TO = { left: "436px", top: "560px" };
@@ -21,12 +23,13 @@ export function HomeAds() {
   const q = useQuery({ queryKey: HOME_ADS_KEY, queryFn: fetchHomeAds, staleTime: 5 * 60_000 });
   const ads = (q.data ?? []).filter((a) => isLiveAd(a));
   const [i, setI] = useState(0);
+  const [round, setRound] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!ads.length) return null;
   const n = i % ads.length;
   const ad = ads[n]!;
-  const go = (to: number) => { clearTimeout(timer.current); setI(to); };
+  const go = (to: number) => { clearTimeout(timer.current); setI(to); setRound((r) => r + 1); };
   const dots = ads.length > 1 ? (
     <div className="ha-dots" role="tablist" aria-label={t("الإعلانات")}>
       {ads.map((a, k) => (
@@ -37,8 +40,8 @@ export function HomeAds() {
   ) : null;
   return (
     <div className="mt-3">
-      <HomeAdView key={`${ad.id}-${lang}`} ad={ad} lang={lang} extra={dots}
-        onDone={() => { if (ads.length > 1) { clearTimeout(timer.current); timer.current = setTimeout(() => setI((x) => x + 1), HOLD_MS); } }} />
+      <HomeAdView key={`${ad.id}-${lang}-${round}`} ad={ad} lang={lang} extra={dots}
+        onDone={() => { clearTimeout(timer.current); timer.current = setTimeout(() => { setI((x) => x + 1); setRound((r) => r + 1); }, replayMs(ad)); }} />
     </div>
   );
 }
@@ -52,11 +55,11 @@ function Photo({ q, url, small }: { q: Quad; url: string | null | undefined; sma
 /**
  * One ad, drawn on the 2000×1125 design canvas and scaled to fit. The order is the approved mockup:
  * the circle lights up → the beam rises and uncovers the icons row and the button card at its own speed →
- * the mouse clicks the button → the second beam uncovers the photo card → the photos fill in.
- * Also used as the live preview in the admin form (autoplay off until the button is pressed).
+ * the mouse clicks the button → the second beam uncovers the photo cards, already filled with their photos.
+ * Also used as the live preview in the admin form. It plays again on its own (see replayMs).
  */
-export function HomeAdView({ ad, lang, onDone, extra, replayable = true }: {
-  ad: HomeAdDraft; lang: "ar" | "en"; onDone?: () => void; extra?: ReactNode; replayable?: boolean;
+export function HomeAdView({ ad, lang, onDone, extra }: {
+  ad: HomeAdDraft; lang: "ar" | "en"; onDone?: () => void; extra?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const visual = useRef<HTMLDivElement>(null);
@@ -133,8 +136,8 @@ export function HomeAdView({ ad, lang, onDone, extra, replayable = true }: {
           <div className="ha-f ha-beamb" />
           <div className="ha-f ha-frames" />
           <div className="ha-f ha-photos">
-            <Photo q={MAIN_SLOT} url={ad.main_image} />
             {SIDE_SLOTS.map((q, k) => <Photo key={`s${k}`} q={q} url={ad.side_images[k]} small />)}
+            <Photo q={MAIN_SLOT} url={ad.main_image} />
             {STRIP_SLOTS.map((q, k) => <Photo key={`b${k}`} q={q} url={ad.strip_images[k]} small />)}
           </div>
           <div className="ha-f ha-pin" />
@@ -149,11 +152,6 @@ export function HomeAdView({ ad, lang, onDone, extra, replayable = true }: {
         {text.body && <p dir="auto">{text.body}</p>}
       </div>
       {extra}
-      {replayable && (
-        <button type="button" className="ha-replay" onClick={(e) => { e.preventDefault(); e.stopPropagation(); play(); }}>
-          <RotateCcw className="size-3.5" />{t("إعادة")}
-        </button>
-      )}
     </>
   );
   const bg = adBackground(ad);
