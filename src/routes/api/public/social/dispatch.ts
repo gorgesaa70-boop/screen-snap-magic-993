@@ -39,6 +39,7 @@ export const Route = createFileRoute("/api/public/social/dispatch")({
         const { bufferChannels, bufferPost, isQueueFull } = await import("@/lib/buffer.server");
         const sp = await import("@/lib/social-post");
         const { renderCard } = await import("@/lib/social-card.server");
+        const { renderListingImage } = await import("@/lib/listing-image.server");
         const origin = new URL(request.url).origin;
         const appUrl = settings.android_url || settings.ios_url ? "https://valueaqar.com/app" : null;
 
@@ -62,8 +63,9 @@ export const Route = createFileRoute("/api/public/social/dispatch")({
               summary[row.id] = "skipped";
               continue;
             }
-            // Rule (2026-12-13): nothing without a photo gets a post (the listing's, or its mall / compound's).
-            if (!post.card.photo) {
+            // A listing with no photo (its own or its mall's) is posted with its brand image (2026-12-14); a mall /
+            // compound / project post still needs a photo.
+            if (!post.card.photo && !post.image) {
               await db.rpc("social_finish", { _id: row.id, _status: "skipped", _results: results, _error: "مفيش صور" });
               summary[row.id] = "skipped";
               continue;
@@ -71,7 +73,7 @@ export const Route = createFileRoute("/api/public/social/dispatch")({
 
             let cardUrl = row.card_url;
             if (!cardUrl) {
-              const jpeg = await renderCard(post.card, origin);
+              const jpeg = post.image ? await renderListingImage(post.image, origin) : await renderCard(post.card, origin);
               const path = `social/${post.file}.jpg`;
               const up = await db.storage.from("media").upload(path, jpeg, { contentType: "image/jpeg", upsert: true });
               if (up.error) throw new Error(`upload: ${up.error.message}`);
@@ -132,9 +134,10 @@ export const Route = createFileRoute("/api/public/social/dispatch")({
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 type Sp = typeof import("@/lib/social-post");
 type Row = { property_id: string | null; kind?: string | null; group_type?: string | null; group_id?: string | null; unit_id?: string | null };
-type Built = { card: import("@/lib/social-post").CardFields; text: string; title: string; file: string };
+/** image: the brand image's details, for a listing with no photo at all. */
+type Built = { card: import("@/lib/social-post").CardFields; text: string; title: string; file: string; image?: import("@/lib/listing-image").ListingImage | undefined };
 
-const LISTING_COLS = "id, listing_no, title, description, type, status, city, area, size, rooms, baths, price, price_unit, finishing, payment_method, down_payment, installment_years, images, image_url, review_status, availability, is_demo, category, mall_id";
+const LISTING_COLS = "id, listing_no, title, description, type, status, city, area, size, rooms, baths, price, price_unit, finishing, payment_method, down_payment, installment_years, images, image_url, floor, furnished, is_assignment, review_status, availability, is_demo, category, mall_id";
 
 /** The mall / compound / project behind a post, with its available units; null when it is no longer on the site. */
 async function loadGroup(db: Db, type: string, id: string): Promise<import("@/lib/social-post").SocialGroup | null> {
@@ -186,5 +189,7 @@ async function buildPost(db: Db, sp: Sp, row: Row, appUrl: string | null): Promi
     const { data: m } = await db.from("malls").select("name, images").eq("id", l.mall_id).maybeSingle();
     if (m) inGroup = { name: m.name, images: m.images };
   }
-  return { card: sp.cardFields(l, inGroup), text: sp.caption(l, { appUrl, groupName: inGroup?.name ?? null }), title: sp.shortTitle(l), file: l.id };
+  const card = sp.cardFields(l, inGroup);
+  const image = card.photo ? undefined : (await import("@/lib/listing-image")).listingImage(l, inGroup?.name ?? null);
+  return { card, image, text: sp.caption(l, { appUrl, groupName: inGroup?.name ?? null }), title: sp.shortTitle(l), file: image ? `${l.id}-brand` : l.id };
 }

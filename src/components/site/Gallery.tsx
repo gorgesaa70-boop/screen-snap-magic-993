@@ -39,8 +39,9 @@ export function Gallery({ images, title, children }: { images: string[]; title: 
   const go = (d: number) => setI((x) => (x + d + images.length) % images.length);
   return (
     <>
-      <div className="relative overflow-hidden rounded-2xl bg-muted">
-      <img src={images[i]} alt={title} className="aspect-[4/3] w-full object-cover md:aspect-video" />
+      <div className={`relative overflow-hidden rounded-2xl ${images[i]?.includes("/api/public/listing-image/") ? "bg-[#0c1d3b]" : "bg-muted"}`}>
+      {/* The brand image of a listing without photos is shown whole (its logo and price sit at the edges). */}
+      <img src={images[i]} alt={title} className={`aspect-[4/3] w-full md:aspect-video ${images[i]?.includes("/api/public/listing-image/") ? "object-contain" : "object-cover"}`} />
       {children}
       {images.length > 1 && (
         <>

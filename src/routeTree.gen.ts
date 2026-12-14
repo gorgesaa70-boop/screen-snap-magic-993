@@ -71,6 +71,7 @@ import { Route as PricesAreasAreaRouteImport } from './routes/prices.areas.$area
 import { Route as PricesMallsIdRouteImport } from './routes/prices.malls.$id'
 import { Route as ApiPublicAlsoIdRouteImport } from './routes/api/public/also/$id'
 import { Route as ApiPublicFeedNameRouteImport } from './routes/api/public/feed/$name'
+import { Route as ApiPublicListingImageIdRouteImport } from './routes/api/public/listing-image/$id'
 import { Route as ApiPublicMetaLeadsRouteImport } from './routes/api/public/meta/leads'
 import { Route as ApiPublicNotificationsWhatsappDispatchRouteImport } from './routes/api/public/notifications/whatsapp-dispatch'
 import { Route as ApiPublicPushDispatchRouteImport } from './routes/api/public/push/dispatch'
@@ -393,6 +394,11 @@ const ApiPublicFeedNameRoute = ApiPublicFeedNameRouteImport.update({
   path: '/api/public/feed/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicListingImageIdRoute = ApiPublicListingImageIdRouteImport.update({
+  id: '/api/public/listing-image/$id',
+  path: '/api/public/listing-image/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMetaLeadsRoute = ApiPublicMetaLeadsRouteImport.update({
   id: '/api/public/meta/leads',
   path: '/api/public/meta/leads',
@@ -500,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/prices/malls/$id': typeof PricesMallsIdRoute
   '/api/public/also/$id': typeof ApiPublicAlsoIdRoute
   '/api/public/feed/$name': typeof ApiPublicFeedNameRoute
+  '/api/public/listing-image/$id': typeof ApiPublicListingImageIdRoute
   '/api/public/meta/leads': typeof ApiPublicMetaLeadsRoute
   '/api/public/notifications/whatsapp-dispatch': typeof ApiPublicNotificationsWhatsappDispatchRoute
   '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
@@ -571,6 +578,7 @@ export interface FileRoutesByTo {
   '/prices/malls/$id': typeof PricesMallsIdRoute
   '/api/public/also/$id': typeof ApiPublicAlsoIdRoute
   '/api/public/feed/$name': typeof ApiPublicFeedNameRoute
+  '/api/public/listing-image/$id': typeof ApiPublicListingImageIdRoute
   '/api/public/meta/leads': typeof ApiPublicMetaLeadsRoute
   '/api/public/notifications/whatsapp-dispatch': typeof ApiPublicNotificationsWhatsappDispatchRoute
   '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
@@ -644,6 +652,7 @@ export interface FileRoutesById {
   '/prices/malls/$id': typeof PricesMallsIdRoute
   '/api/public/also/$id': typeof ApiPublicAlsoIdRoute
   '/api/public/feed/$name': typeof ApiPublicFeedNameRoute
+  '/api/public/listing-image/$id': typeof ApiPublicListingImageIdRoute
   '/api/public/meta/leads': typeof ApiPublicMetaLeadsRoute
   '/api/public/notifications/whatsapp-dispatch': typeof ApiPublicNotificationsWhatsappDispatchRoute
   '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
@@ -717,6 +726,7 @@ export interface FileRouteTypes {
     | '/prices/malls/$id'
     | '/api/public/also/$id'
     | '/api/public/feed/$name'
+    | '/api/public/listing-image/$id'
     | '/api/public/meta/leads'
     | '/api/public/notifications/whatsapp-dispatch'
     | '/api/public/push/dispatch'
@@ -788,6 +798,7 @@ export interface FileRouteTypes {
     | '/prices/malls/$id'
     | '/api/public/also/$id'
     | '/api/public/feed/$name'
+    | '/api/public/listing-image/$id'
     | '/api/public/meta/leads'
     | '/api/public/notifications/whatsapp-dispatch'
     | '/api/public/push/dispatch'
@@ -860,6 +871,7 @@ export interface FileRouteTypes {
     | '/prices/malls/$id'
     | '/api/public/also/$id'
     | '/api/public/feed/$name'
+    | '/api/public/listing-image/$id'
     | '/api/public/meta/leads'
     | '/api/public/notifications/whatsapp-dispatch'
     | '/api/public/push/dispatch'
@@ -914,6 +926,7 @@ export interface RootRouteChildren {
   PricesMallsIdRoute: typeof PricesMallsIdRoute
   ApiPublicAlsoIdRoute: typeof ApiPublicAlsoIdRoute
   ApiPublicFeedNameRoute: typeof ApiPublicFeedNameRoute
+  ApiPublicListingImageIdRoute: typeof ApiPublicListingImageIdRoute
   ApiPublicMetaLeadsRoute: typeof ApiPublicMetaLeadsRoute
   ApiPublicNotificationsWhatsappDispatchRoute: typeof ApiPublicNotificationsWhatsappDispatchRoute
   ApiPublicPushDispatchRoute: typeof ApiPublicPushDispatchRoute
@@ -1360,6 +1373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFeedNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/listing-image/$id': {
+      id: '/api/public/listing-image/$id'
+      path: '/api/public/listing-image/$id'
+      fullPath: '/api/public/listing-image/$id'
+      preLoaderRoute: typeof ApiPublicListingImageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/meta/leads': {
       id: '/api/public/meta/leads'
       path: '/api/public/meta/leads'
@@ -1510,6 +1530,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricesMallsIdRoute: PricesMallsIdRoute,
   ApiPublicAlsoIdRoute: ApiPublicAlsoIdRoute,
   ApiPublicFeedNameRoute: ApiPublicFeedNameRoute,
+  ApiPublicListingImageIdRoute: ApiPublicListingImageIdRoute,
   ApiPublicMetaLeadsRoute: ApiPublicMetaLeadsRoute,
   ApiPublicNotificationsWhatsappDispatchRoute:
     ApiPublicNotificationsWhatsappDispatchRoute,
