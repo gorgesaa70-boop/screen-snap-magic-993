@@ -214,42 +214,45 @@
   box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
 .ha-link { position: absolute; inset: 0; z-index: 2; }
 .ha-visual { position: absolute; inset: 0; }
-.ha-stage { position: absolute; left: 0; top: 0; width: 2000px; height: 1125px; transform-origin: 0 0; }
-.ha-f { position: absolute; left: 0; top: 0; width: 2000px; height: 1125px; background-size: 100% 100%; background-repeat: no-repeat; }
+/* The stage is drawn at its real size on screen (width/height set in HomeAdView), never as a 2000px canvas scaled down:
+   iPhones keep every moving layer at its drawn size, and 2000px layers filled the memory until the page was reloaded.
+   Canvas positions below are percentages of 2000×1125 (e.g. 1040px from the top = 92.444%). */
+.ha-stage { position: absolute; left: 0; top: 0; }
+.ha-f { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; }
 .ha-still, .ha-still * { transition: none !important; }
 .ha-ped { background-image: url("/home-ads/pedestal.webp"); opacity: .35; filter: brightness(.6); transition: opacity .9s ease, filter .9s ease; }
-.ha-pedlit { background-image: url("/home-ads/pedestal-with-beam.webp"); clip-path: inset(962px 0 0 0); opacity: 0; transition: opacity .9s ease; }
+.ha-pedlit { background-image: url("/home-ads/pedestal-with-beam.webp"); clip-path: inset(85.511% 0 0 0); opacity: 0; transition: opacity .9s ease; }
 .ha.play .ha-ped { opacity: 1; filter: none; }
 .ha.play .ha-pedlit { opacity: 1; }
 .ha.go1 .ha-pedlit { animation: ha-pulse 2.6s ease-in-out infinite; }
 @keyframes ha-pulse { 50% { opacity: .6; } }
-.ha-beama { background-image: url("/home-ads/beam-to-logo.webp"); clip-path: inset(1040px 0 0 0); transition: clip-path 1.29s linear;
+.ha-beama { background-image: url("/home-ads/beam-to-logo.webp"); clip-path: inset(92.444% 0 0 0); transition: clip-path 1.29s linear;
   -webkit-mask-image: linear-gradient(#000, #000), url("/home-ads/row-mask.png"); mask-image: linear-gradient(#000, #000), url("/home-ads/row-mask.png");
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-composite: xor; mask-composite: exclude; }
-.ha-row { background-image: url("/home-ads/icons-row.webp"); clip-path: inset(1040px 0 0 0); transition: clip-path 1.29s linear; }
-.ha.go1 .ha-beama, .ha.go1 .ha-row { clip-path: inset(590px 0 0 0); }
-.ha-panel { background-image: url("/home-ads/panel.png"); clip-path: inset(1040px 0 0 0); transition: clip-path 2.97s linear; }
+.ha-row { background-image: url("/home-ads/icons-row.webp"); clip-path: inset(92.444% 0 0 0); transition: clip-path 1.29s linear; }
+.ha.go1 .ha-beama, .ha.go1 .ha-row { clip-path: inset(52.444% 0 0 0); }
+.ha-panel { background-image: url("/home-ads/panel.png"); clip-path: inset(92.444% 0 0 0); transition: clip-path 2.97s linear; }
 .ha.go1 .ha-panel { clip-path: inset(0 0 0 0); }
 .ha-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity .8s ease; direction: ltr; }
 .ha.s2b .ha-card { opacity: 1; }
 .ha-card-logo { position: absolute; left: 9%; top: 7%; height: 26%; max-width: 55%; object-fit: contain; object-position: left center; }
 .ha-line { position: absolute; left: 10%; margin: 0; font-size: 19px; font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; text-shadow: 0 1px 6px rgb(0 0 0 / .45); }
 .ha-line1 { top: 41%; max-width: 78%; } .ha-line2 { top: 58%; max-width: 50%; } .ha-line3 { top: 74%; max-width: 36%; font-size: 17px; }
-.ha-beamb { background-image: url("/home-ads/beam-to-photos.webp"); clip-path: inset(0 1590px 0 0); transition: clip-path .98s linear;
+.ha-beamb { background-image: url("/home-ads/beam-to-photos.webp"); clip-path: inset(0 79.5% 0 0); transition: clip-path .98s linear;
   -webkit-mask-image: linear-gradient(#000, #000), url("/home-ads/frames-mask.png"); mask-image: linear-gradient(#000, #000), url("/home-ads/frames-mask.png");
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-composite: xor; mask-composite: exclude; }
-.ha.s4 .ha-beamb { clip-path: inset(0 1100px 0 0); }
-.ha-frames { background-image: url("/home-ads/frames.webp"); clip-path: inset(0 1590px 0 0); transition: clip-path 3.18s linear; }
+.ha.s4 .ha-beamb { clip-path: inset(0 55% 0 0); }
+.ha-frames { background-image: url("/home-ads/frames.webp"); clip-path: inset(0 79.5% 0 0); transition: clip-path 3.18s linear; }
 .ha.s4 .ha-frames { clip-path: inset(0 0 0 0); }
 /* The photos are uncovered with their glass card: same edge, same speed (500px/s), so each card shows up already filled. */
-.ha-photos { clip-path: inset(0 1590px 0 0); transition: clip-path 3.18s linear; }
+.ha-photos { clip-path: inset(0 79.5% 0 0); transition: clip-path 3.18s linear; }
 .ha.s4 .ha-photos { clip-path: inset(0 0 0 0); }
 .ha-ph { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-size: cover; background-position: center; border-radius: 10px; }
 .ha-ph::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, rgb(255 255 255 / .22), transparent 38%); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .18); }
 .ha-pin { background-image: url("/home-ads/pin-cursor.webp"); opacity: 0; transition: filter .25s ease; }
 .ha.done .ha-pin { opacity: 1; }
-.ha.hit .ha-pin { filter: drop-shadow(0 0 26px rgb(60 255 170)) brightness(1.2); }
-.ha-cursor { position: absolute; left: 820px; top: 940px; width: 56px; height: 80px; opacity: 0; filter: drop-shadow(0 0 6px rgb(60 255 170 / .8));
+.ha.hit .ha-pin { filter: drop-shadow(0 0 calc(26px * var(--ha-s, 1)) rgb(60 255 170)) brightness(1.2); }
+.ha-cursor { position: absolute; left: 41%; top: 83.556%; width: 2.8%; height: 7.111%; opacity: 0; filter: drop-shadow(0 0 calc(6px * var(--ha-s, 1)) rgb(60 255 170 / .8));
   transition: left 1s cubic-bezier(.5, 0, .3, 1), top 1s cubic-bezier(.5, 0, .3, 1), opacity .2s; }
 /* Text side: 1 design px = .05cqw. */
 .ha-text { position: absolute; right: 3cqw; top: 2cqw; width: 33.5cqw; opacity: 0; transform: translateX(1.5cqw); transition: opacity .9s ease, transform .9s ease; pointer-events: none; }

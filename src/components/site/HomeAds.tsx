@@ -14,8 +14,8 @@ export function replayMs(ad: Pick<HomeAdDraft, "replay_seconds">) {
   return Math.min(120, Math.max(3, Number.isFinite(s) && s ? s : 10)) * 1000;
 }
 const STEPS = ["play", "go1", "s2b", "s4", "s6", "done"] as const;
-const CURSOR_FROM = { left: "820px", top: "940px" };
-const CURSOR_TO = { left: "436px", top: "560px" };
+const CURSOR_FROM = { left: "41%", top: "83.556%" }; // 820, 940 on the 2000×1125 canvas
+const CURSOR_TO = { left: "21.8%", top: "49.778%" };  // 436, 560
 
 /** The animated ads under the home search box. Nothing at all when no ad is live. */
 export function HomeAds() {
@@ -47,10 +47,10 @@ export function HomeAds() {
   );
 }
 
-function Photo({ q, url, small }: { q: Quad; url: string | null | undefined; small?: boolean }) {
+function Photo({ q, url, small, scale }: { q: Quad; url: string | null | undefined; small?: boolean; scale: number }) {
   if (!url) return null;
   const { w, h } = slotBox(q);
-  return <div className="ha-ph" style={{ width: w, height: h, transform: quadMatrix(w, h, q), backgroundImage: `url("${small ? thumb(url) : url}")` }} />;
+  return <div className="ha-ph" style={{ width: w, height: h, transform: `scale(${scale}) ${quadMatrix(w, h, q)}`, backgroundImage: `url("${small ? thumb(url) : url}")` }} />;
 }
 
 /**
@@ -142,11 +142,11 @@ export function HomeAdView({ ad, lang, onDone, extra, round = 0 }: {
   const body = (
     <>
       <div className="ha-visual" ref={visual} dir="ltr" aria-hidden="true">
-        <div className="ha-stage" style={{ transform: `scale(${scale})`, visibility: scale ? "visible" : "hidden" }}>
+        <div className="ha-stage" style={{ width: STAGE.w * scale, height: STAGE.h * scale, visibility: scale ? "visible" : "hidden", "--ha-s": scale } as CSSProperties}>
           <div className="ha-f ha-ped" />
           <div className="ha-f ha-pedlit" />
           <div className="ha-f ha-panel" />
-          <div className="ha-card" style={(() => { const b = slotBox(CARD_SLOT); return { width: b.w, height: b.h, transform: quadMatrix(b.w, b.h, CARD_SLOT) }; })()}>
+          <div className="ha-card" style={(() => { const b = slotBox(CARD_SLOT); return { width: b.w, height: b.h, transform: `scale(${scale}) ${quadMatrix(b.w, b.h, CARD_SLOT)}` }; })()}>
             {ad.logo_url && <img src={ad.logo_url} alt="" className="ha-card-logo" draggable={false} />}
             {text.lines.map((l, k) => <p key={k} className={`ha-line ha-line${k + 1}`}>{l}</p>)}
           </div>
@@ -155,9 +155,9 @@ export function HomeAdView({ ad, lang, onDone, extra, round = 0 }: {
           <div className="ha-f ha-beamb" />
           <div className="ha-f ha-frames" />
           <div className="ha-f ha-photos">
-            {SIDE_SLOTS.map((q, k) => <Photo key={`s${k}`} q={q} url={ad.side_images[k]} small />)}
-            <Photo q={MAIN_SLOT} url={ad.main_image} small={mainSmall} />
-            {STRIP_SLOTS.map((q, k) => <Photo key={`b${k}`} q={q} url={ad.strip_images[k]} small />)}
+            {SIDE_SLOTS.map((q, k) => <Photo key={`s${k}`} q={q} url={ad.side_images[k]} small scale={scale} />)}
+            <Photo q={MAIN_SLOT} url={ad.main_image} small={mainSmall} scale={scale} />
+            {STRIP_SLOTS.map((q, k) => <Photo key={`b${k}`} q={q} url={ad.strip_images[k]} small scale={scale} />)}
           </div>
           <div className="ha-f ha-pin" />
           <svg ref={cursor} className="ha-cursor" viewBox="0 0 30 37" preserveAspectRatio="none">
