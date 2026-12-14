@@ -66,12 +66,28 @@ export function quadMatrix(w: number, h: number, q: Quad): string {
 /** Where things sit on the 2000×1125 design canvas (public/home-ads/*, every layer is a full canvas). */
 export const STAGE = { w: 2000, h: 1125, mobileW: 1290 } as const;
 export const MAIN_SLOT: Quad = [[622, 100], [972, 198], [972, 690], [622, 692]];
-export const SIDE_SLOTS: Quad[] = [
-  [[968, 238], [1128, 275], [1128, 455], [968, 448]],
-  [[1120, 308], [1240, 332], [1240, 480], [1120, 468]],
-  [[968, 453], [1128, 472], [1128, 667], [968, 665]],
-  [[1120, 485], [1242, 500], [1242, 665], [1120, 665]],
-];
+/**
+ * Moves each corner of a quad inward by d px along both of its edges: the photo sits inside the glass pane
+ * and the pane's rim and round corners stay visible around it.
+ */
+export function insetQuad(q: Quad, d: number): Quad {
+  const unit = (p: Pt, r: Pt): Pt => { const l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [(r[0] - p[0]) / l, (r[1] - p[1]) / l]; };
+  return q.map((p, k) => {
+    const next = q[(k + 1) % 4]!, prev = q[(k + 3) % 4]!;
+    const u = unit(p, next), v = unit(p, prev);
+    return [Math.round((p[0] + d * (u[0] + v[0])) * 10) / 10, Math.round((p[1] + d * (u[1] + v[1])) * 10) / 10] as Pt;
+  }) as unknown as Quad;
+}
+/**
+ * The four panes right of the big one, measured on frames.webp. The two left ones start after the big frame's
+ * rim (they sit behind it) and the two right ones after the left ones' rim; then inset so the glass shows.
+ */
+export const SIDE_SLOTS: Quad[] = ([
+  [[984, 242], [1128, 275], [1128, 455], [984, 449]],
+  [[1133, 311], [1240, 332], [1240, 480], [1133, 469]],
+  [[984, 455], [1128, 472], [1128, 667], [984, 665]],
+  [[1133, 487], [1242, 500], [1242, 665], [1133, 665]],
+] as Quad[]).map((q) => insetQuad(q, 7));
 export const STRIP_SLOTS: Quad[] = [
   [[540, 745], [668, 748], [668, 935], [540, 948]],
   [[732, 762], [820, 765], [820, 905], [732, 912]],
@@ -108,5 +124,5 @@ export const EMPTY_AD: HomeAdDraft = {
   is_active: true, sort_order: 0, starts_at: null, ends_at: null, logo_url: null,
   title_ar: "", title_en: null, highlight_ar: null, highlight_en: null, body_ar: null, body_en: null,
   card_lines_ar: [], card_lines_en: [], link_url: null, main_image: null, side_images: [], strip_images: [],
-  bg_color: null, bg_image: null,
+  bg_color: null, bg_image: null, replay_seconds: 10,
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adText, isLiveAd, quadMatrix, titleParts, EMPTY_AD, adBackground, isLightColor } from "./home-ads";
+import { adText, isLiveAd, quadMatrix, titleParts, EMPTY_AD, adBackground, isLightColor, insetQuad, SIDE_SLOTS } from "./home-ads";
+import { replayMs } from "@/components/site/HomeAds";
 
 /** Apply a matrix3d string to a point the way the browser does (homogeneous divide). */
 function apply(m: string, x: number, y: number) {
@@ -54,5 +55,19 @@ describe("ad background", () => {
     expect(adBackground({ bg_color: "#ffffff", bg_image: null }).className).toContain("ha-light");
     expect(adBackground({ bg_color: "#0b1", bg_image: null }).kind).toBe("default");
     expect(adBackground({ bg_color: null, bg_image: null }).kind).toBe("default");
+  });
+});
+
+describe("photo panes and replay", () => {
+  it("insets a pane so its glass rim shows", () => {
+    expect(insetQuad([[0, 0], [100, 0], [100, 100], [0, 100]], 7)).toEqual([[7, 7], [93, 7], [93, 93], [7, 93]]);
+  });
+  it("the four side photos start after the big frame's rim (x 988) instead of over it", () => {
+    for (const q of SIDE_SLOTS) expect(Math.min(q[0][0], q[3][0])).toBeGreaterThan(988);
+  });
+  it("replay waits the ad's seconds, kept between 3 and 120", () => {
+    expect(replayMs({ replay_seconds: 10 })).toBe(10000);
+    expect(replayMs({ replay_seconds: 1 })).toBe(3000);
+    expect(replayMs({ replay_seconds: 500 })).toBe(120000);
   });
 });

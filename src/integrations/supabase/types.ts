@@ -4468,6 +4468,7 @@ export type Database = {
           card_lines_ar: string[]
           card_lines_en: string[]
           link_url: string | null
+          replay_seconds: number
           main_image: string | null
           side_images: string[]
           strip_images: string[]
@@ -4494,6 +4495,7 @@ export type Database = {
           card_lines_ar?: string[]
           card_lines_en?: string[]
           link_url?: string | null
+          replay_seconds?: number
           main_image?: string | null
           side_images?: string[]
           strip_images?: string[]
@@ -4519,6 +4521,7 @@ export type Database = {
           card_lines_ar?: string[]
           card_lines_en?: string[]
           link_url?: string | null
+          replay_seconds?: number
           main_image?: string | null
           side_images?: string[]
           strip_images?: string[]
