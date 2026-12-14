@@ -294,7 +294,7 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
   };
   return (
     <div className="space-y-3">
-      <button onClick={() => setShowNew(!showNew)} className={btnPrimary}>{showNew ? "إغلاق" : "إضافة وسيط / إرسال دعوة"}</button>
+      <button onClick={() => setShowNew(!showNew)} className={btnPrimary}>{showNew ? "إغلاق" : "إضافة حساب"}</button>
       {showNew && <NewBroker onDone={() => { setShowNew(false); reload(); }} />}
       <div className="flex flex-wrap gap-2">
         <select aria-label="الحالة" className={`${inputCls} w-auto`} value={status} onChange={(e) => setStatus(e.target.value as AccountStatus | "")}>
@@ -406,25 +406,27 @@ function BrokerEdit({ b, onDone }: { b: BrokerRow; onDone: () => void }) {
 
 function NewBroker({ onDone }: { onDone: () => void }) {
   const create = useServerFn(createBrokerAccount);
-  const [f, setF] = useState({ name: "", email: "", phone: "", specialty: "", password: "", mode: "invite" as "invite" | "password", planId: "", areas: [] as string[] });
+  const [f, setF] = useState({ name: "", accountType: "developer" as "individual" | "office" | "company" | "developer" | "owner", email: "", phone: "", specialty: "", password: "", mode: "phone" as "invite" | "password" | "phone", planId: "", areas: [] as string[] });
+  const byPhone = f.mode === "phone";
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await create({ data: { ...f, planId: f.planId || undefined, password: f.mode === "password" ? f.password : undefined, phone: f.phone || undefined, specialty: f.specialty || undefined, redirectTo: `${window.location.origin}/reset-password` } });
-      if (!r.ok) toast.error(r.error); else { toast.success(f.mode === "invite" ? "تم إرسال الدعوة للبريد" : "تم إنشاء الحساب"); onDone(); }
+      const r = await create({ data: { ...f, email: byPhone ? f.email.trim() || undefined : f.email, planId: f.planId || undefined, password: f.mode === "password" ? f.password : undefined, phone: f.phone || undefined, specialty: f.specialty || undefined, redirectTo: `${window.location.origin}/reset-password` } });
+      if (!r.ok) toast.error(r.error); else { toast.success(f.mode === "invite" ? "تم إرسال الدعوة للبريد" : byPhone ? "تم إنشاء الحساب — اعتمده، وبعدها يدخل برقمه بكود واتساب" : "تم إنشاء الحساب"); onDone(); }
     } catch { toast.error("تحقق من البيانات (كلمة المرور 8 أحرف على الأقل)"); }
     setBusy(false);
   }
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 md:p-6">
-      <Field label="اسم الوسيط / المكتب"><input required className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={100} /></Field>
-      <Field label="البريد الإلكتروني"><input required type="email" dir="ltr" className={inputCls} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-      <Field label="الهاتف"><input dir="ltr" className={inputCls} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} /></Field>
+      <Field label="نوع الحساب"><select className={inputCls} value={f.accountType} onChange={(e) => setF({ ...f, accountType: e.target.value as typeof f.accountType })}>{(["developer", "company", "office", "individual", "owner"] as const).map((k) => <option key={k} value={k}>{ACCOUNT_LABEL[k]}</option>)}</select></Field>
+      <Field label={f.accountType === "developer" ? "اسم شركة التطوير" : f.accountType === "individual" ? "اسم الوسيط" : f.accountType === "owner" ? "اسم المالك" : "اسم الشركة / المكتب"}><input required className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={100} /></Field>
+      <Field label="طريقة الدخول"><select className={inputCls} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value as "invite" | "password" | "phone" })}><option value="phone">برقم الموبايل (كود واتساب)</option><option value="invite">إرسال دعوة بالبريد</option><option value="password">إيميل وكلمة مرور</option></select></Field>
+      <Field label={byPhone ? "رقم الموبايل اللي هيدخل بيه" : "الهاتف"}><input required={byPhone} dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" className={inputCls} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} /></Field>
+      <Field label={byPhone ? "البريد الإلكتروني (اختياري)" : "البريد الإلكتروني"}><input required={!byPhone} type="email" dir="ltr" className={inputCls} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
       <Field label="التخصص"><input className={inputCls} value={f.specialty} onChange={(e) => setF({ ...f, specialty: e.target.value })} maxLength={120} /></Field>
-      <p className="self-end pb-2 text-xs text-muted-foreground">الحساب بياخد أول شهر مجانًا على الباقة الوسطى أول ما يتعتمد، وبعدها تفعّل باقته من هنا.</p>
-      <Field label="طريقة الإنشاء"><select className={inputCls} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value as "invite" | "password" })}><option value="invite">إرسال دعوة بالبريد</option><option value="password">إنشاء بكلمة مرور</option></select></Field>
+      <p className="self-end pb-2 text-xs text-muted-foreground">الحساب بياخد أول شهر مجانًا على الباقة الوسطى أول ما يتعتمد، وبعدها تفعّل باقته من هنا.{f.accountType === "developer" && " بعد الاعتماد اضغط «الفريق ومين يستلم» تحت الحساب علشان تضيف فريقه."}</p>
       {f.mode === "password" && <Field label="كلمة المرور المؤقتة"><input dir="ltr" minLength={8} required className={inputCls} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>}
       <div className="sm:col-span-2"><AreaPicker small value={f.areas} onChange={(areas) => setF({ ...f, areas })} /></div>
       <button disabled={busy} className={`${btnPrimary} sm:col-span-2`}>{busy ? "..." : "حفظ"}</button>
