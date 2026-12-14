@@ -164,6 +164,7 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
     if (title.length < 2) { toast.error("اكتب العنوان بالعربي الأول"); return; }
     const link = f.link_url?.trim() ?? "";
     if (link && !/^(https:\/\/|\/)\S*$/.test(link)) { toast.error("الرابط لازم يبدأ بـ https:// أو / (صفحة جوه الموقع)"); return; }
+    if (f.bg_color && !/^#[0-9a-f]{6}$/i.test(f.bg_color)) { toast.error("لون الخلفية لازم يكون زي #0b1f3a"); return; }
     if (f.starts_at && f.ends_at && Date.parse(f.ends_at) <= Date.parse(f.starts_at)) { toast.error("ميعاد النهاية لازم يكون بعد ميعاد البداية"); return; }
     // Only the editable columns (an existing row also carries id / created_at / …).
     const base = Object.fromEntries(Object.keys(EMPTY_AD).map((k) => [k, f[k as keyof HomeAdDraft]])) as HomeAdDraft;
@@ -185,6 +186,12 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
 
   const preview: HomeAdDraft = { ...f, title_ar: f.title_ar.trim() || "اكتب العنوان عشان تشوف شكله هنا" };
   const dis = viewOnly || busy;
+  const [bgMode, setBgModeRaw] = useState<"default" | "color" | "image">(initial.bg_image ? "image" : initial.bg_color ? "color" : "default");
+  // One background at a time: picking a kind clears the other one.
+  const setBgMode = (m: "default" | "color" | "image") => {
+    setBgModeRaw(m);
+    setF((x) => ({ ...x, bg_color: m === "color" ? (x.bg_color ?? "#0b1f3a") : null, bg_image: m === "image" ? x.bg_image : null }));
+  };
   return (
     <div className="max-w-4xl space-y-4">
       <div className="flex items-center justify-between">
@@ -211,7 +218,7 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
           <div>
             <p className="mb-1 text-xs font-bold text-muted-foreground">اللوجو</p>
             <OnePhoto url={f.logo_url} onChange={(u) => set("logo_url", u)} label="اللوجو" disabled={dis} dark />
-            <p className="mt-1 text-[11px] text-muted-foreground">الخلفية سودا: ارفع لوجو أبيض أو فاتح، PNG بخلفية شفافة.</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">بيظهر فوق على اليمين. PNG بخلفية شفافة، وأبيض أو فاتح لو الخلفية غامقة.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="العنوان بالعربي"><input className={inputCls} maxLength={120} value={f.title_ar} onChange={(e) => set("title_ar", e.target.value)} placeholder="ملاذ أكثر من مجرد سكن، إنه" /></Field>
@@ -242,6 +249,34 @@ function AdForm({ initial, id, viewOnly, onClose, onSaved, nextOrder }: {
         <Field label="الرابط لما حد يدوس على الإعلان (اختياري)">
           <input dir="ltr" className={inputCls} maxLength={300} value={f.link_url ?? ""} onChange={(e) => set("link_url", e.target.value)} placeholder="/compounds/... أو https://..." />
         </Field>
+
+        <div className="space-y-2 border-t pt-4">
+          <p className="text-sm font-bold text-primary">الخلفية</p>
+          <div className="flex flex-wrap gap-1 text-xs font-bold">
+            {([["default", "الافتراضية (سودا)"], ["color", "لون"], ["image", "صورة"]] as const).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setBgMode(k)}
+                className={`rounded-full px-3 py-1.5 ${bgMode === k ? "bg-primary text-primary-foreground" : "border"}`}>{l}</button>
+            ))}
+          </div>
+          {bgMode === "color" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <input type="color" aria-label="لون الخلفية" className="h-10 w-14 cursor-pointer rounded-lg border bg-transparent p-1" value={/^#[0-9a-f]{6}$/i.test(f.bg_color ?? "") ? f.bg_color! : "#0b1f3a"} onChange={(e) => set("bg_color", e.target.value)} />
+              <input dir="ltr" className={`${inputCls} w-32`} maxLength={7} value={f.bg_color ?? ""} onChange={(e) => set("bg_color", e.target.value.trim() || null)} placeholder="#0b1f3a" />
+              <div className="flex gap-1">
+                {["#050608", "#0b1f3a", "#0f3d33", "#f5f7fa"].map((c) => (
+                  <button key={c} type="button" aria-label={c} onClick={() => set("bg_color", c)} className="size-8 rounded-full border-2 border-white shadow ring-1 ring-border" style={{ background: c }} />
+                ))}
+              </div>
+              <p className="w-full text-[11px] text-muted-foreground">لو اللون فاتح الكلام بيتقلب كحلي لوحده. الأحسن ألوان غامقة، عشان الشعاع والكروت معمولين على خلفية غامقة.</p>
+            </div>
+          )}
+          {bgMode === "image" && (
+            <div className="grid gap-2 sm:grid-cols-[220px_1fr] sm:items-end">
+              <OnePhoto url={f.bg_image} onChange={(u) => set("bg_image", u)} label="صورة الخلفية" disabled={dis} />
+              <p className="text-[11px] text-muted-foreground">بتغطي الإعلان كله، وعليها ضل غامق ناحية الكلام عشان يفضل باين. الأحسن صورة عرضها كبير (حوالي 2000×1125).</p>
+            </div>
+          )}
+        </div>
 
         <div className="space-y-2 border-t pt-4">
           <p className="text-sm font-bold text-primary">الصور</p>

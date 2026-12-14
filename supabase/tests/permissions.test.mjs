@@ -2707,6 +2707,9 @@ commit;`);
   await expectErr("an ad can't end before it starts", () => as(U.admin, `insert into public.home_ads (title_ar, starts_at, ends_at) values ('غلط', now(), now()-interval '1 hour')`));
   await expectErr("more than 4 side photos are refused", () => as(U.admin, `insert into public.home_ads (title_ar, side_images) values ('كتير', '{a,b,c,d,e}')`));
   await expectErr("a link must be https or a site page", () => as(U.admin, `insert into public.home_ads (title_ar, link_url) values ('لينك', 'javascript:alert(1)')`));
+  await expectOk("an ad can have a background colour", () => as(U.admin, `insert into public.home_ads (title_ar, bg_color) values ('لون', '#0B1F3A') returning bg_color`), (r) => r[0].bg_color === "#0B1F3A");
+  await expectOk("or a background photo", () => as(U.admin, `insert into public.home_ads (title_ar, bg_image) values ('صورة', 'https://x/y.jpg') returning bg_image`), (r) => r[0].bg_image === "https://x/y.jpg");
+  await expectErr("a background colour must be #rrggbb", () => as(U.admin, `insert into public.home_ads (title_ar, bg_color) values ('غلط', 'red;}')`));
   await expectOk("an outsider can't delete an ad", () => as(U.outsider, `delete from public.home_ads returning id`), (r) => r.length === 0);
 
 }

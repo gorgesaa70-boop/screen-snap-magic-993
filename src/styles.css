@@ -253,7 +253,7 @@
 /* Text side: 1 design px = .05cqw. */
 .ha-text { position: absolute; right: 3cqw; top: 2cqw; width: 33.5cqw; opacity: 0; transform: translateX(1.5cqw); transition: opacity .9s ease, transform .9s ease; pointer-events: none; }
 .ha.play .ha-text { opacity: 1; transform: none; }
-.ha-logo { display: block; margin-inline-start: auto; max-width: 22.5cqw; max-height: 11.5cqw; object-fit: contain; }
+.ha-logo { display: block; margin-left: auto; margin-right: 0; max-width: 22.5cqw; max-height: 11.5cqw; object-fit: contain; }
 .ha-text h2 { margin: 3cqw 0 0; font-size: 3.6cqw; line-height: 1.36; font-weight: 800; color: #fff; }
 .ha-text h2 span { color: #2fd27f; }
 .ha-text p { margin: 1.6cqw 0 0; font-size: 2.05cqw; line-height: 1.45; font-weight: 600; color: #e6ebf1; }
@@ -261,11 +261,24 @@
 .ha-dots button { width: 8px; height: 8px; border-radius: 99px; background: rgb(255 255 255 / .3); transition: width .3s; }
 .ha-dots button.on { width: 22px; background: #2fd27f; }
 .ha-replay { position: absolute; bottom: 1cqw; left: 1.2cqw; z-index: 3; display: inline-flex; align-items: center; gap: 4px; border-radius: 99px; background: rgb(255 255 255 / .12); padding: 4px 11px; font-size: 12px; color: #fff; }
+/* Own background (release 76): a colour, or a photo under a dark shade on the text side so the white text stays readable.
+   On a light colour the text turns navy. The company logo always sits top right, above the text. */
+.ha.ha-bgimg { background: #050608; isolation: isolate; }
+.ha.ha-bgimg::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(to left, rgb(0 0 0 / .66) 0%, rgb(0 0 0 / .32) 42%, rgb(0 0 0 / .18) 100%), var(--ha-bg) center / cover no-repeat; }
+.ha-light { color: #0b1f3a; }
+.ha-light .ha-text h2 { color: #0b1f3a; }
+.ha-light .ha-text h2 span { color: #0f8a5f; }
+.ha-light .ha-text p { color: #233b57; }
+.ha-light .ha-replay { background: rgb(11 31 58 / .12); color: #0b1f3a; }
+.ha-light .ha-dots button { background: rgb(11 31 58 / .25); }
+.ha-light .ha-dots button.on { background: #0f8a5f; }
 /* Phones: logo and text on top, the animation below (left 1290px of the canvas). */
 @media (max-width: 760px) {
   .ha { aspect-ratio: auto; display: flex; flex-direction: column; }
   .ha-text { position: static; order: -1; width: auto; padding: 20px 18px 4px; transform: translateY(10px); }
   .ha-logo { max-width: 190px; max-height: 96px; }
+  .ha.ha-bgimg::before { background: linear-gradient(to bottom, rgb(0 0 0 / .7) 0%, rgb(0 0 0 / .35) 38%, rgb(0 0 0 / .2) 100%), var(--ha-bg) center / cover no-repeat; }
   .ha-text h2 { margin-top: 12px; font-size: 24px; }
   .ha-text p { font-size: 15px; margin-top: 8px; }
   .ha-visual { position: relative; inset: auto; aspect-ratio: 1290 / 1125; margin-bottom: 14px; }

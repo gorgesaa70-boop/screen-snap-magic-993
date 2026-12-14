@@ -88,8 +88,25 @@ export function slotBox(q: Quad) {
   return { w: Math.round((len(q[0], q[1]) + len(q[3], q[2])) / 2), h: Math.round((len(q[0], q[3]) + len(q[1], q[2])) / 2) };
 }
 
+/** A light colour (relative luminance over 0.55) needs dark text on it. */
+export function isLightColor(hex: string | null | undefined) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? "");
+  if (!m) return false;
+  const lin = (v: string | undefined) => { const c = parseInt(v ?? "0", 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(m[1]) + 0.7152 * lin(m[2]) + 0.0722 * lin(m[3]) > 0.55;
+}
+
+/** The ad background (release 76): a photo wins over a colour; with neither, the default dark one from the stylesheet. */
+export function adBackground(a: Pick<HomeAdDraft, "bg_color" | "bg_image">): { kind: "default" | "color" | "image"; className: string; style: Record<string, string> } {
+  if (a.bg_image) return { kind: "image", className: "ha-bgimg", style: { "--ha-bg": `url("${a.bg_image.replace(/"/g, "%22")}")` } };
+  if (a.bg_color && /^#[0-9a-f]{6}$/i.test(a.bg_color))
+    return { kind: "color", className: isLightColor(a.bg_color) ? "ha-bgcolor ha-light" : "ha-bgcolor", style: { background: a.bg_color } };
+  return { kind: "default", className: "", style: {} };
+}
+
 export const EMPTY_AD: HomeAdDraft = {
   is_active: true, sort_order: 0, starts_at: null, ends_at: null, logo_url: null,
   title_ar: "", title_en: null, highlight_ar: null, highlight_en: null, body_ar: null, body_en: null,
   card_lines_ar: [], card_lines_en: [], link_url: null, main_image: null, side_images: [], strip_images: [],
+  bg_color: null, bg_image: null,
 };
