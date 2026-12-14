@@ -22,7 +22,7 @@ describe("home ad: photos come with their cards, and it replays on its own", () 
   });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-  it("has no «إعادة» button, uncovers the photos with the cards, and plays again after replay_seconds", async () => {
+  it("has no «إعادة» button, uncovers the photos with the cards, and plays again in place after replay_seconds, never in the background", async () => {
     const { HomeAds } = await import("@/components/site/HomeAds");
     const qc = new QueryClient();
     const { container } = render(<QueryClientProvider client={qc}><HomeAds /></QueryClientProvider>);
@@ -35,14 +35,26 @@ describe("home ad: photos come with their cards, and it replays on its own", () 
     await act(async () => { await vi.advanceTimersByTimeAsync(4900); });
     expect(first.classList.contains("s4")).toBe(true);
 
-    // Done at 7.8s, then 5 s wait → a fresh copy of the same ad starts from the beginning.
-    await act(async () => { await vi.advanceTimersByTimeAsync(7800 - 4910 + 4900); });
+    // Done at 7.8s, then 5 s wait → the same element plays again from the beginning (nothing is rebuilt,
+    // so the phone does not load and draw every picture again).
+    const photos = first.querySelector(".ha-photos")!;
+    await act(async () => { await vi.advanceTimersByTimeAsync(7800 - 4910 + 4900 + 300); });
     expect(container.querySelector(".ha")).toBe(first);
-    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
-    const second = container.querySelector(".ha")!;
-    expect(second).not.toBe(first);
+    expect(first.querySelector(".ha-photos")).toBe(photos);
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
-    expect(second.classList.contains("play")).toBe(true);
-    expect(second.classList.contains("s4")).toBe(false);
+    expect(first.classList.contains("play")).toBe(true);
+    expect(first.classList.contains("s4")).toBe(false);
+
+    // A replay that comes due while the tab is in the background waits until the tab is back.
+    const vis = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(first.classList.contains("ha-off")).toBe(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(7800 + 5000 + 500); });
+    expect(first.classList.contains("s6")).toBe(true); // still the finished picture: no restart
+    vis.mockReturnValue("visible");
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); await vi.advanceTimersByTimeAsync(100); });
+    expect(first.classList.contains("ha-off")).toBe(false);
+    expect(first.classList.contains("play")).toBe(true);
+    expect(first.classList.contains("s6")).toBe(false); // started again from the beginning
   });
 });

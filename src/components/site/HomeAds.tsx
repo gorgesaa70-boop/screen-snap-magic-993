@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { t, useLang } from "@/lib/i18n";
-import { thumb } from "@/lib/images";
+import { thumb, THUMB_SIDE } from "@/lib/images";
 import {
   adBackground,
   adText, fetchHomeAds, isLiveAd, quadMatrix, slotBox, titleParts, HOME_ADS_KEY,
@@ -40,7 +40,8 @@ export function HomeAds() {
   ) : null;
   return (
     <div className="mt-3">
-      <HomeAdView key={`${ad.id}-${lang}-${round}`} ad={ad} lang={lang} extra={dots}
+      {/* Same ad again: it replays in place (round), so its pictures are not loaded and drawn all over again. */}
+      <HomeAdView key={`${ad.id}-${lang}`} ad={ad} lang={lang} extra={dots} round={round}
         onDone={() => { clearTimeout(timer.current); timer.current = setTimeout(() => { setI((x) => x + 1); setRound((r) => r + 1); }, replayMs(ad)); }} />
     </div>
   );
@@ -58,8 +59,8 @@ function Photo({ q, url, small }: { q: Quad; url: string | null | undefined; sma
  * the mouse clicks the button → the second beam uncovers the photo cards, already filled with their photos.
  * Also used as the live preview in the admin form. It plays again on its own (see replayMs).
  */
-export function HomeAdView({ ad, lang, onDone, extra }: {
-  ad: HomeAdDraft; lang: "ar" | "en"; onDone?: () => void; extra?: ReactNode;
+export function HomeAdView({ ad, lang, onDone, extra, round = 0 }: {
+  ad: HomeAdDraft; lang: "ar" | "en"; onDone?: () => void; extra?: ReactNode; round?: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const visual = useRef<HTMLDivElement>(null);
@@ -68,6 +69,8 @@ export function HomeAdView({ ad, lang, onDone, extra }: {
   const [scale, setScale] = useState(0);
   const text = adText(ad, lang);
   const [before, hl, after] = titleParts(text.title, text.highlight);
+  // The big photo uses its 640px card copy whenever that is still sharp at the size it is shown (almost always).
+  const mainSmall = !scale || slotBox(MAIN_SLOT).w * scale * (window.devicePixelRatio || 1) <= THUMB_SIDE;
 
   // The stage follows the box height (desktop shows the whole canvas, phones the left 1290px).
   useLayoutEffect(() => {
@@ -111,14 +114,30 @@ export function HomeAdView({ ad, lang, onDone, extra }: {
     at(7800, () => onDone?.());
   };
 
-  // Starts when a quarter of it is on screen, once.
+  // Plays when a quarter of it is on screen and the tab is showing. A play that comes due while it is
+  // scrolled away or the tab is in the background waits until it is back, and the glow pulse stops meanwhile.
+  const onScreen = useRef(false);
+  const pending = useRef(true);
+  const tryPlay = () => {
+    const el = root.current;
+    const seen = onScreen.current && document.visibilityState !== "hidden";
+    el?.classList.toggle("ha-off", !seen);
+    if (seen && pending.current) { pending.current = false; play(); }
+  };
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); play(); } }, { threshold: 0.25 });
+    const io = new IntersectionObserver((es) => { onScreen.current = es.some((e) => e.isIntersecting); tryPlay(); }, { threshold: 0.25 });
     io.observe(el);
-    return () => { io.disconnect(); timers.current.forEach(clearTimeout); };
+    document.addEventListener("visibilitychange", tryPlay);
+    return () => { io.disconnect(); document.removeEventListener("visibilitychange", tryPlay); timers.current.forEach(clearTimeout); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const firstRound = useRef(round);
+  useEffect(() => {
+    if (round === firstRound.current) return;
+    pending.current = true;
+    tryPlay();
+  }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const body = (
     <>
@@ -137,7 +156,7 @@ export function HomeAdView({ ad, lang, onDone, extra }: {
           <div className="ha-f ha-frames" />
           <div className="ha-f ha-photos">
             {SIDE_SLOTS.map((q, k) => <Photo key={`s${k}`} q={q} url={ad.side_images[k]} small />)}
-            <Photo q={MAIN_SLOT} url={ad.main_image} />
+            <Photo q={MAIN_SLOT} url={ad.main_image} small={mainSmall} />
             {STRIP_SLOTS.map((q, k) => <Photo key={`b${k}`} q={q} url={ad.strip_images[k]} small />)}
           </div>
           <div className="ha-f ha-pin" />
