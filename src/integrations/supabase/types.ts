@@ -493,7 +493,7 @@ export type Database = {
           suspended_at?: string | null
           updated_at?: string
           user_id?: string | null
-          valunivo_sync: boolean
+          valunivo_sync?: boolean // filled by the brokers_valunivo_guard trigger
           whatsapp?: string | null
         }
         Update: {

@@ -156,7 +156,7 @@ function WeightsPanel({ a }: { a: Admin }) {
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="سبب التغيير (اختياري)" className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm" />
             <button type="button" onClick={async () => {
               const only = Object.fromEntries(changed.map((k) => [k, w[k]]));
-              if (await save(() => supabase.rpc("vaie_weights_save", { _weights: only as unknown as Json, _note: note || null }), "الأوزان اتحفظت كإصدار جديد")) setNote("");
+              if (await save(() => supabase.rpc("vaie_weights_save", { _weights: only as unknown as Json, _note: (note || null) as string }), "الأوزان اتحفظت كإصدار جديد")) setNote("");
             }} className="h-10 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground">احفظ كإصدار جديد</button>
             <button type="button" onClick={() => setW({ ...DEFAULT_WEIGHTS })} className="h-10 rounded-full border px-4 text-sm font-bold text-primary">الافتراضي</button>
           </div>
