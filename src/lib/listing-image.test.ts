@@ -33,6 +33,11 @@ describe("listingImage", () => {
     expect(listingImage(rent)).toMatchObject({ purpose: "للإيجار", priceLabel: "الإيجار", price: "6,000 ج.م / شهريًا", chips: ["تشطيب كامل", "مفروش"], payment: "" });
   });
 
+  it("headline: the owner's title when there is one (spaces tidied), else the type", () => {
+    expect(listingImage({ ...flat, title: "  شقة للبيع   بالتقسيط " }).headline).toBe("شقة للبيع بالتقسيط");
+    expect(listingImage({ ...flat, title: "   " }).headline).toBe("شقة سوبر لوكس");
+  });
+
   it("no price, no details: land", () => {
     const land = { ...flat, type: "أرض", size: null, rooms: null, baths: null, floor: null, price: null, finishing: "full", payment_method: null };
     expect(listingImage(land)).toMatchObject({ headline: "أرض", cells: [], chips: [], priceLabel: "", price: "السعر عند التواصل" });

@@ -6,6 +6,8 @@ import { FINISHING_LABEL, FURNISHED_LABEL, PRICE_UNIT_LABEL, PURPOSE_LABEL, hasF
 export type ListingImageRow = {
   id: string;
   listing_no: number | null;
+  /** The title the owner wrote («شقة للبيع بالتقسيط»): the image's headline. */
+  title?: string | null;
   type: string;
   status: string;
   city: string;
@@ -24,13 +26,13 @@ export type ListingImageRow = {
   is_assignment?: boolean | null;
 };
 export const LISTING_IMAGE_COLS =
-  "id, listing_no, type, status, city, area, size, rooms, baths, floor, price, price_unit, finishing, payment_method, down_payment, installment_years, furnished, is_assignment";
+  "id, listing_no, title, type, status, city, area, size, rooms, baths, floor, price, price_unit, finishing, payment_method, down_payment, installment_years, furnished, is_assignment";
 
 export type ImageCell = { icon: "area" | "rooms" | "baths" | "floor"; value: string; label: string };
 export type ListingImage = {
   /** Glowing capsule, top-left on the post («للبيع»). */
   purpose: string;
-  /** Big title: the type, plus «سوبر لوكس» when it is. */
+  /** Big title: the listing's title; without one, the type (plus «سوبر لوكس» when it is). */
   headline: string;
   /** City - area, or the mall's name. */
   place: string;
@@ -81,7 +83,7 @@ export function listingImage(l: ListingImageRow, groupName?: string | null): Lis
   const where = [l.city, l.area && l.area !== l.city ? l.area : ""].filter(Boolean).join(" - ");
   return {
     purpose: l.is_assignment ? "تنازل" : (PURPOSE_LABEL[l.status] ?? ""),
-    headline: superLux ? `${l.type} سوبر لوكس` : l.type,
+    headline: (l.title ?? "").replace(/\s+/g, " ").trim() || (superLux ? `${l.type} سوبر لوكس` : l.type),
     place: groupName ? `${groupName} - ${l.city}` : where,
     code: l.listing_no != null ? listingCode(l.listing_no) : "",
     cells: cells.slice(0, 4),

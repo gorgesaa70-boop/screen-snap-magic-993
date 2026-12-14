@@ -17,6 +17,15 @@ const RLM = "‏";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Rough text width in Cairo (no font metrics on the server). */
 const tw = (s: string, size: number) => Math.ceil(s.length * size * 0.5);
+/** Splits a title into at most 2 lines of up to `max` characters, on spaces; what does not fit ends in «…». */
+function wrap(s: string, max: number): string[] {
+  if (s.length <= max) return [s];
+  const words = s.split(" ");
+  let a = "";
+  while (words.length && (a ? a.length + 1 : 0) + words[0]!.length <= max) a = a ? `${a} ${words.shift()}` : words.shift()!;
+  if (!a) return [fit(s, max)];
+  return [a, fit(words.join(" "), max)];
+}
 const fit = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max - 1).replace(/[\s\-–—·,،]+$/, "")}…`);
 
 /** Where everything sits. */
@@ -188,8 +197,15 @@ function overlaySvg(img: ListingImage, size: ImageSize, a: Assets, s: ReturnType
   const vGlow = (x: number, cy: number, len: number) => `<rect x="${x - 5}" y="${cy - len / 2}" width="10" height="${len}" fill="url(#vg)" filter="url(#soft)"/><rect x="${x - 1.5}" y="${cy - len / 2}" width="3" height="${len}" fill="url(#vg2)"/>`;
 
   const logoW = L.logo.w - 48, logoH = (logoW * a.logoH) / a.logoW;
-  const headline = fit(img.headline, 22);
-  const headSize = headline.length <= 10 ? L.head.sizes[0] : headline.length <= 16 ? L.head.sizes[1] : L.head.sizes[2];
+  // One line while it fits big; a longer title goes on two smaller lines, the first one moved up.
+  const one = img.headline.length <= (post ? 20 : 26);
+  const lines = one ? [img.headline] : wrap(img.headline, post ? 30 : 36);
+  const headSize = one ? (img.headline.length <= 10 ? L.head.sizes[0] : img.headline.length <= 16 ? L.head.sizes[1] : L.head.sizes[2]) : post ? 52 : 42;
+  const lineH = Math.round(headSize * 1.2);
+  // On the site the logo sits right above the title: two lines push the title and the place down instead of up.
+  const down = !post && lines.length > 1 ? 30 : 0;
+  const headTop = L.head.y + down - (lines.length - 1) * lineH;
+  const placeY = L.place.y + (down ? 24 : 0);
   const place = fit(img.place, post ? 40 : 46);
   const pin = (x: number, y: number) => `<g transform="translate(${x},${y})"><path d="M0 0C-11 0-18 8-18 17C-18 30 0 44 0 44S18 30 18 17C18 8 11 0 0 0Z" fill="${MINT}"/><circle cx="0" cy="17" r="6.5" fill="#142747"/></g>`;
   const pinX = L.place.anchor === "end" ? L.place.x + 32 : L.place.x + tw(place, L.place.size) * 0.42 + 20;
@@ -218,8 +234,8 @@ function overlaySvg(img: ListingImage, size: ImageSize, a: Assets, s: ReturnType
   ${rect(L.chip, L.chip.h / 2, "#12284A", 0.6, "#7FCFC2", 1, 3.2)}
   ${T(L.chip.x + L.chip.w / 2, L.chip.y + 50, img.purpose.length > 5 ? 34 : 42, 800, "#7FCFC2", img.purpose)}` : ""}
 
-  ${T(L.head.x, L.head.y, headSize, 800, WHITE, headline, L.head.anchor)}
-  ${place ? `${pin(pinX, L.place.y - 32)}${T(L.place.anchor === "end" ? L.place.x : L.place.x - 16, L.place.y, L.place.size, 600, SOFT_MINT, place, L.place.anchor)}` : ""}
+  ${lines.map((t, i) => T(L.head.x, headTop + i * lineH, headSize, 800, WHITE, t, L.head.anchor)).join("")}
+  ${place ? `${pin(pinX, placeY - 32)}${T(L.place.anchor === "end" ? L.place.x : L.place.x - 16, placeY, L.place.size, 600, SOFT_MINT, place, L.place.anchor)}` : ""}
 
   ${s.panel ? `${shadow(s.panel, s.panel.r, 0.45, 20)}
   ${rect(s.panel, s.panel.r, "#1C3152", 0.72, "#5F8F9A", 0.75, 2)}
