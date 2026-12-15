@@ -36,17 +36,34 @@ const createSchema = z.object({
   password: z.string().min(8).max(72).optional(),
   phone: z.string().trim().max(20).optional(),
   specialty: z.string().trim().max(120).optional(),
-  areas: z.array(z.string().max(60)).max(20).default([]),
+  areas: z.array(z.string().max(80)).max(80).default([]),
   planId: z.string().uuid().optional(),
   // The logo / photo the admin uploaded with the account (a storage URL).
-  photoUrl: z.string().trim().url().max(2000).optional(),
+  photoUrl: z.string().trim().url().max(6000).optional(),
   redirectTo: z.string().url(),
 });
+// What the admin sees when a field is wrong (instead of one generic message).
+const FIELD_ERROR: Record<string, string> = {
+  name: "اكتب الاسم (حرفين على الأقل)",
+  email: "البريد الإلكتروني مش صحيح",
+  password: "كلمة المرور لازم تكون 8 أحرف على الأقل",
+  phone: "رقم الموبايل مش صحيح",
+  specialty: "التخصص طويل — قصّره",
+  areas: "المناطق المختارة كتير — قلّلها",
+  photoUrl: "الصورة ما اترفعتش صح — ارفعها تاني",
+  accountType: "اختار نوع الحساب",
+  mode: "اختار طريقة الدخول",
+};
 
 export const createBrokerAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => createSchema.parse(d))
-  .handler(async ({ data, context }) => {
+  .inputValidator((d: unknown) => createSchema.safeParse(d))
+  .handler(async ({ data: parsed, context }) => {
+    if (!parsed.success) {
+      const field = String(parsed.error.issues[0]?.path[0] ?? "");
+      return { ok: false as const, error: FIELD_ERROR[field] ?? "تحقق من البيانات" };
+    }
+    const data = parsed.data;
     await assertCan(context as Ctx, "brokers");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
