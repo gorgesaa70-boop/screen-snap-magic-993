@@ -298,23 +298,25 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
       <button onClick={() => setShowNew(!showNew)} className={btnPrimary}>{showNew ? "إغلاق" : "إضافة حساب"}</button>
       {showNew && <NewBroker onDone={() => { setShowNew(false); reload(); }} />}
       <div className="flex flex-wrap gap-2">
-        <select aria-label="الحالة" className={`${inputCls} w-auto`} value={status} onChange={(e) => setStatus(e.target.value as AccountStatus | "")}>
+        <select aria-label="الحالة" className={cn(inputCls, "w-48")} value={status} onChange={(e) => setStatus(e.target.value as AccountStatus | "")}>
           <option value="">كل الحالات</option>{Object.entries(ACCOUNT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
-        <select aria-label="نوع الحساب" className={`${inputCls} w-auto`} value={type} onChange={(e) => setType(e.target.value)}>
+        <select aria-label="نوع الحساب" className={cn(inputCls, "w-48")} value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">كل الأنواع</option>{Object.entries(ACCOUNT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </div>
       {list.length === 0 && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">لا توجد حسابات.</p>}
+      {/* Cards fill the width: as many ~290px columns as fit (4 on a wide PC, 3 on a laptop, 1 on phones). */}
+      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))]">
       {list.map((b) => {
         const st = accountStatus(b);
         const members = (team.data ?? []).filter((m) => m.company_id === b.id);
         return (
-          <div key={b.id} className="space-y-2">
-          <div className="space-y-4 rounded-3xl border bg-card p-4 shadow-sm md:p-5">
+          <div key={b.id} className={cn("space-y-2", (editing === b.id || teamOf === b.id) && "col-span-full")}>
+          <div className="@container space-y-4 rounded-3xl border bg-card p-4 shadow-sm">
             {/* Who: logo, name, status + type, contacts */}
             <div className="flex min-w-0 items-start gap-3">
-              <Avatar name={b.name} url={b.photo_url} size="size-16" />
+              <Avatar name={b.name} url={b.photo_url} size="size-14 @md:size-16" />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="truncate text-lg font-extrabold text-primary">{b.name} {b.is_demo && <span className="text-xs font-bold text-muted-foreground">(تجريبي)</span>}</p>
                 <div className="flex flex-wrap gap-1.5">
@@ -335,15 +337,15 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
             {/* Welcome message on WhatsApp */}
             {st === "approved" && (b.whatsapp || b.phone) && !b.is_demo && (
               <a href={waLink(b.whatsapp || b.phone, welcomeMessage(b.name, b.account_type))} target="_blank" rel="noreferrer"
-                className="flex items-center gap-3 rounded-2xl border border-teal/50 bg-teal-soft/60 px-4 py-3 transition hover:bg-teal-soft">
+                className="flex items-center gap-2.5 rounded-2xl border border-teal/50 bg-teal-soft/60 px-3 py-2.5 transition hover:bg-teal-soft">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><MessageCircle className="size-5" /></span>
-                <span className="flex-1 text-sm font-extrabold text-primary">ابعت رسالة الترحيب على واتساب</span>
-                <span className="flex items-center gap-1 text-sm font-bold text-teal"><Mail className="size-4" />إرسال<ArrowLeft className="size-4" /></span>
+                <span className="flex-1 text-[13px] font-extrabold leading-snug text-primary @md:text-sm">رسالة الترحيب على واتساب</span>
+                <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-teal"><Mail className="hidden size-4 @md:block" />إرسال<ArrowLeft className="size-4" /></span>
               </a>
             )}
             {st === "approved" && !b.is_demo && <AccountPlan b={b} plans={plans} reload={reload} />}
             {/* Actions: equal tiles, three per row */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 @lg:grid-cols-3">
               {!b.is_demo && <DirectMessageButton brokerId={b.id} className={tile()} />}
               {st === "approved" && (
                 <button className={tile(b.show_contact)} title="رقم التليفون والواتساب والإيميل يظهروا للعملاء (حسب الاتفاقية)" onClick={async () => {
@@ -354,7 +356,7 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
               {st === "approved" ? (
                 <button className={tile()} onClick={() => activate(b, false)}><CirclePause className="size-4" />إيقاف</button>
               ) : (
-                <button className={cn(btnPrimary, "w-full px-3")} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
+                <button className={cn(btnPrimary, "w-full whitespace-nowrap px-1.5 text-xs @md:px-3 @md:text-sm")} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
               )}
               {st === "pending" && (
                 <button className={tile()} onClick={async () => {
@@ -380,12 +382,13 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
 
 /** An action tile on the account cards (equal width, three per row); `on` marks the open / switched-on one. */
-const tile = (on = false) => cn("inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold transition active:scale-[0.98] disabled:opacity-60",
+const tile = (on = false) => cn("inline-flex h-11 w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 text-xs font-bold @md:gap-1.5 @md:px-3 @md:text-sm transition active:scale-[0.98] disabled:opacity-60",
   on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-primary hover:bg-secondary");
 
 /** The account's logo / photo (shown wherever the account appears). Optional: without it the account shows its initial. */
