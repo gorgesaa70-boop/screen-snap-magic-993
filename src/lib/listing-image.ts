@@ -1,6 +1,6 @@
 // The brand image of a listing that has no photo (2026-12-14): its details on the Value Aqar navy glass design, drawn
 // by listing-image.server.ts. It is the listing's photo on the site and its card on social media. Pure, so it is tested.
-import { FINISHING_LABEL, FURNISHED_LABEL, PRICE_UNIT_LABEL, PURPOSE_LABEL, hasFinishing, listingCode } from "@/components/site/data";
+import { LISTING_IMAGE_DESIGN, FINISHING_LABEL, FURNISHED_LABEL, PRICE_UNIT_LABEL, PURPOSE_LABEL, hasFinishing, listingCode } from "@/components/site/data";
 
 /** The properties columns the image needs. */
 export type ListingImageRow = {
@@ -95,7 +95,7 @@ export function listingImage(l: ListingImageRow, groupName?: string | null): Lis
 }
 
 /** Changes whenever anything on the image changes (and with the design version), so a stored copy is never stale. */
-export const IMAGE_VERSION = 1;
+export const IMAGE_VERSION = LISTING_IMAGE_DESIGN;
 export function imageKey(img: ListingImage): string {
   const s = `${IMAGE_VERSION}|${JSON.stringify(img)}`;
   let h = 0x811c9dc5;

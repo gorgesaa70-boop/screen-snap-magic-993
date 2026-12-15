@@ -164,11 +164,14 @@ const num = (v: number | null | undefined) => (v == null ? undefined : Number(v)
 export const unitPhotos = (r: Pick<PropertyRow, "images" | "image_url">, parentPhotos?: string[] | null): string[] =>
   r.images?.length ? r.images : r.image_url ? [r.image_url] : parentPhotos?.length ? parentPhotos : ["/demo/p1.jpg"];
 
+/** The brand image's design version. Raise it with every change to how the image looks (layout, colours, what it
+ *  says): it is in the image's address, so browsers drop the copy they kept (a week) and load the new one at once,
+ *  and the server draws a fresh copy instead of serving the stored one. */
+export const LISTING_IMAGE_DESIGN = 3;
 /** A listing with no photo at all shows its brand image, drawn from its details (/api/public/listing-image, 2026-12-14).
- *  The last edit is in the address, so an edited listing loads its new image. */
+ *  The design version and the last edit are in the address, so a new design or an edited listing loads its new image. */
 export const listingImageUrl = (id: string, updatedAt?: string | null) =>
-  // s=site also keeps browsers from reusing the tall copy they cached for this address before the site size (PR #187).
-  `/api/public/listing-image/${id}?s=site${updatedAt ? `&v=${(Date.parse(updatedAt) || 0).toString(36)}` : ""}`;
+  `/api/public/listing-image/${id}?s=site&d=${LISTING_IMAGE_DESIGN}${updatedAt ? `&v=${(Date.parse(updatedAt) || 0).toString(36)}` : ""}`;
 const photosOf = (r: PropertyRow, parentPhotos?: string[] | null) => {
   const p = unitPhotos(r, parentPhotos);
   return p[0] === "/demo/p1.jpg" && r.id && !r.is_demo ? [listingImageUrl(r.id, r.updated_at)] : p;
