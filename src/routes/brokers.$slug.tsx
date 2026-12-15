@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageShell, Avatar, btnOutline } from "@/components/site/ui";
 import { contactNumber } from "@/components/site/ContactActions";
 import { PropertyCard } from "@/components/site/Sections";
-import { PUBLIC_BROKER_COLS, citiesOf, useLocations, fetchPublicProperties, waLink, withContacts, type PublicBroker } from "@/components/site/data";
+import { ACCOUNT_LABEL, PUBLIC_BROKER_COLS, OWNER_ACCOUNTS, isMarketer, citiesOf, useLocations, fetchPublicProperties, waLink, withContacts, type PublicBroker } from "@/components/site/data";
 import { BrokerInquiry } from "@/components/site/BrokerInquiry";
 import { DirectMessageButton } from "@/components/site/DirectMessageButton";
 import { useMe } from "@/hooks/useAuth";
@@ -16,12 +16,12 @@ import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/l
 import { thumb } from "@/lib/images";
 import { ReportButton } from "@/components/site/ReportButton";
 
-/** A developer's compounds, malls and projects (public ones only — the database hides the rest). */
+/** A developer's (or an office's — it markets them, release 79) compounds, malls and projects (public ones only — the database hides the rest). */
 async function fetchDeveloperPortfolio(id: string) {
   const [c, m, p] = await Promise.all([
-    supabase.from("compounds").select("id,name,images,logo_url,area,city,location").eq("developer_id", id).eq("is_active", true).eq("review_status", "approved").order("sort_order"),
-    supabase.from("malls").select("id,name,logo_url,location").eq("developer_id", id).eq("is_active", true).order("sort_order"),
-    supabase.from("projects").select("id,name,images,area").eq("developer_id", id).eq("review_status", "approved").order("created_at", { ascending: false }),
+    supabase.from("compounds").select("id,name,images,logo_url,area,city,location,developer_name").eq("developer_id", id).eq("is_active", true).eq("review_status", "approved").order("sort_order"),
+    supabase.from("malls").select("id,name,logo_url,location,developer_name").eq("developer_id", id).eq("is_active", true).order("sort_order"),
+    supabase.from("projects").select("id,name,images,area,developer_name").eq("developer_id", id).eq("review_status", "approved").order("created_at", { ascending: false }),
   ]);
   return { compounds: c.data ?? [], malls: m.data ?? [], projects: p.data ?? [] };
 }
@@ -39,8 +39,9 @@ export const Route = createFileRoute("/brokers/$slug")({
     const path = `/brokers/${params.slug}`;
     if (!b) return unavailableHead(path, "الوسيط غير موجود");
     const areas = (b.areas ?? []).join("، ");
-    const title = `${b.name}${b.specialty ? ` – ${b.specialty}` : ""} | وسيط عقاري على ${SITE_NAME}`;
-    const description = `${b.name} وسيط عقاري${areas ? ` في ${areas}` : ""}. ${b.bio ?? "تعرّف على عقاراته المعتمدة وتواصل معه مباشرة."}`;
+    const kind = b.account_type === "individual" ? "وسيط عقاري" : ACCOUNT_LABEL[b.account_type] ?? "وسيط عقاري";
+    const title = `${b.name}${b.specialty ? ` – ${b.specialty}` : ""} | ${kind} على ${SITE_NAME}`;
+    const description = `${b.name} ${kind}${areas ? ` في ${areas}` : ""}. ${b.bio ?? "تعرّف على عقاراته المعتمدة وتواصل معه مباشرة."}`;
     return pageHead({
       path, title, description, image: b.photo_url, type: "profile", noindex: !!b.is_demo,
       jsonLd: [
@@ -69,7 +70,9 @@ function BrokerProfile() {
     && !["owner"].includes(me.broker.account_type) && b.account_type !== "owner";
   const num = contactNumber(b);
   const props = useQuery({ queryKey: ["broker-props", b?.id], enabled: !!b, queryFn: () => b ? fetchPublicProperties(b.id) : Promise.resolve([]) });
-  const portfolio = useQuery({ queryKey: ["developer-portfolio", b?.id], enabled: b?.account_type === "developer", queryFn: () => fetchDeveloperPortfolio(b!.id) });
+  const portfolio = useQuery({ queryKey: ["developer-portfolio", b?.id], enabled: !!b && OWNER_ACCOUNTS.includes(b.account_type), queryFn: () => fetchDeveloperPortfolio(b!.id) });
+  // An office lists what it markets with each developer's name.
+  const devOf = (x: { developer_name?: string | null }) => (b && isMarketer(b.account_type) && x.developer_name ? t("المطور: {name}", { name: x.developer_name }) : null);
   const pf = portfolio.data;
   const card = "flex items-center gap-3 rounded-2xl border bg-card p-3 transition hover:border-teal";
 
@@ -115,7 +118,7 @@ function BrokerProfile() {
                   <div className="grid gap-3 sm:grid-cols-2">{pf.compounds.map((c) => (
                     <Link key={c.id} to="/compounds/$id" params={{ id: c.id }} className={card}>
                       <img src={thumb(compoundCover(c))} alt="" loading="lazy" className="size-16 shrink-0 rounded-xl object-cover" />
-                      <div className="min-w-0"><p className="truncate font-bold text-primary">{c.name}</p><p className="truncate text-xs text-muted-foreground">{t(compoundWhere(c))}</p></div>
+                      <div className="min-w-0"><p className="truncate font-bold text-primary">{c.name}</p><p className="truncate text-xs text-muted-foreground">{t(compoundWhere(c))}</p>{devOf(c) && <p className="truncate text-xs font-bold text-teal">{devOf(c)}</p>}</div>
                     </Link>))}
                   </div>
                 </div>
@@ -126,7 +129,7 @@ function BrokerProfile() {
                   <div className="grid gap-3 sm:grid-cols-2">{pf.malls.map((m) => (
                     <Link key={m.id} to="/malls/$id" params={{ id: m.id }} className={card}>
                       <img src={thumb(m.logo_url) || "/demo/p2.jpg"} alt="" loading="lazy" className="size-16 shrink-0 rounded-xl object-cover" />
-                      <div className="min-w-0"><p className="truncate font-bold text-primary">{m.name}</p>{m.location && <p className="truncate text-xs text-muted-foreground">{m.location}</p>}</div>
+                      <div className="min-w-0"><p className="truncate font-bold text-primary">{m.name}</p>{m.location && <p className="truncate text-xs text-muted-foreground">{m.location}</p>}{devOf(m) && <p className="truncate text-xs font-bold text-teal">{devOf(m)}</p>}</div>
                     </Link>))}
                   </div>
                 </div>
@@ -137,7 +140,7 @@ function BrokerProfile() {
                   <div className="grid gap-3 sm:grid-cols-2">{pf.projects.map((p) => (
                     <Link key={p.id} to="/projects/$id" params={{ id: p.id }} className={card}>
                       <img src={thumb(projectCover(p))} alt="" loading="lazy" className="size-16 shrink-0 rounded-xl object-cover" />
-                      <div className="min-w-0"><p className="truncate font-bold text-primary">{p.name}</p><p className="truncate text-xs text-muted-foreground">{t(p.area)}</p></div>
+                      <div className="min-w-0"><p className="truncate font-bold text-primary">{p.name}</p><p className="truncate text-xs text-muted-foreground">{t(p.area)}</p>{devOf(p) && <p className="truncate text-xs font-bold text-teal">{devOf(p)}</p>}</div>
                     </Link>))}
                   </div>
                 </div>

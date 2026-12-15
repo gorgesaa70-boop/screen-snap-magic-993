@@ -15,7 +15,9 @@ type Props = {
   /** Developer adding to their own account. */
   developerId?: string | undefined;
   /** Admin: developer accounts to pick from (empty choice = Value Aqar runs the compound). */
-  developers?: { id: string; name: string }[];
+  developers?: { id: string; name: string; marketer?: boolean }[];
+  /** The owner is a real-estate office marketing the compound for a developer (it writes the developer's name). */
+  marketer?: boolean | undefined;
   initial?: CompoundRow | null;
   onDone: (id: string) => void;
   onCancel: () => void;
@@ -24,7 +26,7 @@ type Props = {
 const MAX_IMAGES = 12;
 const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
-export function CompoundForm({ developerId, developers, initial, onDone, onCancel }: Props) {
+export function CompoundForm({ developerId, developers, marketer, initial, onDone, onCancel }: Props) {
   const admin = !!developers;
   const [f, setF] = useState({
     name: initial?.name ?? "",
@@ -55,6 +57,8 @@ export function CompoundForm({ developerId, developers, initial, onDone, onCance
       setCodes((data ?? []).map((u) => u.code).filter((c): c is string => !!c)));
   }, [showUnits, initial]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  // Admin picked an office as the owner: it markets the compound, the developer's name still shows.
+  const pickedMarketer = !!developers?.find((d) => d.id === f.developer_id)?.marketer;
   const digits = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value.replace(ARABIC_DIGITS, latinDigit).replace(/\D/g, "") });
   const num = (v: string) => (v === "" ? null : Number(v));
 
@@ -88,7 +92,8 @@ export function CompoundForm({ developerId, developers, initial, onDone, onCance
       amenities: f.amenities, images: f.images, logo_url: f.images[0] ?? null,
       lat: loc?.lat ?? null, lng: loc?.lng ?? null,
       ...(share != null || initial?.co_broke_share != null ? { co_broke_share: share } : {}),
-      ...(admin ? { developer_id: f.developer_id || null, developer_name: f.developer_id ? null : f.developer_name.trim().slice(0, 150) || null } : {}),
+      ...(admin ? { developer_id: f.developer_id || null, developer_name: f.developer_id && !pickedMarketer ? null : f.developer_name.trim().slice(0, 150) || null }
+        : marketer ? { developer_name: f.developer_name.trim().slice(0, 150) || null } : {}),
     };
     const res = initial
       ? await supabase.from("compounds").update(payload).eq("id", initial.id).select("id").single()
@@ -111,6 +116,7 @@ export function CompoundForm({ developerId, developers, initial, onDone, onCance
   }
 
   const handover = admin && initial && !initial.developer_id && f.developer_id;
+  const devNameField = <Field label="اسم المطور (بيظهر للعملاء)"><input className={inputCls} value={f.developer_name} onChange={set("developer_name")} maxLength={150} placeholder="مثال: شركة النخبة للتطوير" /></Field>;
   return (
     <div className="rounded-2xl border bg-card p-4 md:p-6">
       <h3 className="mb-4 text-lg font-extrabold text-primary">{initial ? "تعديل بيانات الكمبوند" : "إضافة كمبوند جديد"}</h3>
@@ -126,12 +132,11 @@ export function CompoundForm({ developerId, developers, initial, onDone, onCance
                 {developers!.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             </Field>
-            {!f.developer_id ? (
-              <Field label="اسم المطور (بيظهر للعملاء)"><input className={inputCls} value={f.developer_name} onChange={set("developer_name")} maxLength={150} placeholder="مثال: شركة النخبة للتطوير" /></Field>
-            ) : <div />}
+            {!f.developer_id || pickedMarketer ? devNameField : <div />}
             {handover && <p className="rounded-xl bg-teal-soft p-3 text-xs font-semibold text-primary sm:col-span-2">هيتنقل الكمبوند بكل وحداته وطلباته لحساب المطور، والمطور هيوصله إشعار. فريق فاليو عقار اللي على الكمبوند هيتشال منه.</p>}
           </>
         )}
+        {!admin && marketer && <div className="sm:col-span-2">{devNameField}<p className="mt-1 text-xs text-muted-foreground">المطور مش محتاج يكون له حساب. صفحة الكمبوند هتكتب اسمه، وإنكم «التسويق الحصري»، وكل الرسايل هتجيلكم.</p></div>}
         <PlacePicker city={f.city} area={f.area} onChange={(v) => setF({ ...f, ...v })} />
         <div className="sm:col-span-2"><Field label="العنوان التفصيلي (اختياري)"><input className={inputCls} value={f.location} onChange={set("location")} maxLength={300} /></Field></div>
         <Field label="ميعاد الاستلام (بيظهر زي ما هو)"><input className={inputCls} placeholder="مثال: 2028 أو فوري" value={f.delivery_date} onChange={set("delivery_date")} maxLength={100} /></Field>

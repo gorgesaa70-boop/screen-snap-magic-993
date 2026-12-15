@@ -5,7 +5,7 @@ import { Store, MapPin, Maximize, Layers, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell, inputCls, btnOutline } from "@/components/site/ui";
 import { ContactActions } from "@/components/site/ContactActions";
-import { PUBLIC_BROKER_COLS, formatPrice, listingCode, waLink, withContacts, withUnitCode, type PublicBroker } from "@/components/site/data";
+import { PUBLIC_BROKER_COLS, isMarketer, formatPrice, listingCode, waLink, withContacts, withUnitCode, type PublicBroker } from "@/components/site/data";
 import { MALL_UNIT_TYPES, fetchMallUnits, mallImages } from "@/components/site/malls";
 import { AvailabilityBadge, availabilityOf, byAvailability } from "@/components/site/availability";
 import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -21,6 +21,12 @@ async function fetchMall(id: string) {
   const { data, error } = await supabase.from("malls").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   return data ?? null;
+}
+
+/** The office that markets the mall (release 79): shown with the developer's name. */
+async function fetchMallMarketer(id: string) {
+  const { data } = await supabase.from("brokers").select("id,slug,name,account_type").eq("id", id).maybeSingle();
+  return data && isMarketer(data.account_type) ? data : null;
 }
 
 export const Route = createFileRoute("/malls/$id")({
@@ -54,6 +60,8 @@ function MallPage() {
   const mall = useQuery({ queryKey: ["mall", id], queryFn: () => fetchMall(id), initialData: initial });
   useItemView("mall", mall.data ? id : null);
   const units = useQuery({ queryKey: ["mall-units", id], queryFn: () => fetchMallUnits(id) });
+  const ownerId = mall.data?.developer_id ?? null;
+  const marketer = useQuery({ queryKey: ["mall-marketer", ownerId], enabled: !!ownerId, queryFn: () => fetchMallMarketer(ownerId!) });
   const brokerIds = [...new Set((units.data ?? []).map((u) => u.broker_id).filter(Boolean))] as string[];
   const brokers = useQuery({
     queryKey: ["mall-brokers", brokerIds], enabled: brokerIds.length > 0,
@@ -80,6 +88,13 @@ function MallPage() {
             <h1 className="text-2xl font-extrabold md:text-4xl">{m.name}</h1>
             {m.kind === "medical" && <span className="mt-1 inline-block rounded-full bg-teal px-3 py-0.5 text-xs font-bold text-accent-foreground">⚕ {t("مول طبي")}</span>}
             {m.location && <p className="mt-1 flex items-center gap-1 text-sm text-primary-foreground/80"><MapPin className="size-4 text-teal" />{m.location}</p>}
+            {(m.developer_name || marketer.data) && (
+              <p className="mt-1 text-sm text-primary-foreground/80">
+                {m.developer_name && t("المطور: {name}", { name: m.developer_name })}
+                {m.developer_name && marketer.data && " · "}
+                {marketer.data && <>{t("التسويق الحصري")}: <Link to="/brokers/$slug" params={{ slug: marketer.data.slug }} className="font-bold text-teal hover:underline">{marketer.data.name}</Link></>}
+              </p>
+            )}
           </div>
         </div>
         {m.description && <p className="mx-auto mt-4 max-w-6xl text-sm whitespace-pre-line text-primary-foreground/80">{m.description}</p>}

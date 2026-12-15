@@ -13,7 +13,7 @@ import { CompoundLeads, COMPOUND_LEAD_COLS, type CompoundLead } from "@/componen
 import { CompoundActivity } from "@/components/dash/CompoundActivity";
 import { useAssignable } from "@/components/dash/Tasks";
 import { Stat, Tabs, btnOutline, btnPrimary } from "@/components/site/ui";
-import { formatPrice } from "@/components/site/data";
+import { formatPrice, isMarketer } from "@/components/site/data";
 import { COMPOUND_ROLE_LABEL, UNIT_STATUS, compoundCover, compoundWhere, isReady, type CompoundRole } from "@/components/site/compounds";
 
 export const Route = createFileRoute("/_authenticated/my-compounds/$id")({
@@ -33,7 +33,7 @@ function CompoundDashboard() {
     queryKey: ["compound-dash", id],
     queryFn: async () => {
       const [row, role] = await Promise.all([
-        supabase.from("compounds").select("*, developer:brokers!compounds_developer_id_fkey(id,name,slug)").eq("id", id).maybeSingle(),
+        supabase.from("compounds").select("*, developer:brokers!compounds_developer_id_fkey(id,name,slug,account_type)").eq("id", id).maybeSingle(),
         supabase.rpc("compound_role", { _compound: id }),
       ]);
       if (row.error) throw row.error;
@@ -80,12 +80,13 @@ function CompoundDashboard() {
   const soldValue = U.filter((u) => u.status === "sold" && u.price != null).reduce((a, u) => a + Number(u.price), 0);
   const reservedValue = U.filter((u) => u.status === "reserved" && u.price != null).reduce((a, u) => a + Number(u.price), 0);
   const openLeads = L.filter((l) => !["sold", "lost"].includes(l.stage)).length;
-  const dev = (compound as typeof compound & { developer: { name: string; slug: string } | null }).developer;
+  const dev = (compound as typeof compound & { developer: { name: string; slug: string; account_type: string } | null }).developer;
+  const marketer = !!dev && isMarketer(dev.account_type);
   const visible = compound.is_active && compound.review_status === "approved";
 
   if (editing) return (
     <DashShell title={`تعديل ${compound.name}`} isAdmin={!!me?.isAdmin}>
-      <CompoundForm initial={compound} developerId={compound.developer_id ?? undefined}
+      <CompoundForm initial={compound} developerId={compound.developer_id ?? undefined} marketer={marketer}
         onCancel={() => setEditing(false)} onDone={() => { setEditing(false); c.refetch(); }} />
     </DashShell>
   );
@@ -98,7 +99,7 @@ function CompoundDashboard() {
           <div className="flex flex-wrap gap-2">
             <span className="rounded-full bg-teal-soft px-2.5 py-0.5 text-[11px] font-bold text-primary">{COMPOUND_ROLE_LABEL[role]}</span>
             <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${visible ? "bg-secondary text-primary" : "bg-destructive/10 text-destructive"}`}>{visible ? "ظاهر على الموقع" : compound.review_status === "rejected" ? "مخفي من الإدارة" : compound.review_status === "pending" ? "قيد المراجعة" : "مخفي"}</span>
-            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-bold text-primary">{dev ? `المطور: ${dev.name}` : `تديره فاليو عقار${compound.developer_name ? ` لـ ${compound.developer_name}` : ""}`}</span>
+            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-bold text-primary">{marketer ? `المطور: ${compound.developer_name ?? "—"} · التسويق الحصري: ${dev!.name}` : dev ? `المطور: ${dev.name}` : `تديره فاليو عقار${compound.developer_name ? ` لـ ${compound.developer_name}` : ""}`}</span>
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {compoundWhere(compound) && <span className="flex items-center gap-1"><MapPin className="size-4 text-teal" />{compoundWhere(compound)}</span>}

@@ -154,6 +154,16 @@ export function useLocations() {
 /** The city an area belongs to ("" if unknown). */
 export const cityOfArea = (area: string) => CITY_NAMES.find((c) => c === area || areasOf(c).includes(area)) ?? "";
 export const ACCOUNT_LABEL: Record<string, string> = { individual: "وسيط عقاري", office: "مكتب عقاري", owner: "مالك العقار", company: "شركة تسويق / وساطة", developer: "شركة تطوير" };
+/** Accounts that own projects / compounds / malls: a developer, or a real-estate office as their exclusive marketer (release 79). */
+export const OWNER_ACCOUNTS = ["developer", "office"];
+/** An office markets the place for a developer that may have no account: the page shows the developer's name and the office as marketer. */
+export const isMarketer = (accountType?: string | null) => accountType === "office";
+/** The owner choices in the admin: developers first, then offices marked as exclusive marketers. */
+export function ownerChoices(brokers: { id: string; name: string; account_type: string; is_active: boolean; suspended_at?: string | null }[]) {
+  return brokers.filter((b) => OWNER_ACCOUNTS.includes(b.account_type) && b.is_active && !b.suspended_at)
+    .sort((a, b) => Number(isMarketer(a.account_type)) - Number(isMarketer(b.account_type)))
+    .map((b) => ({ id: b.id, name: isMarketer(b.account_type) ? `${b.name} (مكتب — تسويق حصري)` : b.name, marketer: isMarketer(b.account_type) }));
+}
 
 const num = (v: number | null | undefined) => (v == null ? undefined : Number(v));
 

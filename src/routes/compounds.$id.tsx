@@ -3,10 +3,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { MapPin, CalendarClock, Wallet, CheckCircle2, Building2 } from "lucide-react";
+import { MapPin, CalendarClock, Wallet, CheckCircle2 } from "lucide-react";
 import { getAttribution } from "@/lib/attribution";
 import { supabase } from "@/integrations/supabase/client";
-import { PageShell, Avatar, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
+import { PageShell, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 import { Gallery, PlaceMap } from "@/components/site/Gallery";
 import { PropertyCard } from "@/components/site/Sections";
 import { formatPrice, toPropertyWith, unitCodeOf, waLink, withUnitCode } from "@/components/site/data";
@@ -17,6 +17,7 @@ import { amenitiesLabel, t, useLang } from "@/lib/i18n";
 import { focusUnit, trackCurrent, useItemView, leadsTable } from "@/lib/vaie";
 import { ContactActions, contactNumber, pickScroll } from "@/components/site/ContactActions";
 import { ReferButton } from "@/components/site/ReferButton";
+import { OwnerCard } from "@/components/site/OwnerCard";
 import { ReportButton } from "@/components/site/ReportButton";
 import { trackMeta } from "@/lib/meta-pixel";
 
@@ -163,18 +164,8 @@ function CompoundPage() {
           {c.lat != null && c.lng != null && <PlaceMap lat={c.lat} lng={c.lng} label={t("موقع الكمبوند على الخريطة")} />}
         </div>
         <aside className="h-fit space-y-4 lg:sticky lg:top-20">
-          {dev && (
-            <div className="rounded-2xl border bg-card p-5">
-            <div className="flex items-center gap-3">
-              {developer ? <Avatar name={developer.name} url={developer.photo_url} size="size-12" /> : <span className="grid size-12 place-items-center rounded-full bg-secondary"><Building2 className="size-6 text-teal" /></span>}
-              <div className="min-w-0">
-                {developer ? <Link to="/brokers/$slug" params={{ slug: developer.slug }} className="block truncate font-bold text-primary hover:text-teal">{dev}</Link> : <p className="truncate font-bold text-primary">{dev}</p>}
-                <span className="text-xs font-bold text-muted-foreground">{t("المطور")}</span>
-              </div>
-            </div>
-            {contactNumber(developer) && <ContactActions who={developer} message={unitInquiry(c.name, c.id, picked)} />}
-            </div>
-          )}
+          <OwnerCard owner={developer} developerName={c.developer_name}
+            contact={developer && contactNumber(developer) ? <ContactActions who={developer} message={unitInquiry(c.name, c.id, picked)} /> : null} />
           <div id="unit-inquiry" className="scroll-mt-20"><CompoundInquiry compound={c.name} compoundId={c.id} unit={picked} onClearUnit={() => setPicked(null)} /></div>
           <ReferButton kind="compound" targetId={c.id} share={c.co_broke_share} ownerId={c.developer_id} />
         </aside>

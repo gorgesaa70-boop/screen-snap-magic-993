@@ -2446,6 +2446,7 @@ export type Database = {
       }
       malls: {
         Row: {
+          developer_name: string | null
           created_at: string
           description: string | null
           developer_id: string | null
@@ -2462,6 +2463,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          developer_name?: string | null
           created_at?: string
           description?: string | null
           developer_id?: string | null
@@ -2477,6 +2479,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          developer_name?: string | null
           created_at?: string
           description?: string | null
           developer_id?: string | null
@@ -3180,6 +3183,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          developer_name: string | null
           address: string | null
           amenities: string[]
           area: string
@@ -3202,6 +3206,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          developer_name?: string | null
           address?: string | null
           amenities?: string[]
           area: string
@@ -3223,6 +3228,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          developer_name?: string | null
           address?: string | null
           amenities?: string[]
           area?: string

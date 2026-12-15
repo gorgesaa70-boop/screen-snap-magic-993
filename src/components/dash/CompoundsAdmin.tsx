@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Plus, Pencil, Trash2, LayoutDashboard, ArrowLeftRight, Star, CheckCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAll } from "@/lib/fetch-all";
-import { formatPrice, type BrokerRow } from "@/components/site/data";
+import { formatPrice, ownerChoices, type BrokerRow } from "@/components/site/data";
 import { compoundCover, compoundWhere, type CompoundRow, type CompoundUnitRow } from "@/components/site/compounds";
 import { CardBoard, BoardDetail, unitCounts, unitFigures, type BoardItem } from "./CardBoard";
 import { CompoundUnits } from "./CompoundUnits";
@@ -16,7 +16,7 @@ type Row = CompoundRow & { compound_units: { status: string }[] };
 
 /** Admin: every compound — developer-owned or run by Value Aqar — hide/feature, hand over to a developer, open its dashboard. */
 export function CompoundsAdmin({ brokers }: { brokers: BrokerRow[] }) {
-  const developers = brokers.filter((b) => b.account_type === "developer" && b.is_active && !b.suspended_at).map((b) => ({ id: b.id, name: b.name }));
+  const developers = ownerChoices(brokers);
   const devName = (id: string | null) => brokers.find((b) => b.id === id)?.name;
   const q = useQuery({
     queryKey: ["compounds-admin"],

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Store, FileSpreadsheet, CheckCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { REVIEW, formatPrice, type BrokerRow, type PropertyRow } from "@/components/site/data";
+import { REVIEW, formatPrice, ownerChoices, type BrokerRow, type PropertyRow } from "@/components/site/data";
 import { thumb } from "@/lib/images";
 import { MallPhotosEditor, mallImages } from "./MallPhotos";
 import { AvailabilitySelect, adminDelete } from "./ManageActions";
@@ -21,7 +21,7 @@ export function MallsAdmin({ properties, brokers, reload }: { properties: Proper
   const malls = useQuery({ queryKey: ["malls-all"], queryFn: () => fetchMalls(true) });
   const units = properties.filter((p) => p.category === "mall");
   const active = brokers.filter((b) => b.is_active).map((b) => ({ id: b.id, name: b.name }));
-  const developers = brokers.filter((b) => b.account_type === "developer" && b.is_active).map((b) => ({ id: b.id, name: b.name }));
+  const developers = ownerChoices(brokers);
   const devName = (id: string | null) => brokers.find((b) => b.id === id)?.name;
   const [name, setName] = useState("");
   if (editing === "import") return <MallUnitsImport brokers={active} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); reload(); }} />;
@@ -30,7 +30,7 @@ export function MallsAdmin({ properties, brokers, reload }: { properties: Proper
     const mine = units.filter((u) => u.mall_id === m.id);
     const waiting = mine.filter((u) => u.review_status === "pending" || u.review_status === "draft").length;
     return {
-      id: m.id, name: m.name, sub: `المطور: ${devName(m.developer_id) ?? "مش مربوط بحساب"}`, img: mallImages(m)[0] ?? null, at: m.created_at,
+      id: m.id, name: m.name, sub: m.developer_name && m.developer_id ? `المطور: ${m.developer_name} · المسوق: ${devName(m.developer_id) ?? "—"}` : `المطور: ${devName(m.developer_id) ?? m.developer_name ?? "مش مربوط بحساب"}`, img: mallImages(m)[0] ?? null, at: m.created_at,
       keys: [m.location, devName(m.developer_id)],
       badges: [{ label: MALL_KINDS[m.kind ?? "commercial"] ?? "مول" }, m.is_active ? { label: "ظاهر", tone: "ok" as const } : { label: "مخفي", tone: "warn" as const },
         ...(waiting ? [{ label: `${n(waiting)} للمراجعة`, tone: "warn" as const }] : [])],
@@ -120,7 +120,7 @@ function ApproveMallUnits({ units, malls, onDone }: { units: PropertyRow[]; mall
   );
 }
 
-function MallEditor({ m, developers, units, others, onSaved, onDeleted }: { m: MallRow; developers: { id: string; name: string }[]; units: number; others: MallRow[]; onSaved: () => void; onDeleted: () => void }) {
+function MallEditor({ m, developers, units, others, onSaved, onDeleted }: { m: MallRow; developers: { id: string; name: string; marketer?: boolean }[]; units: number; others: MallRow[]; onSaved: () => void; onDeleted: () => void }) {
   const [deleting, setDeleting] = useState(false);
   const [moveTo, setMoveTo] = useState("");
   async function remove() {
@@ -130,13 +130,13 @@ function MallEditor({ m, developers, units, others, onSaved, onDeleted }: { m: M
     });
     if (r) onDeleted();
   }
-  const [f, setF] = useState({ developer_id: m.developer_id ?? "", name: m.name, kind: m.kind ?? "commercial", location: m.location ?? "", description: m.description ?? "", images: mallImages(m) });
+  const [f, setF] = useState({ developer_id: m.developer_id ?? "", developer_name: m.developer_name ?? "", name: m.name, kind: m.kind ?? "commercial", location: m.location ?? "", description: m.description ?? "", images: mallImages(m) });
   const [loc, setLoc] = useState<LatLng | null>(m.lat != null && m.lng != null ? { lat: m.lat, lng: m.lng } : null);
   const [showMap, setShowMap] = useState(false);
   const [busy, setBusy] = useState(false);
   async function save(patch?: Partial<MallRow>) {
     setBusy(true);
-    const base = { developer_id: f.developer_id || null, name: f.name.trim(), kind: f.kind, location: f.location.trim() || null, description: f.description.trim() || null, logo_url: f.images[0] ?? null, lat: loc?.lat ?? null, lng: loc?.lng ?? null };
+    const base = { developer_id: f.developer_id || null, developer_name: f.developer_name.trim().slice(0, 150) || null, name: f.name.trim(), kind: f.kind, location: f.location.trim() || null, description: f.description.trim() || null, logo_url: f.images[0] ?? null, lat: loc?.lat ?? null, lng: loc?.lng ?? null };
     let { error } = await supabase.from("malls").update(patch ?? { ...base, images: f.images }).eq("id", m.id);
     // Before release 29 there is no gallery column: save the rest, with the first photo as the mall photo.
     if (error && !patch && /images/.test(error.message)) {
@@ -158,8 +158,11 @@ function MallEditor({ m, developers, units, others, onSaved, onDeleted }: { m: M
           <input aria-label="الموقع" className={`${inputCls} h-10`} placeholder="الموقع" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} maxLength={300} />
           <select aria-label="المطور صاحب المول" className={`${inputCls} h-10`} value={f.developer_id} onChange={(e) => setF({ ...f, developer_id: e.target.value })}>
             <option value="">المطور: مش مربوط بحساب</option>
-            {developers.map((d) => <option key={d.id} value={d.id}>المطور: {d.name}</option>)}
+            {developers.map((d) => <option key={d.id} value={d.id}>{d.marketer ? "المسوق" : "المطور"}: {d.name}</option>)}
           </select>
+          {(!f.developer_id || developers.find((d) => d.id === f.developer_id)?.marketer) && (
+            <input aria-label="اسم المطور" className={`${inputCls} h-10`} placeholder="اسم المطور (بيظهر للعملاء)" value={f.developer_name} onChange={(e) => setF({ ...f, developer_name: e.target.value })} maxLength={150} />
+          )}
         </div>
       </div>
       <textarea aria-label="الوصف" className={`${inputCls} mt-2 h-16 py-2`} placeholder="وصف المول" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={2000} />

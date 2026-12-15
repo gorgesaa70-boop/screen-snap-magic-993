@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { PUBLIC_BROKER_COLS, withContacts, type PublicBroker } from "@/components/site/data";
+import { PUBLIC_BROKER_COLS, isMarketer, withContacts, type PublicBroker } from "@/components/site/data";
 import { matchesArea } from "@/components/site/AreaFilter";
 import { viaFeed } from "@/lib/feed";
 import { isUuid } from "@/lib/utils";
@@ -21,8 +21,10 @@ export const compoundCover = (c: Pick<CompoundRow, "images" | "logo_url">) => c.
 export const compoundWhere = (c: Pick<CompoundRow, "area" | "city" | "location">) =>
   c.area && c.city ? (c.area === c.city ? c.city : `${c.area}، ${c.city}`) : c.location ?? c.city ?? "";
 
-/** Who the developer is: the linked account's name, or the name Value Aqar wrote while it runs the compound. */
-export const developerLabel = (c: Pick<CompoundRow, "developer_name">, dev?: { name: string } | null) => dev?.name ?? c.developer_name ?? null;
+/** Who the developer is: the linked developer account's name, else the name written for it
+ *  (by Value Aqar while it runs the compound, or by the office that markets it — release 79). */
+export const developerLabel = (c: Pick<CompoundRow, "developer_name">, dev?: { name: string; account_type?: string | null } | null) =>
+  dev && !isMarketer(dev.account_type) ? dev.name : c.developer_name ?? dev?.name ?? null;
 
 /** Ready to move in when the delivery year is this year or earlier. */
 export const isReady = (c: Pick<CompoundRow, "delivery_year">) => c.delivery_year != null && c.delivery_year <= new Date().getFullYear();
@@ -38,7 +40,7 @@ export async function fetchCompounds(all = false) {
 
 export type CompoundCard = CompoundRow & {
   compound_units: Pick<CompoundUnitRow, "unit_type" | "size" | "price" | "status" | "rooms">[];
-  developer: { id: string; name: string; slug: string } | null;
+  developer: { id: string; name: string; slug: string; account_type: string } | null;
 };
 
 /** Public list with a unit summary per compound (for cards and filters). */
@@ -47,7 +49,7 @@ export async function fetchCompoundCards(): Promise<CompoundCard[]> {
 }
 async function queryCompoundCards(): Promise<CompoundCard[]> {
   const { data, error } = await supabase.from("compounds")
-    .select("*, compound_units(unit_type,size,price,status,rooms), developer:brokers!compounds_developer_id_fkey(id,name,slug)")
+    .select("*, compound_units(unit_type,size,price,status,rooms), developer:brokers!compounds_developer_id_fkey(id,name,slug,account_type)")
     .eq("is_active", true).eq("review_status", "approved")
     .order("is_featured", { ascending: false }).order("sort_order").order("created_at", { ascending: false });
   if (error) throw error;

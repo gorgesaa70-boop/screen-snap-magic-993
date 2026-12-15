@@ -6,9 +6,10 @@ import { toast } from "sonner";
 import { MapPin, CalendarClock, Wallet, CheckCircle2 } from "lucide-react";
 import { getAttribution } from "@/lib/attribution";
 import { supabase } from "@/integrations/supabase/client";
-import { PageShell, Avatar, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
+import { PageShell, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 import { Gallery, PlaceMap } from "@/components/site/Gallery";
-import { formatPrice, unitCodeOf, waLink, withUnitCode } from "@/components/site/data";
+import { formatPrice, isMarketer, unitCodeOf, waLink, withUnitCode } from "@/components/site/data";
+import { OwnerCard } from "@/components/site/OwnerCard";
 import { UNIT_STATUS, fetchProject, projectCover, type UnitRow } from "@/components/site/projects";
 import { InstallmentCalc, ShareButton } from "@/components/site/CustomerTools";
 import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -26,11 +27,12 @@ export const Route = createFileRoute("/projects/$id")({
     const path = `/projects/${params.id}`;
     if (!loaderData || loaderData.project.review_status !== "approved") return unavailableHead(path, "المشروع غير متاح");
     const { project: p, developer } = loaderData;
+    const devName = developer && !isMarketer(developer.account_type) ? developer.name : p.developer_name ?? developer?.name;
     const where = p.area === p.city ? p.city : `${p.area}، ${p.city}`;
     return pageHead({
       path,
       title: `${p.name} في ${where} – الوحدات والأسعار | ${SITE_NAME}`,
-      description: `${p.name}${developer ? ` من ${developer.name}` : ""} في ${where}. ${p.delivery_date ? `التسليم ${p.delivery_date}. ` : ""}${p.description ?? ""}`,
+      description: `${p.name}${devName ? ` من ${devName}` : ""} في ${where}. ${p.delivery_date ? `التسليم ${p.delivery_date}. ` : ""}${p.description ?? ""}`,
       image: projectCover(p),
       jsonLd: [
         {
@@ -129,15 +131,8 @@ function ProjectPage() {
           {p.lat != null && p.lng != null && <PlaceMap lat={p.lat} lng={p.lng} label={t("موقع المشروع على الخريطة")} />}
         </div>
         <aside className="h-fit space-y-4 lg:sticky lg:top-20">
-          {developer && (
-            <div className="rounded-2xl border bg-card p-5">
-              <div className="flex items-center gap-3">
-                <Avatar name={developer.name} url={developer.photo_url} size="size-12" />
-                <div className="min-w-0"><p className="truncate font-bold text-primary">{developer.name}</p><span className="text-xs font-bold text-muted-foreground">{t("شركة تطوير")}</span></div>
-              </div>
-              {contactNumber(developer) && <ContactActions who={developer} message={unitInquiry(p.name, p.id, picked)} />}
-            </div>
-          )}
+          <OwnerCard owner={developer} developerName={p.developer_name} devLabel="شركة تطوير"
+            contact={developer && contactNumber(developer) ? <ContactActions who={developer} message={unitInquiry(p.name, p.id, picked)} /> : null} />
           <div id="unit-inquiry" className="scroll-mt-20"><ProjectInquiry project={p.name} projectId={p.id} unit={picked} onClearUnit={() => setPicked(null)} /></div>
           <ReferButton kind="project" targetId={p.id} share={p.co_broke_share} ownerId={p.developer_id} />
         </aside>

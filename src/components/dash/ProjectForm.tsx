@@ -9,13 +9,15 @@ import { Field, inputCls, btnPrimary } from "@/components/site/ui";
 import { MapPicker, type LatLng } from "@/components/site/MapPicker";
 import { ARABIC_DIGITS, latinDigit } from "@/lib/digits";
 
-type Props = { developerId: string; initial?: ProjectRow | null; onDone: () => void; onCancel: () => void };
+/** marketer: the owner is a real-estate office marketing the project for a developer (it writes the developer's name). */
+type Props = { developerId: string; marketer?: boolean | undefined; initial?: ProjectRow | null; onDone: () => void; onCancel: () => void };
 
 const MAX_IMAGES = 12;
 
-export function ProjectForm({ developerId, initial, onDone, onCancel }: Props) {
+export function ProjectForm({ developerId, marketer, initial, onDone, onCancel }: Props) {
   const [f, setF] = useState({
     name: initial?.name ?? "",
+    developer_name: initial?.developer_name ?? "",
     description: initial?.description ?? "",
     city: initial?.city ?? DEFAULT_CITY,
     area: initial?.area ?? areasOf(DEFAULT_CITY)[0]!,
@@ -55,6 +57,7 @@ export function ProjectForm({ developerId, initial, onDone, onCancel }: Props) {
       delivery_date: f.delivery_date.trim().slice(0, 100) || null, amenities: f.amenities, images: f.images,
       lat: loc?.lat ?? null, lng: loc?.lng ?? null,
       ...(share != null || initial?.co_broke_share != null ? { co_broke_share: share } : {}),
+      ...(marketer || initial?.developer_name ? { developer_name: f.developer_name.trim().slice(0, 150) || null } : {}),
     };
     const res = initial
       ? await dbx.from("projects").update(payload).eq("id", initial.id)
@@ -72,6 +75,12 @@ export function ProjectForm({ developerId, initial, onDone, onCancel }: Props) {
       {initial?.review_note && <p className="mb-4 rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">ملاحظة الإدارة: {initial.review_note}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2"><Field label="اسم المشروع"><input className={inputCls} value={f.name} onChange={set("name")} maxLength={150} /></Field></div>
+        {marketer && (
+          <div className="sm:col-span-2">
+            <Field label="اسم المطور (بيظهر للعملاء)"><input className={inputCls} value={f.developer_name} onChange={set("developer_name")} maxLength={150} placeholder="مثال: شركة النخبة للتطوير" /></Field>
+            <p className="mt-1 text-xs text-muted-foreground">المطور مش محتاج يكون له حساب. صفحة المشروع هتكتب اسمه، وإنكم «التسويق الحصري»، وكل الرسايل هتجيلكم.</p>
+          </div>
+        )}
         <PlacePicker city={f.city} area={f.area} onChange={(v) => setF({ ...f, ...v })} />
         <Field label="العنوان التفصيلي (اختياري)"><input className={inputCls} value={f.address} onChange={set("address")} maxLength={300} /></Field>
         <Field label="قسمة الوسطاء (%) — اختياري"><input className={inputCls} inputMode="numeric" placeholder="فاضية = مقفول للوسطاء" value={f.co_broke_share} onChange={(e) => setF({ ...f, co_broke_share: e.target.value.replace(ARABIC_DIGITS, latinDigit).replace(/[^d.]/g, "").slice(0, 4) })} /></Field>

@@ -13,7 +13,7 @@ import { ProjectsImport } from "@/components/dash/ProjectsImport";
 import { ProjectUnits } from "@/components/dash/ProjectUnits";
 import { thumb } from "@/lib/images";
 
-export function MyProjects({ developerId }: { developerId: string }) {
+export function MyProjects({ developerId, marketer }: { developerId: string; marketer?: boolean }) {
   const q = useQuery({
     queryKey: ["my-projects", developerId],
     queryFn: async () => {
@@ -26,7 +26,7 @@ export function MyProjects({ developerId }: { developerId: string }) {
   const reload = () => q.refetch();
 
   if (editing === "import") return <ProjectsImport developerId={developerId} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); reload(); }} />;
-  if (editing) return <ProjectForm developerId={developerId} initial={editing === "new" ? null : editing} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); reload(); }} />;
+  if (editing) return <ProjectForm developerId={developerId} marketer={marketer} initial={editing === "new" ? null : editing} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); reload(); }} />;
   if (unitsOf) return <ProjectUnits project={unitsOf} onBack={() => { setUnitsOf(null); reload(); }} />;
   const list = q.data ?? [];
   return (

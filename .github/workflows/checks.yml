@@ -69,3 +69,7 @@ jobs:
         run: node supabase/tests/run.mjs supabase/migrations supabase/tests/vaie-control.test.mjs
         env:
           PGLITE_DIR: ${{ runner.temp }}/pglite
+      - name: Office as exclusive marketer checks (release 79)
+        run: node supabase/tests/run.mjs supabase/migrations supabase/tests/office-marketer.test.mjs
+        env:
+          PGLITE_DIR: ${{ runner.temp }}/pglite

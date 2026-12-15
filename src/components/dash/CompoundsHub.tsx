@@ -11,7 +11,7 @@ import { MallPhotosForDeveloper, mallImages } from "@/components/dash/MallPhotos
 import { thumb } from "@/lib/images";
 
 /** The compounds the signed-in person works on (and, for a developer, their malls). Each opens its dashboard. */
-export function CompoundsHub({ developerId, canAdd }: { developerId?: string | null; canAdd?: boolean }) {
+export function CompoundsHub({ developerId, canAdd, marketer }: { developerId?: string | null; canAdd?: boolean; marketer?: boolean | undefined }) {
   const nav = useNavigate();
   const [adding, setAdding] = useState(false);
   const [photosFor, setPhotosFor] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function CompoundsHub({ developerId, canAdd }: { developerId?: string | n
     },
   });
 
-  if (adding && developerId) return <CompoundForm developerId={developerId} onCancel={() => setAdding(false)} onDone={(id) => { setAdding(false); q.refetch(); nav({ to: "/my-compounds/$id", params: { id } }); }} />;
+  if (adding && developerId) return <CompoundForm developerId={developerId} marketer={marketer} onCancel={() => setAdding(false)} onDone={(id) => { setAdding(false); q.refetch(); nav({ to: "/my-compounds/$id", params: { id } }); }} />;
   const list = q.data ?? [];
   return (
     <div className="space-y-4">

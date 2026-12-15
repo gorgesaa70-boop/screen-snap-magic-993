@@ -32,7 +32,7 @@ import { Referrals, CoBrokeShare } from "@/components/dash/Referrals";
 import { OwnerChats, useOwnerThreads } from "@/components/dash/OwnerChats";
 import { Factory, FileSpreadsheet, Store } from "lucide-react";
 import { Stat, Tabs, Field, inputCls, btnPrimary, btnOutline, Avatar } from "@/components/site/ui";
-import { STAGES_WITH_DATA, PRICE_UNIT_LABEL, listingTerm, leadNo, ACCOUNT_LABEL, LEAD_KINDS, REVIEW, STAGES, formatPrice, formatDate, uploadImage, waLink, type BrokerRow, type PropertyRow, leadKindLabel } from "@/components/site/data";
+import { STAGES_WITH_DATA, PRICE_UNIT_LABEL, listingTerm, leadNo, ACCOUNT_LABEL, OWNER_ACCOUNTS, isMarketer, LEAD_KINDS, REVIEW, STAGES, formatPrice, formatDate, uploadImage, waLink, type BrokerRow, type PropertyRow, leadKindLabel } from "@/components/site/data";
 import { AreaPicker } from "@/components/site/AreaPicker";
 import { thumb } from "@/lib/images";
 
@@ -163,8 +163,8 @@ function BrokerDash({ broker, isAdmin, role, memberName }: { broker: BrokerRow; 
       </div>
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[
         { id: "overview", label: "نظرة عامة" },
-        ...(canList && broker.account_type === "developer" ? [{ id: "projects" as const, label: "مشروعاتي" }] : []),
-        ...(broker.account_type === "developer" ? [{ id: "compounds" as const, label: "كمبونداتي" }] : []),
+        ...(canList && OWNER_ACCOUNTS.includes(broker.account_type) ? [{ id: "projects" as const, label: "مشروعاتي" }] : []),
+        ...(OWNER_ACCOUNTS.includes(broker.account_type) ? [{ id: "compounds" as const, label: "كمبونداتي" }] : []),
         ...(canList ? [{ id: "properties" as const, label: isOwner ? "عقاراتي" : "العقارات" }] : []),
         ...(canList ? [{ id: "plan" as const, label: "باقتي" }, { id: "stats" as const, label: "الإحصائيات" }] : []),
         { id: "leads", label: "أحدث العملاء" },
@@ -219,8 +219,8 @@ function BrokerDash({ broker, isAdmin, role, memberName }: { broker: BrokerRow; 
           </div>
         </div>
       )}
-      {tab === "projects" && canList && <MyProjects developerId={broker.id} />}
-      {tab === "compounds" && <CompoundsHub developerId={canList ? broker.id : null} canAdd={canList} />}
+      {tab === "projects" && canList && <MyProjects developerId={broker.id} marketer={isMarketer(broker.account_type)} />}
+      {tab === "compounds" && <CompoundsHub developerId={canList ? broker.id : null} canAdd={canList} marketer={isMarketer(broker.account_type)} />}
       {tab === "team" && isOwner && <CompanyTeam companyId={broker.id} />}
       {tab === "routing" && canList && TEAM_ACCOUNTS.includes(broker.account_type) && <MessageRouting companyId={broker.id} />}
       {tab === "properties" && canList && <MyProperties brokerId={broker.id} list={P} remaining={plan.data ? Math.max(0, plan.data.max - plan.data.used) : null} reload={() => { props.refetch(); plan.refetch(); }} />}

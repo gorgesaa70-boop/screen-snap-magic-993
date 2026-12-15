@@ -30,6 +30,8 @@ const EN: Record<string, string> = {
   "السعر من": "Price from",
   "السعر إلى": "Price to",
   "المطور": "Developer",
+  "التسويق الحصري": "Exclusive marketer",
+  "المطور: {name}": "Developer: {name}",
   "كل المطورين": "All developers",
   "الاستلام": "Delivery",
   "أي ميعاد استلام": "Any delivery date",
