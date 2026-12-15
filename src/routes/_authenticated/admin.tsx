@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, X, Star, Phone, Pencil, Trash2, Users, BadgeCheck, Mail, MessageCircle, ArrowLeft, Eye, EyeOff, CirclePause } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ import { fetchAll } from "@/lib/fetch-all";
 import { dbx } from "@/lib/dbx";
 import { useMe } from "@/hooks/useAuth";
 import { DashShell } from "@/components/dash/DashShell";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { WhatsAppMark } from "@/components/site/FloatingWhatsApp";
 import { AdminToday } from "@/components/dash/AdminToday";
 import { Stat, Tabs, Field, inputCls, btnPrimary, btnOutline, Avatar } from "@/components/site/ui";
@@ -270,6 +271,9 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
   const [showNew, setShowNew] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [teamOf, setTeamOf] = useState<string | null>(null);
+  // edit / team open in a dialog (portalled outside the page fieldset), so carry its «view only» lock in
+  const listRef = useRef<HTMLDivElement>(null);
+  const viewOnly = () => !!listRef.current?.closest("fieldset:disabled");
   /** Deletes the whole account: its login first (if any), then the broker / company itself. */
   async function removeAccount(b: BrokerRow) {
     if (!confirm(`متأكد إنك عايز تمسح حساب «${b.name}»؟\nإعلاناته هتتمسح، واللي عليه عملاء أو صفقات هيفضل في السجلات بس.`)) return;
@@ -307,14 +311,14 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
         </select>
       </div>
       {list.length === 0 && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">لا توجد حسابات.</p>}
-      {/* Cards fill the width: as many ~380px columns as fit (3 on a PC, 4 on a wide screen, 1 on phones). */}
-      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))]">
+      {/* 4 cards per row on a PC (3 laptop, 2 tablet, 1 phone); every card the same size, rows equal. */}
+      <div ref={listRef} className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {list.map((b) => {
         const st = accountStatus(b);
         const members = (team.data ?? []).filter((m) => m.company_id === b.id);
         return (
-          <div key={b.id} className={cn("space-y-2", (editing === b.id || teamOf === b.id) && "col-span-full")}>
-          <div className="space-y-5 rounded-3xl border bg-card p-4 shadow-sm sm:p-5 lg:p-4">
+          <div key={b.id} className="flex min-w-0 flex-col">
+          <div className="@container flex flex-1 flex-col gap-4 rounded-3xl border bg-card p-4 shadow-sm">
             {/* Who: round logo, name, status + type, contacts (the approved mockup) */}
             <div className="flex min-w-0 items-center gap-4">
               <Avatar name={b.name} url={b.photo_url} size="size-16 rounded-full!" />
@@ -340,14 +344,14 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
               <a href={waLink(b.whatsapp || b.phone, welcomeMessage(b.name, b.account_type))} target="_blank" rel="noreferrer"
                 className="flex items-center gap-2 rounded-2xl border border-teal/60 bg-teal-soft/50 px-3 py-3 transition hover:bg-teal-soft">
                 <WhatsAppMark className="size-6 shrink-0 text-[#25D366]" />
-                <span className="flex-1 text-sm font-extrabold leading-snug text-foreground">ابعت رسالة الترحيب على واتساب</span>
-                <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-teal"><Mail className="size-4" />إرسال<ArrowLeft className="size-4" /></span>
+                <span className="flex-1 text-[13px] font-extrabold leading-snug text-foreground @[26rem]:text-sm">ابعت رسالة الترحيب على واتساب</span>
+                <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-teal"><Mail className="hidden size-4 @[26rem]:block" />إرسال<ArrowLeft className="size-4" /></span>
               </a>
             )}
             {st === "approved" && !b.is_demo && <AccountPlan b={b} plans={plans} reload={reload} />}
-            {/* Actions: two rows, each tile as wide as its label plus an equal share of the row */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap gap-2">
+            {/* Actions at the bottom: narrow card = equal tiles two per row; wide card = the mockup's two rows */}
+            <div className="mt-auto grid grid-cols-2 gap-2 @[26rem]:flex @[26rem]:flex-col">
+              <div className="contents @[26rem]:flex @[26rem]:gap-2">
                 {!b.is_demo && <DirectMessageButton brokerId={b.id} className={tile()}><MessageCircle className="size-4" />راسل</DirectMessageButton>}
                 {st === "approved" && (
                   <button className={tile(b.show_contact)} title="رقم التليفون والواتساب والإيميل يظهروا للعملاء (حسب الاتفاقية)" onClick={async () => {
@@ -368,7 +372,7 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
                   }}><X className="size-4" />رفض</button>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="contents @[26rem]:flex @[26rem]:gap-2">
                 <button className={cn(tile(), "border-destructive/70 text-destructive hover:bg-destructive/5")} onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
                 <button className={tile(editing === b.id)} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
                 {["office", "company", "developer"].includes(b.account_type) && (
@@ -377,23 +381,31 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
               </div>
             </div>
           </div>
-          {editing === b.id && <BrokerEdit b={b} onDone={() => { setEditing(null); reload(); }} />}
-          {teamOf === b.id && (
-            <div className="space-y-5 rounded-2xl border border-teal/40 bg-secondary/40 p-4">
-              <div><h3 className="mb-2 font-extrabold text-primary">فريق «{b.name}»</h3><CompanyTeam companyId={b.id} /></div>
-              <div><h3 className="mb-2 font-extrabold text-primary">مين يستلم الرسايل</h3><MessageRouting companyId={b.id} /></div>
-            </div>
-          )}
           </div>
         );
       })}
       </div>
+      {/* edit / team open over the page, so the cards keep one size */}
+      {(() => { const b = list.find((x) => x.id === editing); return (
+        <Dialog open={!!b} onOpenChange={(o) => { if (!o) setEditing(null); }}>
+          <DialogContent dir="rtl" className="max-h-[90vh] max-w-3xl overflow-y-auto text-right">
+            <DialogTitle className="pr-8 leading-snug text-primary">تعديل «{b?.name}»</DialogTitle><DialogDescription className="sr-only">بيانات الحساب</DialogDescription>
+            {b && <fieldset disabled={viewOnly()} className="m-0 min-w-0 border-0 p-0"><BrokerEdit b={b} onDone={() => { setEditing(null); reload(); }} /></fieldset>}
+          </DialogContent>
+        </Dialog>); })()}
+      {(() => { const b = list.find((x) => x.id === teamOf); return (
+        <Dialog open={!!b} onOpenChange={(o) => { if (!o) setTeamOf(null); }}>
+          <DialogContent dir="rtl" className="max-h-[90vh] max-w-3xl overflow-y-auto text-right">
+            <DialogTitle className="pr-8 leading-snug text-primary">فريق «{b?.name}»</DialogTitle><DialogDescription className="sr-only">الفريق ومين يستلم الرسايل</DialogDescription>
+            {b && <fieldset disabled={viewOnly()} className="m-0 min-w-0 space-y-5 border-0 p-0"><CompanyTeam companyId={b.id} /><div><h3 className="mb-2 font-extrabold text-primary">مين يستلم الرسايل</h3><MessageRouting companyId={b.id} /></div></fieldset>}
+          </DialogContent>
+        </Dialog>); })()}
     </div>
   );
 }
 
 /** An action tile on the account cards (label width + an equal share of its row); `on` marks the open / switched-on one. */
-const tile = (on = false) => cn("inline-flex h-12 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 px-2 text-[13px] font-bold transition active:scale-[0.98] disabled:opacity-60",
+const tile = (on = false) => cn("inline-flex h-12 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-xl border-2 px-1.5 text-center text-[13px] font-bold leading-tight @[26rem]:whitespace-nowrap @[26rem]:px-2 transition active:scale-[0.98] disabled:opacity-60",
   on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-secondary");
 
 /** The account's logo / photo (shown wherever the account appears). Optional: without it the account shows its initial. */
