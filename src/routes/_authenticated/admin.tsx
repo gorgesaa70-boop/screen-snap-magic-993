@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, X, Star, Phone, Pencil, Trash2, Users } from "lucide-react";
+import { Check, X, Star, Phone, Pencil, Trash2, Users, BadgeCheck, Mail, MessageCircle, ArrowLeft, Eye, EyeOff, CirclePause } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { CompanyTeam } from "@/components/dash/CompanyTeam";
 import { MessageRouting } from "@/components/dash/MessageRouting";
 import { AvailabilitySelect, DeleteButton } from "@/components/dash/ManageActions";
@@ -310,51 +311,62 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
         const members = (team.data ?? []).filter((m) => m.company_id === b.id);
         return (
           <div key={b.id} className="space-y-2">
-          <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 md:flex-row md:items-center">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
-              <Avatar name={b.name} url={b.photo_url} size="size-12" />
-              <div className="min-w-0 space-y-1">
-                <p className="truncate font-bold text-primary">{b.name} {b.is_demo && <span className="text-xs text-muted-foreground">(تجريبي)</span>}</p>
+          <div className="space-y-4 rounded-3xl border bg-card p-4 shadow-sm md:p-5">
+            {/* Who: logo, name, status + type, contacts */}
+            <div className="flex min-w-0 items-start gap-3">
+              <Avatar name={b.name} url={b.photo_url} size="size-16" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="truncate text-lg font-extrabold text-primary">{b.name} {b.is_demo && <span className="text-xs font-bold text-muted-foreground">(تجريبي)</span>}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${ACCOUNT_STATUS[st].cls}`}>{ACCOUNT_STATUS[st].label}</span>
-                  <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${["developer", "company"].includes(b.account_type) ? "bg-teal text-accent-foreground" : "bg-secondary text-primary"}`}>{ACCOUNT_LABEL[b.account_type] ?? b.account_type}</span>
-                  {members.length > 0 && <span className="inline-block rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-primary">الفريق: {members.filter((m) => m.is_active).length}</span>}
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${ACCOUNT_STATUS[st].cls}`}>{st === "approved" && <BadgeCheck className="size-3.5" />}{ACCOUNT_STATUS[st].label}</span>
+                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${["developer", "company"].includes(b.account_type) ? "bg-teal text-accent-foreground" : "bg-secondary text-primary"}`}>{ACCOUNT_LABEL[b.account_type] ?? b.account_type}</span>
+                  {members.length > 0 && <span className="inline-block rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-primary">الفريق: {members.filter((m) => m.is_active).length}</span>}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {[b.phone ? `+${b.phone}` : null, b.email, b.contact_person ? `المسؤول: ${b.contact_person}` : null, b.commercial_register ? `س.ت: ${b.commercial_register}` : null, b.address].filter(Boolean).join(" · ") || (b.user_id ? "" : "بدون حساب دخول")}
-                </p>
+                {b.phone && <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Phone className="size-4 shrink-0" /><span dir="ltr">+{b.phone.replace(/^\+/, "")}</span></p>}
+                {b.email && <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"><Mail className="size-4 shrink-0" /><span className="truncate" dir="ltr">{b.email}</span></p>}
+                {(b.contact_person || b.commercial_register || b.address) && (
+                  <p className="text-xs text-muted-foreground">{[b.contact_person ? `المسؤول: ${b.contact_person}` : null, b.commercial_register ? `س.ت: ${b.commercial_register}` : null, b.address].filter(Boolean).join(" · ")}</p>
+                )}
+                {!b.phone && !b.email && !b.user_id && <p className="text-xs text-muted-foreground">بدون حساب دخول</p>}
                 {st === "rejected" && b.review_note && <p className="text-xs text-destructive">سبب الرفض: {b.review_note}</p>}
                 {b.show_contact && !b.phone && !b.whatsapp && <p className="text-xs font-bold text-destructive">⚠️ التواصل ظاهر بس مفيش رقم متسجّل، فمش هيظهر رقم للعملاء. دوس «تعديل» واكتب الموبايل أو الواتساب.</p>}
-                {st === "approved" && (b.whatsapp || b.phone) && !b.is_demo && (
-                  <a href={waLink(b.whatsapp || b.phone, welcomeMessage(b.name, b.account_type))} target="_blank" rel="noreferrer" className="inline-block text-xs font-bold text-teal hover:underline">📩 ابعت رسالة الترحيب على واتساب</a>
-                )}
               </div>
             </div>
+            {/* Welcome message on WhatsApp */}
+            {st === "approved" && (b.whatsapp || b.phone) && !b.is_demo && (
+              <a href={waLink(b.whatsapp || b.phone, welcomeMessage(b.name, b.account_type))} target="_blank" rel="noreferrer"
+                className="flex items-center gap-3 rounded-2xl border border-teal/50 bg-teal-soft/60 px-4 py-3 transition hover:bg-teal-soft">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><MessageCircle className="size-5" /></span>
+                <span className="flex-1 text-sm font-extrabold text-primary">ابعت رسالة الترحيب على واتساب</span>
+                <span className="flex items-center gap-1 text-sm font-bold text-teal"><Mail className="size-4" />إرسال<ArrowLeft className="size-4" /></span>
+              </a>
+            )}
             {st === "approved" && !b.is_demo && <AccountPlan b={b} plans={plans} reload={reload} />}
-            <div className="flex flex-wrap gap-2">
-              {!b.is_demo && <DirectMessageButton brokerId={b.id} className={btnOutline} />}
+            {/* Actions: equal tiles, three per row */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {!b.is_demo && <DirectMessageButton brokerId={b.id} className={tile()} />}
               {st === "approved" && (
-                <button className={b.show_contact ? btnPrimary : btnOutline} title="رقم التليفون والواتساب والإيميل يظهروا للعملاء (حسب الاتفاقية)" onClick={async () => {
+                <button className={tile(b.show_contact)} title="رقم التليفون والواتساب والإيميل يظهروا للعملاء (حسب الاتفاقية)" onClick={async () => {
                   const { error } = await supabase.from("brokers").update({ show_contact: !b.show_contact }).eq("id", b.id);
                   if (error) toast.error(error.message); else { toast.success(b.show_contact ? "بيانات التواصل اتخفت عن العملاء" : "بيانات التواصل بقت ظاهرة للعملاء"); reload(); }
-                }}>{b.show_contact ? "التواصل ظاهر" : "التواصل مخفي"}</button>
+                }}>{b.show_contact ? <><Eye className="size-4" />التواصل ظاهر</> : <><EyeOff className="size-4" />التواصل مخفي</>}</button>
               )}
               {st === "approved" ? (
-                <button className={btnOutline} onClick={() => activate(b, false)}>إيقاف</button>
+                <button className={tile()} onClick={() => activate(b, false)}><CirclePause className="size-4" />إيقاف</button>
               ) : (
-                <button className={btnPrimary} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
+                <button className={cn(btnPrimary, "w-full px-3")} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
               )}
-              <button className={btnOutline} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
-              {["office", "company", "developer"].includes(b.account_type) && (
-                <button className={teamOf === b.id ? btnPrimary : btnOutline} aria-expanded={teamOf === b.id} onClick={() => setTeamOf(teamOf === b.id ? null : b.id)}><Users className="size-4" />الفريق ومين يستلم</button>
-              )}
-              <button className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-destructive/40 px-3 text-sm font-bold text-destructive hover:bg-destructive/5" onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
               {st === "pending" && (
-                <button className={btnOutline} onClick={async () => {
+                <button className={tile()} onClick={async () => {
                   const note = prompt("سبب الرفض (هيظهر لصاحب الطلب):"); if (note === null) return;
                   const { error } = await supabase.from("brokers").update({ rejected_at: new Date().toISOString(), review_note: note.trim().slice(0, 500) || null }).eq("id", b.id);
                   if (error) toast.error(error.message); else { toast.success("تم رفض الطلب"); reload(); }
                 }}><X className="size-4" />رفض</button>
+              )}
+              <button className={cn(tile(), "border-destructive/50 text-destructive hover:bg-destructive/5")} onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
+              <button className={tile(editing === b.id)} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
+              {["office", "company", "developer"].includes(b.account_type) && (
+                <button className={tile(teamOf === b.id)} aria-expanded={teamOf === b.id} onClick={() => setTeamOf(teamOf === b.id ? null : b.id)}><Users className="size-4" />الفريق ومين يستلم</button>
               )}
             </div>
           </div>
@@ -371,6 +383,10 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
     </div>
   );
 }
+
+/** An action tile on the account cards (equal width, three per row); `on` marks the open / switched-on one. */
+const tile = (on = false) => cn("inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold transition active:scale-[0.98] disabled:opacity-60",
+  on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-primary hover:bg-secondary");
 
 /** The account's logo / photo (shown wherever the account appears). Optional: without it the account shows its initial. */
 function LogoPicker({ name, url, onChange }: { name: string; url: string | null; onChange: (url: string | null) => void }) {

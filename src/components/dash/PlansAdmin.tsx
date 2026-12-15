@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, X } from "lucide-react";
+import { CalendarDays, Check, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Field, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 import { PLAN_AUDIENCES, PLAN_MONTHS_LABEL, formatDate, formatPrice, type BrokerRow, type PlanRow } from "@/components/site/data";
@@ -235,22 +235,39 @@ export function AccountPlan({ b, plans, reload }: { b: BrokerRow; plans: PlanRow
   const current = plans.find((p) => p.id === b.plan_id);
   const ended = b.access_until && new Date(b.access_until) <= new Date();
   return (
-    <div className="space-y-1.5 md:w-64">
-      <p className="text-xs text-muted-foreground">
-        {b.plan_exempt ? "معفي من الباقات (ظاهر دايمًا)" : <>الباقة: <b className="text-primary">{current?.name ?? "—"}</b>{b.access_until ? (ended ? <b className="text-destructive"> · خلصت {formatDate(b.access_until)}</b> : ` · لحد ${formatDate(b.access_until)}`) : ""}</>}
-      </p>
-      <div className="flex gap-1.5">
-        <select aria-label="الباقة" className={`${inputCls} h-9 flex-1 text-xs`} value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">فعّل باقة…</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        <select aria-label="المدة" className={`${inputCls} h-9 w-24 text-xs`} value={months} onChange={(e) => setMonths(e.target.value)}>{Object.entries(PLAN_MONTHS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        <button className={`${btnPrimary} h-9 px-3 text-xs`} disabled={!plan} onClick={async () => {
+    <div className="space-y-3">
+      <div className="space-y-1.5 rounded-2xl border bg-secondary/60 px-4 py-3">
+        {b.plan_exempt ? (
+          <p className="text-base font-bold text-primary">معفي من الباقات <span className="text-sm font-semibold text-muted-foreground">(ظاهر دايمًا)</span></p>
+        ) : (
+          <>
+            <p className="text-base text-primary">الباقة: <b className="font-extrabold">{current?.name ?? "—"}</b></p>
+            {b.access_until && (
+              <p className={`flex items-center gap-1.5 text-sm ${ended ? "font-bold text-destructive" : "text-muted-foreground"}`}>
+                <CalendarDays className="size-4 shrink-0" />{ended ? `خلصت ${formatDate(b.access_until)}` : `لحد ${formatDate(b.access_until)}`}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* inputCls is w-full: each select sits in a sized box so the plan list never shrinks to just its arrow. */}
+        <div className="min-w-40 flex-1"><select aria-label="الباقة" className={inputCls} value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">فعّل باقة…</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div className="min-w-28 flex-1"><select aria-label="المدة" className={inputCls} value={months} onChange={(e) => setMonths(e.target.value)}>{Object.entries(PLAN_MONTHS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+        <button className={`${btnPrimary} px-6`} disabled={!plan} onClick={async () => {
           const { error } = await supabase.rpc("admin_grant_plan", { _broker: b.id, _phone: null as unknown as string, _plan: plan, _months: Number(months) });
           if (error) toast.error(error.message); else { toast.success("الباقة اتفعّلت"); setPlan(""); reload(); }
         }}>تفعيل</button>
       </div>
-      <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={b.plan_exempt} onChange={async (e) => {
-        const { error } = await supabase.from("brokers").update({ plan_exempt: e.target.checked }).eq("id", b.id);
-        if (error) toast.error(error.message); else { toast.success(e.target.checked ? "الحساب معفي — إعلاناته ظاهرة من غير باقة" : "الحساب رجع للباقات"); reload(); }
-      }} />معفي من الباقات (حسابات فاليو عقار)</label>
+      <label className="flex cursor-pointer items-center gap-2.5 text-sm text-primary">
+        <input type="checkbox" role="switch" className="peer sr-only" checked={b.plan_exempt} onChange={async (e) => {
+          const { error } = await supabase.from("brokers").update({ plan_exempt: e.target.checked }).eq("id", b.id);
+          if (error) toast.error(error.message); else { toast.success(e.target.checked ? "الحساب معفي — إعلاناته ظاهرة من غير باقة" : "الحساب رجع للباقات"); reload(); }
+        }} />
+        {/* a switch: the knob slides to the left (RTL) when on */}
+        <span className="relative h-6 w-11 shrink-0 rounded-full bg-muted-foreground/30 transition peer-checked:bg-teal peer-focus-visible:ring-2 peer-focus-visible:ring-teal after:absolute after:top-0.5 after:right-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:-translate-x-5" />
+        معفي من الباقات (حسابات فاليو عقار)
+      </label>
     </div>
   );
 }
