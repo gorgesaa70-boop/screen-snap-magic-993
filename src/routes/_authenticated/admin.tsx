@@ -434,11 +434,14 @@ function NewBroker({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (f.name.trim().length < 2) { toast.error("اكتب الاسم (حرفين على الأقل)"); return; }
+    if ((byPhone || f.phone.trim()) && !cleanPhone(f.phone)) { toast.error("رقم الموبايل مش صحيح — اكتبه كده 01xxxxxxxxx"); return; }
+    if (f.mode === "password" && f.password.length < 8) { toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل"); return; }
     setBusy(true);
     try {
       const r = await create({ data: { ...f, email: byPhone ? f.email.trim() || undefined : f.email, planId: f.planId || undefined, photoUrl: f.photoUrl || undefined, password: f.mode === "password" ? f.password : undefined, phone: f.phone || undefined, specialty: f.specialty || undefined, redirectTo: `${window.location.origin}/reset-password` } });
       if (!r.ok) toast.error(r.error); else { toast.success(f.mode === "invite" ? "تم إرسال الدعوة للبريد" : byPhone ? "تم إنشاء الحساب — اعتمده، وبعدها يدخل برقمه بكود واتساب" : "تم إنشاء الحساب"); onDone(); }
-    } catch { toast.error("تحقق من البيانات (كلمة المرور 8 أحرف على الأقل)"); }
+    } catch (err) { toast.error((err as Error)?.message?.includes("غير مصرح") ? "مش مسموح لك تضيف حسابات" : "حصلت مشكلة في الحفظ، جرّب تاني"); }
     setBusy(false);
   }
   return (
