@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Check, X, Star, Phone, Pencil, Trash2, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { CompanyTeam } from "@/components/dash/CompanyTeam";
 import { MessageRouting } from "@/components/dash/MessageRouting";
 import { AvailabilitySelect, DeleteButton } from "@/components/dash/ManageActions";
@@ -310,8 +311,8 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
         const members = (team.data ?? []).filter((m) => m.company_id === b.id);
         return (
           <div key={b.id} className="space-y-2">
-          <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 md:flex-row md:items-center">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="space-y-3 rounded-2xl border bg-card p-4">
+            <div className="flex min-w-0 items-start gap-3">
               <Avatar name={b.name} url={b.photo_url} size="size-12" />
               <div className="min-w-0 space-y-1">
                 <p className="truncate font-bold text-primary">{b.name} {b.is_demo && <span className="text-xs text-muted-foreground">(تجريبي)</span>}</p>
@@ -321,7 +322,7 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
                   {members.length > 0 && <span className="inline-block rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-primary">الفريق: {members.filter((m) => m.is_active).length}</span>}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {[b.phone ? `+${b.phone}` : null, b.email, b.contact_person ? `المسؤول: ${b.contact_person}` : null, b.commercial_register ? `س.ت: ${b.commercial_register}` : null, b.address].filter(Boolean).join(" · ") || (b.user_id ? "" : "بدون حساب دخول")}
+                  {[b.phone ? `+${b.phone.replace(/^\+/, "")}` : null, b.email, b.contact_person ? `المسؤول: ${b.contact_person}` : null, b.commercial_register ? `س.ت: ${b.commercial_register}` : null, b.address].filter(Boolean).join(" · ") || (b.user_id ? "" : "بدون حساب دخول")}
                 </p>
                 {st === "rejected" && b.review_note && <p className="text-xs text-destructive">سبب الرفض: {b.review_note}</p>}
                 {b.show_contact && !b.phone && !b.whatsapp && <p className="text-xs font-bold text-destructive">⚠️ التواصل ظاهر بس مفيش رقم متسجّل، فمش هيظهر رقم للعملاء. دوس «تعديل» واكتب الموبايل أو الواتساب.</p>}
@@ -331,26 +332,26 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
               </div>
             </div>
             {st === "approved" && !b.is_demo && <AccountPlan b={b} plans={plans} reload={reload} />}
-            <div className="flex flex-wrap gap-2">
-              {!b.is_demo && <DirectMessageButton brokerId={b.id} className={btnOutline} />}
+            <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+              {!b.is_demo && <DirectMessageButton brokerId={b.id} className={sm(btnOutline)} />}
               {st === "approved" && (
-                <button className={b.show_contact ? btnPrimary : btnOutline} title="رقم التليفون والواتساب والإيميل يظهروا للعملاء (حسب الاتفاقية)" onClick={async () => {
+                <button className={sm(b.show_contact ? btnPrimary : btnOutline)} title="رقم التليفون والواتساب والإيميل يظهروا للعملاء (حسب الاتفاقية)" onClick={async () => {
                   const { error } = await supabase.from("brokers").update({ show_contact: !b.show_contact }).eq("id", b.id);
                   if (error) toast.error(error.message); else { toast.success(b.show_contact ? "بيانات التواصل اتخفت عن العملاء" : "بيانات التواصل بقت ظاهرة للعملاء"); reload(); }
                 }}>{b.show_contact ? "التواصل ظاهر" : "التواصل مخفي"}</button>
               )}
               {st === "approved" ? (
-                <button className={btnOutline} onClick={() => activate(b, false)}>إيقاف</button>
+                <button className={sm(btnOutline)} onClick={() => activate(b, false)}>إيقاف</button>
               ) : (
-                <button className={btnPrimary} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
+                <button className={sm(btnPrimary)} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
               )}
-              <button className={btnOutline} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
+              <button className={sm(editing === b.id ? btnPrimary : btnOutline)} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
               {["office", "company", "developer"].includes(b.account_type) && (
-                <button className={teamOf === b.id ? btnPrimary : btnOutline} aria-expanded={teamOf === b.id} onClick={() => setTeamOf(teamOf === b.id ? null : b.id)}><Users className="size-4" />الفريق ومين يستلم</button>
+                <button className={sm(teamOf === b.id ? btnPrimary : btnOutline)} aria-expanded={teamOf === b.id} onClick={() => setTeamOf(teamOf === b.id ? null : b.id)}><Users className="size-4" />الفريق ومين يستلم</button>
               )}
-              <button className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-destructive/40 px-3 text-sm font-bold text-destructive hover:bg-destructive/5" onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
+              <button className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-destructive/40 px-3 text-xs font-bold text-destructive hover:bg-destructive/5" onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
               {st === "pending" && (
-                <button className={btnOutline} onClick={async () => {
+                <button className={sm(btnOutline)} onClick={async () => {
                   const note = prompt("سبب الرفض (هيظهر لصاحب الطلب):"); if (note === null) return;
                   const { error } = await supabase.from("brokers").update({ rejected_at: new Date().toISOString(), review_note: note.trim().slice(0, 500) || null }).eq("id", b.id);
                   if (error) toast.error(error.message); else { toast.success("تم رفض الطلب"); reload(); }
@@ -371,6 +372,9 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
     </div>
   );
 }
+
+/** Compact action buttons for the account cards (seven of them fit on one or two lines). */
+const sm = (base: string) => cn(base, "h-9 px-3 text-xs");
 
 /** The account's logo / photo (shown wherever the account appears). Optional: without it the account shows its initial. */
 function LogoPicker({ name, url, onChange }: { name: string; url: string | null; onChange: (url: string | null) => void }) {

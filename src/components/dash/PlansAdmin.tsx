@@ -235,13 +235,14 @@ export function AccountPlan({ b, plans, reload }: { b: BrokerRow; plans: PlanRow
   const current = plans.find((p) => p.id === b.plan_id);
   const ended = b.access_until && new Date(b.access_until) <= new Date();
   return (
-    <div className="space-y-1.5 md:w-64">
+    <div className="space-y-2 rounded-xl bg-secondary/40 p-3">
       <p className="text-xs text-muted-foreground">
         {b.plan_exempt ? "معفي من الباقات (ظاهر دايمًا)" : <>الباقة: <b className="text-primary">{current?.name ?? "—"}</b>{b.access_until ? (ended ? <b className="text-destructive"> · خلصت {formatDate(b.access_until)}</b> : ` · لحد ${formatDate(b.access_until)}`) : ""}</>}
       </p>
-      <div className="flex gap-1.5">
-        <select aria-label="الباقة" className={`${inputCls} h-9 flex-1 text-xs`} value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">فعّل باقة…</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        <select aria-label="المدة" className={`${inputCls} h-9 w-24 text-xs`} value={months} onChange={(e) => setMonths(e.target.value)}>{Object.entries(PLAN_MONTHS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* inputCls is w-full: each select sits in a sized box so the plan list never shrinks to just its arrow. */}
+        <div className="min-w-40 flex-1"><select aria-label="الباقة" className={`${inputCls} h-9 text-xs`} value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">فعّل باقة…</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div className="w-28 shrink-0"><select aria-label="المدة" className={`${inputCls} h-9 text-xs`} value={months} onChange={(e) => setMonths(e.target.value)}>{Object.entries(PLAN_MONTHS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         <button className={`${btnPrimary} h-9 px-3 text-xs`} disabled={!plan} onClick={async () => {
           const { error } = await supabase.rpc("admin_grant_plan", { _broker: b.id, _phone: null as unknown as string, _plan: plan, _months: Number(months) });
           if (error) toast.error(error.message); else { toast.success("الباقة اتفعّلت"); setPlan(""); reload(); }
