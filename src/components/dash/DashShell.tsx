@@ -14,7 +14,8 @@ const linkCls = "shrink-0 rounded-lg px-3 py-2 text-foreground/75 hover:bg-secon
 const activeCls = { className: "text-primary bg-secondary" };
 
 /** customer = signed-in customer (no broker, team, staff or admin role): only their own pages. */
-export function DashShell({ title, children, isAdmin, customer }: { title: string; children: ReactNode; isAdmin?: boolean; customer?: boolean }) {
+/** `wide`: on very large screens the page grows past max-w-7xl (admin accounts: 4 cards per row). */
+export function DashShell({ title, children, isAdmin, customer, wide }: { title: string; children: ReactNode; isAdmin?: boolean | undefined; customer?: boolean | undefined; wide?: boolean | undefined }) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { me } = useMe();
@@ -35,7 +36,7 @@ export function DashShell({ title, children, isAdmin, customer }: { title: strin
   return (
     <div className="min-h-screen bg-secondary/50">
       <header className="pt-safe sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 md:px-6">
+        <div className={`mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 md:px-6 ${wide ? "2xl:max-w-[1720px]" : ""}`}>
           <div className="shrink-0"><Logo /></div>
           <nav className="flex min-w-0 items-center gap-1 text-sm font-bold">
             <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
@@ -68,7 +69,7 @@ export function DashShell({ title, children, isAdmin, customer }: { title: strin
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
+      <main className={`mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8 ${wide ? "2xl:max-w-[1720px]" : ""}`}>
         <h1 className="mb-5 text-2xl font-extrabold text-primary md:text-3xl">{title}</h1>
         {children}
       </main>

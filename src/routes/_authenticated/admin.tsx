@@ -18,6 +18,7 @@ import { fetchAll } from "@/lib/fetch-all";
 import { dbx } from "@/lib/dbx";
 import { useMe } from "@/hooks/useAuth";
 import { DashShell } from "@/components/dash/DashShell";
+import { WhatsAppMark } from "@/components/site/FloatingWhatsApp";
 import { AdminToday } from "@/components/dash/AdminToday";
 import { Stat, Tabs, Field, inputCls, btnPrimary, btnOutline, Avatar } from "@/components/site/ui";
 import { STAGES_WITH_DATA, PRICE_UNIT_LABEL, ACCOUNT_LABEL, LEAD_KINDS, REVIEW, STAGES, formatPrice, formatDate, waLink, type BrokerRow, type PlanRow, type PropertyRow, leadKindLabel, PUBLIC_BROKER_COLS, uploadImage } from "@/components/site/data";
@@ -154,7 +155,7 @@ function AdminPage() {
   const needsBrokers: Tab[] = ["brokers", "review", "leads", "plans", "projects", "malls", "compounds", "industrial"];
   const ready = visible(tab) && (!needsBrokers.includes(tab) || (!!brokers && (!(tab === "brokers" || tab === "plans") || !!plansQ.data)));
   return (
-    <DashShell title={me?.isAdmin ? "لوحة الإدارة" : "لوحة العمل"} isAdmin={!!me?.isAdmin}>
+    <DashShell title={me?.isAdmin ? "لوحة الإدارة" : "لوحة العمل"} isAdmin={!!me?.isAdmin} wide={tab === "brokers"}>
       {/* Sections grouped (UX review): pick a group, then a section inside it. */}
       {(() => {
         const labels: Record<Tab, string> = {
@@ -306,26 +307,26 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
         </select>
       </div>
       {list.length === 0 && <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">لا توجد حسابات.</p>}
-      {/* Cards fill the width: as many ~290px columns as fit (4 on a wide PC, 3 on a laptop, 1 on phones). */}
-      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))]">
+      {/* Cards fill the width: as many ~380px columns as fit (3 on a PC, 4 on a wide screen, 1 on phones). */}
+      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))]">
       {list.map((b) => {
         const st = accountStatus(b);
         const members = (team.data ?? []).filter((m) => m.company_id === b.id);
         return (
           <div key={b.id} className={cn("space-y-2", (editing === b.id || teamOf === b.id) && "col-span-full")}>
-          <div className="@container space-y-4 rounded-3xl border bg-card p-4 shadow-sm">
-            {/* Who: logo, name, status + type, contacts */}
-            <div className="flex min-w-0 items-start gap-3">
-              <Avatar name={b.name} url={b.photo_url} size="size-14 @md:size-16" />
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <p className="truncate text-lg font-extrabold text-primary">{b.name} {b.is_demo && <span className="text-xs font-bold text-muted-foreground">(تجريبي)</span>}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${ACCOUNT_STATUS[st].cls}`}>{st === "approved" && <BadgeCheck className="size-3.5" />}{ACCOUNT_STATUS[st].label}</span>
-                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${["developer", "company"].includes(b.account_type) ? "bg-teal text-accent-foreground" : "bg-secondary text-primary"}`}>{ACCOUNT_LABEL[b.account_type] ?? b.account_type}</span>
-                  {members.length > 0 && <span className="inline-block rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-primary">الفريق: {members.filter((m) => m.is_active).length}</span>}
+          <div className="space-y-5 rounded-3xl border bg-card p-4 shadow-sm sm:p-5 lg:p-4">
+            {/* Who: round logo, name, status + type, contacts (the approved mockup) */}
+            <div className="flex min-w-0 items-center gap-4">
+              <Avatar name={b.name} url={b.photo_url} size="size-16 rounded-full!" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="truncate text-xl font-extrabold text-foreground">{b.name} {b.is_demo && <span className="text-xs font-bold text-muted-foreground">(تجريبي)</span>}</p>
+                <div className="flex flex-wrap gap-2">
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${ACCOUNT_STATUS[st].cls}`}>{st === "approved" && <BadgeCheck className="size-4 fill-white text-primary" />}{ACCOUNT_STATUS[st].label}</span>
+                  <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ${["developer", "company"].includes(b.account_type) ? "bg-teal text-primary" : "bg-secondary text-primary"}`}>{ACCOUNT_LABEL[b.account_type] ?? b.account_type}</span>
+                  {members.length > 0 && <span className="inline-block rounded-full bg-secondary px-3 py-1 text-sm font-bold text-primary">الفريق: {members.filter((m) => m.is_active).length}</span>}
                 </div>
-                {b.phone && <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Phone className="size-4 shrink-0" /><span dir="ltr">+{b.phone.replace(/^\+/, "")}</span></p>}
-                {b.email && <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"><Mail className="size-4 shrink-0" /><span className="truncate" dir="ltr">{b.email}</span></p>}
+                {b.phone && <p className="flex items-center gap-2 text-base text-muted-foreground"><Phone className="size-4 shrink-0" /><span dir="ltr">+{b.phone.replace(/^\+/, "")}</span></p>}
+                {b.email && <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground"><Mail className="size-4 shrink-0" /><span className="truncate" dir="ltr">{b.email}</span></p>}
                 {(b.contact_person || b.commercial_register || b.address) && (
                   <p className="text-xs text-muted-foreground">{[b.contact_person ? `المسؤول: ${b.contact_person}` : null, b.commercial_register ? `س.ت: ${b.commercial_register}` : null, b.address].filter(Boolean).join(" · ")}</p>
                 )}
@@ -337,39 +338,43 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
             {/* Welcome message on WhatsApp */}
             {st === "approved" && (b.whatsapp || b.phone) && !b.is_demo && (
               <a href={waLink(b.whatsapp || b.phone, welcomeMessage(b.name, b.account_type))} target="_blank" rel="noreferrer"
-                className="flex items-center gap-2.5 rounded-2xl border border-teal/50 bg-teal-soft/60 px-3 py-2.5 transition hover:bg-teal-soft">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><MessageCircle className="size-5" /></span>
-                <span className="flex-1 text-[13px] font-extrabold leading-snug text-primary @md:text-sm">رسالة الترحيب على واتساب</span>
-                <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-teal"><Mail className="hidden size-4 @md:block" />إرسال<ArrowLeft className="size-4" /></span>
+                className="flex items-center gap-2 rounded-2xl border border-teal/60 bg-teal-soft/50 px-3 py-3 transition hover:bg-teal-soft">
+                <WhatsAppMark className="size-6 shrink-0 text-[#25D366]" />
+                <span className="flex-1 text-sm font-extrabold leading-snug text-foreground">ابعت رسالة الترحيب على واتساب</span>
+                <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-teal"><Mail className="size-4" />إرسال<ArrowLeft className="size-4" /></span>
               </a>
             )}
             {st === "approved" && !b.is_demo && <AccountPlan b={b} plans={plans} reload={reload} />}
-            {/* Actions: equal tiles, three per row */}
-            <div className="grid grid-cols-2 gap-2 @lg:grid-cols-3">
-              {!b.is_demo && <DirectMessageButton brokerId={b.id} className={tile()} />}
-              {st === "approved" && (
-                <button className={tile(b.show_contact)} title="رقم التليفون والواتساب والإيميل يظهروا للعملاء (حسب الاتفاقية)" onClick={async () => {
-                  const { error } = await supabase.from("brokers").update({ show_contact: !b.show_contact }).eq("id", b.id);
-                  if (error) toast.error(error.message); else { toast.success(b.show_contact ? "بيانات التواصل اتخفت عن العملاء" : "بيانات التواصل بقت ظاهرة للعملاء"); reload(); }
-                }}>{b.show_contact ? <><Eye className="size-4" />التواصل ظاهر</> : <><EyeOff className="size-4" />التواصل مخفي</>}</button>
-              )}
-              {st === "approved" ? (
-                <button className={tile()} onClick={() => activate(b, false)}><CirclePause className="size-4" />إيقاف</button>
-              ) : (
-                <button className={cn(btnPrimary, "w-full whitespace-nowrap px-1.5 text-xs @md:px-3 @md:text-sm")} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
-              )}
-              {st === "pending" && (
-                <button className={tile()} onClick={async () => {
-                  const note = prompt("سبب الرفض (هيظهر لصاحب الطلب):"); if (note === null) return;
-                  const { error } = await supabase.from("brokers").update({ rejected_at: new Date().toISOString(), review_note: note.trim().slice(0, 500) || null }).eq("id", b.id);
-                  if (error) toast.error(error.message); else { toast.success("تم رفض الطلب"); reload(); }
-                }}><X className="size-4" />رفض</button>
-              )}
-              <button className={cn(tile(), "border-destructive/50 text-destructive hover:bg-destructive/5")} onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
-              <button className={tile(editing === b.id)} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
-              {["office", "company", "developer"].includes(b.account_type) && (
-                <button className={tile(teamOf === b.id)} aria-expanded={teamOf === b.id} onClick={() => setTeamOf(teamOf === b.id ? null : b.id)}><Users className="size-4" />الفريق ومين يستلم</button>
-              )}
+            {/* Actions: two rows, each tile as wide as its label plus an equal share of the row */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {!b.is_demo && <DirectMessageButton brokerId={b.id} className={tile()}><MessageCircle className="size-4" />راسل</DirectMessageButton>}
+                {st === "approved" && (
+                  <button className={tile(b.show_contact)} title="رقم التليفون والواتساب والإيميل يظهروا للعملاء (حسب الاتفاقية)" onClick={async () => {
+                    const { error } = await supabase.from("brokers").update({ show_contact: !b.show_contact }).eq("id", b.id);
+                    if (error) toast.error(error.message); else { toast.success(b.show_contact ? "بيانات التواصل اتخفت عن العملاء" : "بيانات التواصل بقت ظاهرة للعملاء"); reload(); }
+                  }}>{b.show_contact ? <><Eye className="size-4" />التواصل ظاهر</> : <><EyeOff className="size-4" />التواصل مخفي</>}</button>
+                )}
+                {st === "approved" ? (
+                  <button className={tile()} onClick={() => activate(b, false)}><CirclePause className="size-4" />إيقاف</button>
+                ) : (
+                  <button className={tile(true)} onClick={() => activate(b, true)}><Check className="size-4" />{st === "suspended" ? "إعادة تفعيل" : "اعتماد"}</button>
+                )}
+                {st === "pending" && (
+                  <button className={tile()} onClick={async () => {
+                    const note = prompt("سبب الرفض (هيظهر لصاحب الطلب):"); if (note === null) return;
+                    const { error } = await supabase.from("brokers").update({ rejected_at: new Date().toISOString(), review_note: note.trim().slice(0, 500) || null }).eq("id", b.id);
+                    if (error) toast.error(error.message); else { toast.success("تم رفض الطلب"); reload(); }
+                  }}><X className="size-4" />رفض</button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button className={cn(tile(), "border-destructive/70 text-destructive hover:bg-destructive/5")} onClick={() => removeAccount(b)}><Trash2 className="size-4" />حذف الحساب</button>
+                <button className={tile(editing === b.id)} onClick={() => setEditing(editing === b.id ? null : b.id)}><Pencil className="size-4" />تعديل</button>
+                {["office", "company", "developer"].includes(b.account_type) && (
+                  <button className={tile(teamOf === b.id)} aria-expanded={teamOf === b.id} onClick={() => setTeamOf(teamOf === b.id ? null : b.id)}><Users className="size-4" />الفريق ومين يستلم</button>
+                )}
+              </div>
             </div>
           </div>
           {editing === b.id && <BrokerEdit b={b} onDone={() => { setEditing(null); reload(); }} />}
@@ -387,9 +392,9 @@ function BrokersAdmin({ brokers, plans, reload }: { brokers: BrokerRow[]; plans:
   );
 }
 
-/** An action tile on the account cards (equal width, three per row); `on` marks the open / switched-on one. */
-const tile = (on = false) => cn("inline-flex h-11 w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 text-xs font-bold @md:gap-1.5 @md:px-3 @md:text-sm transition active:scale-[0.98] disabled:opacity-60",
-  on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-primary hover:bg-secondary");
+/** An action tile on the account cards (label width + an equal share of its row); `on` marks the open / switched-on one. */
+const tile = (on = false) => cn("inline-flex h-12 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 px-2 text-[13px] font-bold transition active:scale-[0.98] disabled:opacity-60",
+  on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-secondary");
 
 /** The account's logo / photo (shown wherever the account appears). Optional: without it the account shows its initial. */
 function LogoPicker({ name, url, onChange }: { name: string; url: string | null; onChange: (url: string | null) => void }) {
