@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarDays, Check, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Field, inputCls, btnPrimary, btnOutline } from "@/components/site/ui";
 import { PLAN_AUDIENCES, PLAN_MONTHS_LABEL, formatDate, formatPrice, type BrokerRow, type PlanRow } from "@/components/site/data";
@@ -230,42 +230,52 @@ function OwnerGrants({ plans, canEdit }: { plans: PlanRow[]; canEdit: boolean })
 /** Next to each account in «الحسابات»: its plan and end, activate a plan for a term, or exempt it (Value Aqar's own). */
 export function AccountPlan({ b, plans, reload }: { b: BrokerRow; plans: PlanRow[]; reload: () => void }) {
   const mine = plans.filter((p) => p.is_active && p.audience === audienceOf(b.account_type));
-  const [plan, setPlan] = useState("");
-  const [months, setMonths] = useState("1");
   const current = plans.find((p) => p.id === b.plan_id);
+  // starts on the account's current plan, so «تفعيل» renews it; pick another plan to change it
+  const [plan, setPlan] = useState(current && mine.some((p) => p.id === current.id) ? current.id : "");
+  const [months, setMonths] = useState("1");
   const ended = b.access_until && new Date(b.access_until) <= new Date();
   return (
-    <div className="space-y-3">
-      <div className="space-y-1.5 rounded-2xl border bg-secondary/60 px-4 py-3">
+    <div className="space-y-4">
+      <div className="space-y-2 rounded-2xl border border-[#d3ddef] bg-[#e9eff9] px-4 py-4 dark:border-primary/40 dark:bg-primary/20">
         {b.plan_exempt ? (
-          <p className="text-base font-bold text-primary">معفي من الباقات <span className="text-sm font-semibold text-muted-foreground">(ظاهر دايمًا)</span></p>
+          <p className="text-base font-bold text-foreground">معفي من الباقات <span className="text-sm font-semibold text-muted-foreground">(ظاهر دايمًا)</span></p>
         ) : (
           <>
-            <p className="text-base text-primary">الباقة: <b className="font-extrabold">{current?.name ?? "—"}</b></p>
+            {/* The plan name is the menu: shows the current plan, pick another to change it, then «تفعيل». */}
+            <label className="flex flex-wrap items-center gap-1.5 text-base text-foreground">
+              الباقة:
+              <span className="relative inline-flex items-center">
+                <select aria-label="الباقة" value={plan} onChange={(e) => setPlan(e.target.value)}
+                  className="cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pe-6 ps-1 text-base font-extrabold text-foreground outline-none hover:bg-card/70 focus-visible:ring-2 focus-visible:ring-teal">
+                  <option value="">اختار باقة…</option>
+                  {mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute end-1 size-4 text-muted-foreground" />
+              </span>
+            </label>
             {b.access_until && (
-              <p className={`flex items-center gap-1.5 text-sm ${ended ? "font-bold text-destructive" : "text-muted-foreground"}`}>
-                <CalendarDays className="size-4 shrink-0" />{ended ? `خلصت ${formatDate(b.access_until)}` : `لحد ${formatDate(b.access_until)}`}
+              <p className={`flex items-center gap-2 text-sm ${ended ? "font-bold text-destructive" : "text-muted-foreground"}`}>
+                <CalendarDays className="size-5 shrink-0" />{ended ? `خلصت ${formatDate(b.access_until)}` : `لحد ${formatDate(b.access_until)}`}
               </p>
             )}
           </>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {/* inputCls is w-full: each select sits in a sized box so the plan list never shrinks to just its arrow. */}
-        <div className="min-w-40 flex-1"><select aria-label="الباقة" className={inputCls} value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">فعّل باقة…</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-        <div className="min-w-28 flex-1"><select aria-label="المدة" className={inputCls} value={months} onChange={(e) => setMonths(e.target.value)}>{Object.entries(PLAN_MONTHS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-        <button className={`${btnPrimary} px-6`} disabled={!plan} onClick={async () => {
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1"><select aria-label="المدة" className={`${inputCls} h-12 text-base`} value={months} onChange={(e) => setMonths(e.target.value)}>{Object.entries(PLAN_MONTHS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+        <button className={`${btnPrimary} h-12 shrink-0 px-8 text-base`} disabled={!plan} onClick={async () => {
           const { error } = await supabase.rpc("admin_grant_plan", { _broker: b.id, _phone: null as unknown as string, _plan: plan, _months: Number(months) });
-          if (error) toast.error(error.message); else { toast.success("الباقة اتفعّلت"); setPlan(""); reload(); }
+          if (error) toast.error(error.message); else { toast.success("الباقة اتفعّلت"); reload(); }
         }}>تفعيل</button>
       </div>
-      <label className="flex cursor-pointer items-center gap-2.5 text-sm text-primary">
+      <label className="flex cursor-pointer items-center gap-3 text-base text-foreground">
         <input type="checkbox" role="switch" className="peer sr-only" checked={b.plan_exempt} onChange={async (e) => {
           const { error } = await supabase.from("brokers").update({ plan_exempt: e.target.checked }).eq("id", b.id);
           if (error) toast.error(error.message); else { toast.success(e.target.checked ? "الحساب معفي — إعلاناته ظاهرة من غير باقة" : "الحساب رجع للباقات"); reload(); }
         }} />
         {/* a switch: the knob slides to the left (RTL) when on */}
-        <span className="relative h-6 w-11 shrink-0 rounded-full bg-muted-foreground/30 transition peer-checked:bg-teal peer-focus-visible:ring-2 peer-focus-visible:ring-teal after:absolute after:top-0.5 after:right-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:-translate-x-5" />
+        <span className="relative h-7 w-12 shrink-0 rounded-full bg-muted-foreground/25 transition peer-checked:bg-teal peer-focus-visible:ring-2 peer-focus-visible:ring-teal after:absolute after:top-0.5 after:right-0.5 after:size-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:-translate-x-5" />
         معفي من الباقات (حسابات فاليو عقار)
       </label>
     </div>
