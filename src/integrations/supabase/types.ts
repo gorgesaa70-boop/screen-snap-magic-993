@@ -104,6 +104,21 @@ export type Database = {
         }
         Relationships: []
       }
+      app_private_settings: {
+        Row: {
+          id: number
+          ideal_customer: string
+        }
+        Insert: {
+          id?: number
+          ideal_customer?: string
+        }
+        Update: {
+          id?: number
+          ideal_customer?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           android_url: string | null
@@ -119,7 +134,6 @@ export type Database = {
           finishing_ratios: NonNullable<Json>
           floating_whatsapp: string | null
           id: number
-          ideal_customer: string
           indexnow_sent_at: string | null
           ios_url: string | null
           last_backup_at: string | null
@@ -185,7 +199,6 @@ export type Database = {
           finishing_ratios?: NonNullable<Json>
           floating_whatsapp?: string | null
           id?: number
-          ideal_customer?: string
           indexnow_sent_at?: string | null
           ios_url?: string | null
           last_backup_at?: string | null
@@ -250,7 +263,6 @@ export type Database = {
           finishing_ratios?: NonNullable<Json>
           floating_whatsapp?: string | null
           id?: number
-          ideal_customer?: string
           indexnow_sent_at?: string | null
           ios_url?: string | null
           last_backup_at?: string | null

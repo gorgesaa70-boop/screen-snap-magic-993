@@ -280,7 +280,7 @@ export const staffDirectory = createServerFn({ method: "GET" })
  * Login codes (whatsapp_otps) are left out; photos and documents stay in storage and are not included.
  */
 const BACKUP_TABLES = [
-  "app_settings", "plans", "brokers", "company_members", "user_roles", "properties", "malls", "industrial_zones", "industrial_activities",
+  "app_settings", "app_private_settings", "plans", "brokers", "company_members", "user_roles", "properties", "malls", "industrial_zones", "industrial_activities",
   "projects", "project_units", "project_unit_history", "leads", "lead_activities", "lead_assignments", "deals", "deal_documents",
   "company_agreements", "commissions", "commission_payments", "tasks", "routing_rules", "subscriptions", "investment_opportunities",
   "investment_requests", "investor_profiles", "favorites", "saved_searches", "notification_preferences", "notifications", "audit_log",
