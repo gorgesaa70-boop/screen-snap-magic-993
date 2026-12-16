@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
-/** Scores new leads against app_settings.ideal_customer with Lovable AI (score, short Arabic summary, worth-a-call flag). */
+/** Scores new leads against app_private_settings.ideal_customer with Lovable AI (score, short Arabic summary, worth-a-call flag). */
 type Db = SupabaseClient<Database>;
 export type LeadScore = { score: number; summary: string; worth_call: boolean };
 
@@ -38,7 +38,8 @@ async function scoreOne(key: string, ideal: string, lead: Record<string, unknown
 export async function runLeadScoring(db: Db, limit = 10) {
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return 0;
-  const { data: s } = await db.from("app_settings").select("ideal_customer").limit(1).maybeSingle();
+  // In a server-only table: app_settings is readable by every visitor.
+  const { data: s } = await db.from("app_private_settings").select("ideal_customer").eq("id", 1).maybeSingle();
   const ideal = s?.ideal_customer ?? "";
   const { data: leads } = await db
     .from("leads")

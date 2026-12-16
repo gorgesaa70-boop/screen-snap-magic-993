@@ -2714,4 +2714,26 @@ commit;`);
   await expectErr("replay can't be under 3 seconds", () => as(U.admin, `insert into public.home_ads (title_ar, replay_seconds) values ('سريع', 1)`));
   await expectOk("an outsider can't delete an ad", () => as(U.outsider, `delete from public.home_ads returning id`), (r) => r.length === 0);
 
+
+  console.log("\nReleases 80 and 81: private settings");
+  {
+    const fs = await import("node:fs");
+    const run = async (f) => { try { await exec("begin;\n" + fs.readFileSync(new URL("../migrations/" + f, import.meta.url), "utf8") + "\ncommit;"); } catch (e) { await exec("rollback"); throw e; } };
+    const COPY = "20261216100000_private-settings.sql", DROP = "20261216110000_drop-public-ideal-customer.sql";
+    const text = () => sys("select ideal_customer t from public.app_private_settings where id = 1").then((r) => r[0].t);
+    await expectErr("visitors can't read the private settings", () => as(null, "select * from public.app_private_settings"));
+    await expectErr("…nor any signed-in account, the admin included", () => as(U.admin, "select * from public.app_private_settings"));
+    await expectErr("nobody changes them from the browser", () => as(U.admin, "update public.app_private_settings set ideal_customer = 'x' where id = 1"));
+    // On the live site the column exists (it was added outside the migrations).
+    await sys("alter table public.app_settings add column ideal_customer text not null default 'عميل جاد'");
+    await expectErr("the public copy isn't removed before the text is copied", () => run(DROP));
+    await run(COPY);
+    await expectOk("the live text is copied", text, (t) => t === "عميل جاد");
+    await sys("update public.app_private_settings set ideal_customer = 'وصف متعدل' where id = 1");
+    await run(COPY);
+    await expectOk("running it again keeps a later edit", text, (t) => t === "وصف متعدل");
+    await run(DROP); await run(DROP);
+    await expectOk("the public copy is gone, the private text stays", async () => [await text(), (await sys("select count(*)::int n from information_schema.columns where table_schema = 'public' and table_name = 'app_settings' and column_name = 'ideal_customer'"))[0].n], (r) => r[0] === "وصف متعدل" && r[1] === 0);
+    await expectOk("visitors still read the public settings", () => as(null, "select floating_whatsapp from public.app_settings where id = 1"), (r) => r.length === 1);
+  }
 }
