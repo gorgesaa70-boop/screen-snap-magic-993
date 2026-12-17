@@ -8,6 +8,8 @@ import { useMe } from "@/hooks/useAuth";
 import { t, useLang } from "@/lib/i18n";
 import { fetchAll } from "@/lib/fetch-all";
 import { Button } from "@/components/ui/button";
+import { VerifiedBadge } from "@/components/site/VerifiedBadge";
+import { useVerifiedAccounts } from "@/lib/verification";
 import { ACCOUNT_LABEL, CITIES, CITY_NAMES, areasOf, citiesOf, fetchPublicBrokers, formatPrice, useLocations } from "@/components/site/data";
 
 export const Route = createFileRoute("/brokers/")({
@@ -57,7 +59,11 @@ function BrokersPage() {
   const [city, setCity] = useState("");
   const [area, setArea] = useState("");
   const [kind, setKind] = useState("");
-  const filtered = !!(q.trim() || city || area || kind);
+  // «موثّق»: accounts whose papers Value Aqar checked (release 82) come first, and can be the only ones shown.
+  const verified = useVerifiedAccounts();
+  const verifiedKey = [...verified.keys()].join();
+  const [onlyVerified, setOnlyVerified] = useState(false);
+  const filtered = !!(q.trim() || city || area || kind || onlyVerified);
   const kindTypes = (id: string): readonly string[] | null => {
     const k = KINDS.find((x) => x.id === id);
     return k && "types" in k ? k.types : null;
@@ -69,12 +75,12 @@ function BrokersPage() {
     const types = kindTypes(kind);
     return data
       .filter((b) => (!wanted || b.areas.some((a) => wanted.includes(a))) && (!q || b.name.includes(q.trim()) || (b.specialty ?? "").includes(q.trim()))
-        && (!types || types.includes(b.account_type ?? "")))
-      // Accounts with listings first (stable for the rest, which keeps the join order).
-      .map((b, i) => ({ b, i, n: counts[b.id] ?? 0 }))
-      .sort((x, y) => y.n - x.n || x.i - y.i)
+        && (!types || types.includes(b.account_type ?? "")) && (!onlyVerified || verified.has(b.id)))
+      // Verified accounts first, then accounts with listings (stable for the rest, which keeps the join order).
+      .map((b, i) => ({ b, i, n: counts[b.id] ?? 0, v: verified.has(b.id) ? 0 : 1 }))
+      .sort((x, y) => x.v - y.v || y.n - x.n || x.i - y.i)
       .map((x) => x.b);
-  }, [data, q, city, area, kind, counts]);
+  }, [data, q, city, area, kind, counts, onlyVerified, verifiedKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const cityAreas = CITIES[city] ?? [];
   return (
     <PageShell>
@@ -100,9 +106,15 @@ function BrokersPage() {
         </div>
       </section>
       <section className="mx-auto max-w-7xl px-4 pt-5 md:px-6 md:pt-8">
-        {kinds.length > 2 && (
+        {(kinds.length > 2 || verified.size > 0) && (
           <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" role="group" aria-label={t("نوع الحساب")}>
-            {kinds.map((k) => (
+            {verified.size > 0 && (
+              <button type="button" onClick={() => setOnlyVerified((v) => !v)} aria-pressed={onlyVerified}
+                className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-bold transition ${onlyVerified ? "border-primary bg-primary text-primary-foreground" : "bg-card text-primary hover:border-teal"}`}>
+                ✓ {t("موثّق بس")}
+              </button>
+            )}
+            {kinds.length > 2 && kinds.map((k) => (
               <button key={k.id} type="button" onClick={() => setKind(k.id)} aria-pressed={kind === k.id}
                 className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-bold transition ${kind === k.id ? "border-primary bg-primary text-primary-foreground" : "bg-card text-primary hover:border-teal"}`}>
                 {t(k.label)}
@@ -122,7 +134,7 @@ function BrokersPage() {
             <Users className="mx-auto size-10 text-teal" />
             <p className="mt-3 font-bold text-primary">{filtered ? t("مفيش وسطاء بالمواصفات دي") : t("لسه مفيش وسطاء منشورين")}</p>
             {filtered
-              ? <Button variant="link" onClick={() => { setQ(""); setArea(""); setKind(""); }} className="mt-4 text-sm font-bold text-primary underline">{t("مسح الفلاتر")}</Button>
+              ? <Button variant="link" onClick={() => { setQ(""); setArea(""); setKind(""); setOnlyVerified(false); }} className="mt-4 text-sm font-bold text-primary underline">{t("مسح الفلاتر")}</Button>
               : <a href="/#request" className="mt-4 inline-block text-sm font-bold text-teal">{t("قولّنا بتدوّر على إيه وإحنا نوصّلك")}</a>}
           </div>
         ) : (
@@ -138,6 +150,7 @@ function BrokersPage() {
                     <div className="min-w-0 flex-1">
                       <h2 className="truncate font-bold text-primary">{b.name}</h2>
                       {label && <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-teal-soft px-2 py-0.5 text-[11px] font-bold text-primary">{b.account_type === "individual" ? <Briefcase className="size-3" /> : <Building2 className="size-3" />}{t(label)}</span>}
+                      {verified.has(b.id) && <VerifiedBadge className="ms-1 mt-1" />}
                     </div>
                     {n > 0 && (
                       <div className="shrink-0 rounded-xl bg-secondary px-3 py-1.5 text-center">

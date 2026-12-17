@@ -370,7 +370,6 @@ export function listingPlanLines(p: ListingPlanInfo) {
     ...(p.max_staff != null && p.max_staff > 0 ? [`فريق لحد ${p.max_staff} (مديرين ومبيعات)`] : []),
     p.listing_days ? `كل إعلان ظاهر ${p.listing_days} يوم وتقدر تجدّده` : "الإعلانات ظاهرة طول مدة الباقة",
     ...(p.support_level ? [SUPPORT_LABEL[p.support_level] ?? "دعم فني"] : []),
-    ...(p.verified_badge ? ["علامة «متحقق ✓» على حسابك وإعلاناتك"] : []),
     ...(p.featured_slots > 0 && p.pin_days ? [`تثبيت ${times(p.featured_slots, "إعلان", "إعلانين", "إعلانات")} على الواجهة ${p.pin_days >= 28 ? "طول الشهر" : `${p.pin_days} يوم`}`]
       : p.featured_slots > 0 ? [p.featured_slots === 1 ? "إعلان مميز واحد" : `${p.featured_slots} إعلانات مميزة`] : []),
     ...(p.spotlights_per_month ? [`«عرض للكل» في شريط الموقع ${p.spotlights_per_month >= 4 ? "كل أسبوع" : times(p.spotlights_per_month, "مرة في الشهر", "مرتين في الشهر", "مرات في الشهر")}`] : []),

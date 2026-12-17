@@ -13,7 +13,8 @@ import { fetchOpportunities } from "@/lib/investments";
 import { fetchMallSummary } from "./malls";
 import { fetchSearchEverything } from "./search-everything";
 import { withPins } from "./mix";
-import { useBadgeAccounts, useHomePins } from "@/lib/plan-perks";
+import { useHomePins } from "@/lib/plan-perks";
+import { useVerifiedAccounts, verifiedFirst } from "@/lib/verification";
 import { AvailabilityBadge } from "./availability";
 import { Avatar } from "./ui";
 import { RequestForm, REQUEST_PLACE_EVENT } from "./RequestForm";
@@ -108,8 +109,9 @@ export function PropertyCard({ p, whatsapp }: { p: Property; whatsapp?: string |
   const stat = !p.kind && !p.isDemo ? p.id : null;
   const seen = useImpression<HTMLElement>(stat);
   const contacted = () => { if (stat) trackContact(stat); };
-  const badges = useBadgeAccounts();
-  const accountVerified = !!p.brokerId && badges.has(p.brokerId);
+  // «موثّق»: the account's ID or company papers were checked (release 82).
+  const verified = useVerifiedAccounts();
+  const accountVerified = !!p.brokerId && verified.has(p.brokerId);
   return (
     <article ref={seen} className="group flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition duration-300 animate-in fade-in slide-in-from-bottom-2 hover:-translate-y-0.5 hover:shadow-card motion-reduce:animate-none motion-reduce:hover:translate-y-0">
       <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-muted">
@@ -147,7 +149,7 @@ export function PropertyCard({ p, whatsapp }: { p: Property; whatsapp?: string |
         </div>
         <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-[11px] text-muted-foreground">
           {p.verified ? <span className="flex items-center gap-1 font-bold text-teal"><BadgeCheck className="size-3.5 shrink-0" />{tr("متحقق منه")}</span>
-            : accountVerified ? <span className="flex items-center gap-1 font-bold text-teal"><BadgeCheck className="size-3.5 shrink-0" />{tr("حساب متحقق")}</span>
+            : accountVerified ? <span className="flex items-center gap-1 font-bold text-teal"><BadgeCheck className="size-3.5 shrink-0" />{tr("حساب موثّق")}</span>
             : <span className="flex items-center gap-1"><ShieldQuestion className="size-3.5 shrink-0" />{p.isDemo ? tr("لسه ماتراجعش") : tr("تمت مراجعته")}</span>}
           {p.code && <span className="font-bold text-primary" dir="ltr">{p.code}</span>}
           <span className="flex items-center gap-1"><CalendarClock className="size-3.5 shrink-0" />{tr("تحديث:")} {formatDate(p.updated)}</span>
@@ -181,11 +183,14 @@ export function FeaturedProperties({ filters, onClear }: { filters: Filters; onC
   const pins = useHomePins();
   // Search results: in the order that fits this visitor best (when the engine knows them); the plain list keeps its pins and mix.
   const { pub, profile } = usePersonal();
+  // Verified accounts come right after the pinned listings (release 82), in each kind and in search results.
+  const verified = useVerifiedAccounts();
+  const verifiedKey = [...verified.keys()].join();
   const results = useMemo(() => {
-    if (!filtered) return withPins(properties, pins);
+    if (!filtered) return withPins(verifiedFirst(properties, verified), pins);
     const found = applyFilters(properties, filters);
-    return profile ? rankResults(found, profile, { weights: pub.weights, popularity: pub.popular }) : found;
-  }, [filtered, properties, filters, pins, profile, pub]);
+    return verifiedFirst(profile ? rankResults(found, profile, { weights: pub.weights, popularity: pub.popular }) : found, verified);
+  }, [filtered, properties, filters, pins, profile, pub, verifiedKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Show a few first (the home page was very long on phones); more on request. Reset when the search changes.
   const step = filtered ? 12 : 6;
   const [shown, setShown] = useState(step);

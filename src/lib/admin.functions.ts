@@ -181,6 +181,8 @@ export const deleteAccountAsAdmin = createServerFn({ method: "POST" })
     if (error) return { ok: false as const, error: error.message };
     if (r === "admin") return { ok: false as const, error: "مينفعش تمسح حساب أدمن — شيل صلاحية الأدمن الأول" };
     if (r !== "missing") {
+      const { removeVerificationFiles } = await import("@/lib/verification-files.server");
+      await removeVerificationFiles(supabaseAdmin, data.userId);
       const { error: delErr } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
       if (delErr) return { ok: false as const, error: delErr.message };
     }

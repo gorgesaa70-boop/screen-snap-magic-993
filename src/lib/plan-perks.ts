@@ -1,23 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { dbx } from "@/lib/dbx";
+import { useQuery } from "@tanstack/react-query";
 import { fetchPublicSettings } from "@/lib/public-settings";
 
 /**
  * Plan perks the public pages need. Each read fails quietly (an older database without these columns just shows
- * no badge, 6 pins and no «عرض للكل»), so a page never breaks over a perk.
+ * 6 pins and no «عرض للكل»), so a page never breaks over a perk.
  */
-
-/** Accounts whose plan gives «متحقق ✓» right now. */
-export function useBadgeAccounts() {
-  const q = useQuery({
-    queryKey: ["plan-badges"], staleTime: 10 * 60_000,
-    queryFn: async () => {
-      const { data, error } = await dbx.from("brokers").select("id").eq("is_active", true).eq("plan_badge", true);
-      return error ? [] : ((data ?? []) as { id: string }[]).map((r) => r.id);
-    },
-  });
-  return new Set(q.data ?? []);
-}
 
 /** How many pinned listings the homepage shows at once (set by the admin). */
 export function useHomePins() {

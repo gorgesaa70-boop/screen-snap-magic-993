@@ -6,10 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageShell, Avatar, btnOutline } from "@/components/site/ui";
 import { contactNumber } from "@/components/site/ContactActions";
 import { PropertyCard } from "@/components/site/Sections";
-import { PUBLIC_BROKER_COLS, citiesOf, useLocations, fetchPublicProperties, waLink, withContacts, type PublicBroker } from "@/components/site/data";
+import { PUBLIC_BROKER_COLS, formatDate, citiesOf, useLocations, fetchPublicProperties, waLink, withContacts, type PublicBroker } from "@/components/site/data";
 import { BrokerInquiry } from "@/components/site/BrokerInquiry";
 import { DirectMessageButton } from "@/components/site/DirectMessageButton";
 import { useMe } from "@/hooks/useAuth";
+import { VerifiedBadge } from "@/components/site/VerifiedBadge";
+import { useVerifiedAccounts } from "@/lib/verification";
 import { compoundCover, compoundWhere } from "@/components/site/compounds";
 import { projectCover } from "@/components/site/projects";
 import { pageHead, unavailableHead, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -69,6 +71,9 @@ function BrokerProfile() {
     && !["owner"].includes(me.broker.account_type) && b.account_type !== "owner";
   const num = contactNumber(b);
   const props = useQuery({ queryKey: ["broker-props", b?.id], enabled: !!b, queryFn: () => b ? fetchPublicProperties(b.id) : Promise.resolve([]) });
+  // «موثّق» (release 82): read apart from the profile, so an older database just shows no badge.
+  const verifiedMap = useVerifiedAccounts();
+  const verifiedSince = b ? verifiedMap.get(b.id) : undefined;
   const portfolio = useQuery({ queryKey: ["developer-portfolio", b?.id], enabled: b?.account_type === "developer", queryFn: () => fetchDeveloperPortfolio(b!.id) });
   const pf = portfolio.data;
   const card = "flex items-center gap-3 rounded-2xl border bg-card p-3 transition hover:border-teal";
@@ -84,6 +89,7 @@ function BrokerProfile() {
           <Avatar name={b.name} url={b.photo_url} size="size-24" />
           <div className="flex-1">
             <h1 className="text-2xl font-extrabold text-primary-foreground md:text-3xl">{b.name}</h1>
+            {verifiedSince && <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-primary-foreground/80"><VerifiedBadge long />{t(b.account_type === "individual" ? "البطاقة اتراجعت" : "السجل التجاري والبطاقة الضريبية اتراجعوا")} · {t("منذ")} {formatDate(verifiedSince)}</p>}
             <p className="mt-1 text-primary-foreground/80">{b.specialty}</p>
             <p className="mt-3 flex items-start gap-2 text-sm text-primary-foreground/80"><MapPin className="mt-0.5 size-4 shrink-0 text-teal" />{citiesOf(b.areas).map((c) => t(c)).join(" · ") || "—"}</p>
           </div>

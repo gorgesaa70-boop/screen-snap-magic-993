@@ -36,6 +36,7 @@ import { MapPicker, type LatLng } from "@/components/site/MapPicker";
 import { ProjectsAdmin } from "@/components/dash/ProjectsAdmin";
 import { LocationsAdmin } from "@/components/dash/LocationsAdmin";
 import { AccountsAdmin } from "@/components/dash/AccountsAdmin";
+import { VerificationAdmin } from "@/components/dash/VerificationAdmin";
 import { StaffAdmin } from "@/components/dash/StaffAdmin";
 import { AppSettingsAdmin } from "@/components/dash/AppSettingsAdmin";
 import { AnnouncementAdmin } from "@/components/dash/AnnouncementAdmin";
@@ -74,8 +75,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type Tab = "today" | "reports" | "ai" | "content_reports" | "review_alerts" | "alerts" | "brokers" | "staff" | "review" | "leads" | "plans" | "projects" | "industrial" | "malls" | "compounds" | "svc_requests" | "svc_providers" | "svc_plans" | "svc_reviews" | "referrals" | "app" | "announce" | "home_ads" | "closed" | "wa" | "audit" | "health" | "routing" | "investments" | "locations" | "accounts" | "wa_inbox" | "assistant" | "social" | "plan_money" | "news" | "app_stats" | "shared_units" | "shared_requests" | "shared_residents" | "wanted" | "valunivo";
-const ALL_TABS: Tab[] = ["today", "reports", "app_stats", "ai", "content_reports", "leads", "wanted", "wa_inbox", "review", "svc_requests", "review_alerts", "routing", "referrals", "locations", "projects", "investments", "malls", "compounds", "industrial", "svc_providers", "svc_plans", "svc_reviews", "shared_requests", "shared_units", "shared_residents", "brokers", "accounts", "staff", "plan_money", "plans", "assistant", "news", "announce", "home_ads", "closed", "wa", "social", "valunivo", "app", "health", "alerts", "audit"];
+type Tab = "today" | "reports" | "ai" | "content_reports" | "review_alerts" | "alerts" | "brokers" | "staff" | "review" | "leads" | "plans" | "projects" | "industrial" | "malls" | "compounds" | "svc_requests" | "svc_providers" | "svc_plans" | "svc_reviews" | "referrals" | "app" | "announce" | "home_ads" | "closed" | "wa" | "audit" | "health" | "routing" | "investments" | "locations" | "accounts" | "wa_inbox" | "assistant" | "social" | "plan_money" | "news" | "app_stats" | "shared_units" | "shared_requests" | "shared_residents" | "wanted" | "valunivo" | "verify";
+const ALL_TABS: Tab[] = ["today", "reports", "app_stats", "ai", "content_reports", "leads", "wanted", "wa_inbox", "review", "svc_requests", "review_alerts", "routing", "referrals", "locations", "projects", "investments", "malls", "compounds", "industrial", "svc_providers", "svc_plans", "svc_reviews", "shared_requests", "shared_units", "shared_residents", "brokers", "verify", "accounts", "staff", "plan_money", "plans", "assistant", "news", "announce", "home_ads", "closed", "wa", "social", "valunivo", "app", "health", "alerts", "audit"];
 
 // Each section loads only what it shows, when it's opened — the panel used to pull every listing and every lead on open.
 // All keys start with "admin-data", so one invalidate refreshes whatever is on screen.
@@ -137,7 +138,7 @@ function AdminPage() {
   const perms = me?.perms;
   const allowed = !!me?.isAdmin || (!!me?.isStaff && hasAny(perms));
   // «فريق فاليو عقار» and the social auto-post switch are the admin's alone; «المطلوب النهارده» only counts what you may open.
-  const visible = (id: Tab) => (id === "today" ? allowed : id === "staff" || id === "social" || id === "valunivo" ? !!me?.isAdmin : can(perms, id === "wanted" ? "leads" : id === "plan_money" ? "plans" : id.startsWith("shared_") ? "shared" : id === "app_stats" ? "reports" : id));
+  const visible = (id: Tab) => (id === "today" ? allowed : id === "staff" || id === "social" || id === "valunivo" ? !!me?.isAdmin : can(perms, id === "wanted" ? "leads" : id === "plan_money" ? "plans" : id.startsWith("shared_") ? "shared" : id === "app_stats" ? "reports" : id === "verify" ? "verification" : id));
   // A section that isn't granted opens the first one that is.
   const tab: Tab = visible(rawTab) ? rawTab : (ALL_TABS.find(visible) ?? rawTab);
   const qc = useQueryClient();
@@ -146,10 +147,12 @@ function AdminPage() {
   const brokersQ = useAdminBrokers(allowed, !!me?.isAdmin || can(perms, "brokers"));
   const plansQ = usePlans(allowed && (tab === "brokers" || tab === "plans"));
   const pendingPlaces = useCount("locations", allowed && can(perms, "locations"), () => supabase.from("locations").select("id", { count: "exact", head: true }).eq("status", "pending"));
+  // Account verification requests waiting (release 82); 0 on a database without the table.
+  const pendingVerify = useCount("verify", allowed && can(perms, "verification"), () => supabase.from("account_verifications").select("id", { count: "exact", head: true }).eq("status", "pending").then((r) => ({ count: r.error ? 0 : r.count })));
   const pending = useCount("review", allowed && can(perms, "review"), () => supabase.from("properties").select("id", { count: "exact", head: true }).eq("review_status", "pending"));
   if (loading) return <DashShell title="لوحة الإدارة"><div className="h-40 animate-pulse rounded-2xl bg-muted" /></DashShell>;
   if (!allowed) return <DashShell title="لوحة الإدارة"><p className="rounded-2xl border bg-card p-6 text-sm">{me?.isStaff ? "لسه مافيش أقسام متاحة ليك. اطلب من الأدمن يحددلك صلاحياتك." : "ليست لديك صلاحية الوصول."} <Link to="/dashboard" className="font-bold text-primary underline">لوحتي</Link></p></DashShell>;
-  const viewOnly = tab !== "today" && !me?.isAdmin && !can(perms, tab === "wanted" ? "leads" : tab, "edit");
+  const viewOnly = tab !== "today" && !me?.isAdmin && !can(perms, tab === "wanted" ? "leads" : tab === "verify" ? "verification" : tab, "edit");
   const brokers = brokersQ.data;
   const pendingAccounts = brokers?.filter((b) => accountStatus(b) === "pending").length ?? 0;
   // Sections that need the account list wait for it; the rest load their own data.
@@ -160,7 +163,7 @@ function AdminPage() {
       {/* Sections grouped (UX review): pick a group, then a section inside it. */}
       {(() => {
         const labels: Record<Tab, string> = {
-          today: "المطلوب النهارده", reports: "التقارير", ai: "محرك الذكاء", content_reports: "البلاغات", review_alerts: "تنبيهات المراجعة", alerts: "الإشعارات الإدارية", brokers: `الحسابات والشركات${pendingAccounts ? ` (${pendingAccounts})` : ""}`, staff: "فريق فاليو عقار", accounts: "كل الحسابات",
+          today: "المطلوب النهارده", reports: "التقارير", ai: "محرك الذكاء", content_reports: "البلاغات", review_alerts: "تنبيهات المراجعة", alerts: "الإشعارات الإدارية", brokers: `الحسابات والشركات${pendingAccounts ? ` (${pendingAccounts})` : ""}`, staff: "فريق فاليو عقار", accounts: "كل الحسابات", verify: `طلبات التوثيق${pendingVerify ? ` (${pendingVerify})` : ""}`,
           wa_inbox: "محادثات الواتساب", assistant: "المساعد والزرار العايم", review: `كل العقارات${pending ? ` (${pending} للمراجعة)` : ""}`, leads: "طلبات العملاء", wanted: "صفحة المطلوب", routing: "قواعد التوزيع", plans: "إعدادات الباقات", plan_money: "المشتركين والتحصيل", app_stats: "أداء التطبيق", shared_requests: "طلبات السكن", shared_units: "إعلانات السكن", shared_residents: "الساكنين والإيجار", news: "شريط الأخبار", projects: "المشروعات", investments: "الفرص الاستثمارية",
           industrial: "الصناعي", malls: "المولات", compounds: "الكمبوندات", locations: `المناطق${pendingPlaces ? ` (${pendingPlaces})` : ""}`, svc_requests: "متابعة الشغل", svc_providers: "مقدمين الخدمة", svc_plans: "باقات الخدمات", svc_reviews: "التقييمات", referrals: "الإحالات بين الوسطاء", app: "التطبيق", announce: "رسالة التثبيت", home_ads: "إعلانات الرئيسية", closed: "غلق الموقع", wa: "رقم الواتساب العائم", social: "النشر على السوشيال", valunivo: "الربط مع VALUNIVO", audit: "سجل التدقيق", health: "الصيانة والنسخ الاحتياطي",
         };
@@ -171,7 +174,7 @@ function AdminPage() {
           { id: "listings", label: `العقارات${pending + pendingPlaces ? ` (${pending + pendingPlaces})` : ""}`, tabs: ["review", "locations", "projects", "investments", "malls", "compounds", "industrial"] },
           { id: "services", label: "الخدمات", tabs: ["svc_requests", "svc_providers", "svc_plans", "svc_reviews"] },
           { id: "shared", label: "السكن المشترك", tabs: ["shared_requests", "shared_units", "shared_residents"] },
-          { id: "accounts", label: `الحسابات${pendingAccounts ? ` (${pendingAccounts})` : ""}`, tabs: ["brokers", "accounts", "staff"] },
+          { id: "accounts", label: `الحسابات${pendingAccounts + pendingVerify ? ` (${pendingAccounts + pendingVerify})` : ""}`, tabs: ["brokers", "verify", "accounts", "staff"] },
           { id: "plans", label: "الباقات", tabs: ["plan_money", "plans"] },
           { id: "settings", label: "الإعدادات", tabs: ["assistant", "news", "announce", "home_ads", "closed", "wa", "social", "valunivo", "app", "health"] },
         ] as { id: string; label: string; tabs: Tab[] }[]).map((g) => ({ ...g, tabs: g.tabs.filter(visible) })).filter((g) => g.tabs.length);
@@ -234,6 +237,7 @@ function AdminPage() {
           </>}
           {tab === "locations" && <LocationsAdmin />}
           {tab === "accounts" && <AccountsAdmin />}
+          {tab === "verify" && <VerificationAdmin canEdit={!viewOnly} />}
           {(tab === "svc_requests" || tab === "svc_providers" || tab === "svc_plans" || tab === "svc_reviews") && <ServicesAdmin tab={tab} />}
         </fieldset>
       )}
