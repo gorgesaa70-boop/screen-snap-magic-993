@@ -133,7 +133,7 @@ function PlanSettings({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-const PERK_FLAGS = [["verified_badge", "علامة متحقق"], ["whatsapp_broadcast", "رسايل واتساب"], ["excel_import", "رفع Excel"], ["home_banner", "بانر في الرئيسية"], ["is_active", "معروضة على العملاء"]] as const;
+const PERK_FLAGS = [["whatsapp_broadcast", "رسايل واتساب"], ["excel_import", "رفع Excel"], ["home_banner", "بانر في الرئيسية"], ["is_active", "معروضة على العملاء"]] as const;
 const PERK_NUMS = [["featured_slots", "عدد الإعلانات المثبّتة"], ["pin_days", "أيام التثبيت"], ["spotlights_per_month", "«عرض للكل» في الشهر"], ["posts_per_month", "بوستات في الشهر"], ["videos_per_month", "فيديوهات في الشهر"]] as const;
 
 function PlanCard({ p, reload, canEdit }: { p: PlanRow; reload: () => void; canEdit: boolean }) {

@@ -2033,7 +2033,8 @@ commit;`);
   const pk = (await sys(`select id from public.properties where broker_id='${CO}' and review_status='approved' and not is_demo order by created_at limit 2`)).map((r) => r.id);
   await sys(`update public.properties set is_featured = false, featured_until = null where broker_id='${CO}'`);
   await as(U.admin, `select public.admin_grant_plan('${CO}', null, (select id from public.plans where code='co_1'), 1)`);
-  await expectOk("a company on a plan with the badge shows «متحقق»", () => as(null, `select plan_badge from public.brokers where id='${CO}'`), (r) => r[0].plan_badge === true);
+  // Release 82: plans no longer give the badge; «موثّق» comes from documents (see verification.test.mjs).
+  await expectOk("a plan alone doesn't give the badge", () => as(null, `select plan_badge, verified_at from public.brokers where id='${CO}'`), (r) => r[0].plan_badge === false && r[0].verified_at === null);
   await expectOk("the company pins a listing on the homepage for the plan's days", () => as(U.owner, `select public.pin_listing('${pk[0]}') e`).then(async (r) => [Math.round((new Date(r[0].e) - Date.now()) / 864e5), (await as(null, `select is_featured from public.properties where id='${pk[0]}'`))[0].is_featured]),
     (r) => r[0] === 7 && r[1] === true);
   await expectErr("…but not a second one on a 1-pin plan", () => as(U.owner, `select public.pin_listing('${pk[1]}')`));

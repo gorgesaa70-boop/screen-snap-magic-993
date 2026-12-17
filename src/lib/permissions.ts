@@ -43,6 +43,7 @@ export const SECTION_GROUPS: { label: string; sections: Section[] }[] = [
   ] },
   { label: "الحسابات", sections: [
     { key: "brokers", label: "الحسابات والشركات" },
+    { key: "verification", label: "طلبات التوثيق", hint: "يشوف بطايق وسجلات الوسطاء ويوثّق أو يرفض" },
     { key: "accounts", label: "كل الحسابات" },
     { key: "plans", label: "الباقات" },
   ] },

@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_verifications: {
+        Row: {
+          broker_id: string
+          cr_number: string | null
+          created_at: string
+          files: Json
+          id: string
+          kind: string
+          legal_name: string
+          national_id: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_by: string | null
+          tax_number: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          broker_id: string
+          cr_number?: string | null
+          created_at?: string
+          files?: Json
+          id?: string
+          kind: string
+          legal_name: string
+          national_id?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string | null
+          tax_number?: string | null
+          updated_at?: string
+        }
+        Update: {
+          broker_id?: string
+          cr_number?: string | null
+          created_at?: string
+          files?: Json
+          id?: string
+          kind?: string
+          legal_name?: string
+          national_id?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string | null
+          tax_number?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_verifications_broker_id_fkey"
+            columns: ["broker_id"]
+            isOneToOne: false
+            referencedRelation: "brokers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_errors: {
         Row: {
           count: number
@@ -473,6 +536,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
           valunivo_sync: boolean
+          verified_at?: string | null // release 82; not in admin_brokers() / my_account() lists on older databases
           whatsapp: string | null
         }
         ComputedFields: never
@@ -506,6 +570,7 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           valunivo_sync?: boolean // filled by the brokers_valunivo_guard trigger
+          verified_at?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -538,6 +603,7 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           valunivo_sync?: boolean
+          verified_at?: string | null
           whatsapp?: string | null
         }
         Relationships: [
@@ -6940,6 +7006,14 @@ export type Database = {
       reroute_service_request: { Args: { _req: string }; Returns: string }
       resolve_content_report: {
         Args: { _note?: string; _report: string }
+        Returns: undefined
+      }
+      review_account_verification: {
+        Args: { _approve: boolean; _id: string; _note?: string }
+        Returns: undefined
+      }
+      revoke_account_verification: {
+        Args: { _broker: string; _note: string }
         Returns: undefined
       }
       route_pick: {

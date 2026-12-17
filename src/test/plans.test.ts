@@ -16,7 +16,8 @@ describe("plans", () => {
     const lines = listingPlanLines({ max_properties: 6, listing_days: null, featured_slots: 1, pin_days: 7, features: [], verified_badge: true, whatsapp_broadcast: true, stats_level: "full", support_level: "priority" });
     expect(lines).toContain("6 إعلان ظاهرين في نفس الوقت");
     expect(lines).toContain("تثبيت إعلان على الواجهة 7 يوم");
-    expect(lines.some((l) => l.includes("متحقق"))).toBe(true);
+    // Release 82: «موثّق» comes from documents now, never from a plan.
+    expect(lines.some((l) => l.includes("متحقق") || l.includes("موثّق"))).toBe(false);
   });
   it("homepage pins: at most N on top, taking turns, the rest after", () => {
     const list = [p("a"), p("f1", true), p("f2", true), p("f3", true), p("b"), p("d", true, true)];

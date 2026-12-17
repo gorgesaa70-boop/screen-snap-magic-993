@@ -20,6 +20,8 @@ import { PURPOSE_LABEL, PRICE_UNIT_LABEL, FURNISHED_LABEL, FINISHING_LABEL, type
 import { parentPhotosFor } from "@/components/site/parent-photos";
 import { AlertButton, FavoriteButton, ShareButton, VerifiedBadge } from "@/components/site/CustomerTools";
 import { PropertyCard } from "@/components/site/Sections";
+import { VerifiedBadge as AccountVerifiedBadge } from "@/components/site/VerifiedBadge";
+import { useVerifiedAccounts } from "@/lib/verification";
 import { CompareButton } from "@/components/site/CompareBar";
 import { ListingVideo } from "@/components/site/ListingVideo";
 import { TYPE_GROUPS, canonicalType } from "@/components/site/search";
@@ -106,9 +108,12 @@ function PropertyPage() {
   const counted = q.data && !q.data.p.isDemo ? q.data.p.id : null;
   useEffect(() => { if (counted) trackView(counted); }, [counted]);
   useItemView("property", counted);
+  const verifiedAccounts = useVerifiedAccounts();
   if (q.isLoading) return <PageShell><div className="mx-auto max-w-5xl p-6"><div className="aspect-video animate-pulse rounded-2xl bg-muted" /></div></PageShell>;
   if (!q.data) return <PageShell><div className="mx-auto max-w-md p-10 text-center"><h1 className="text-xl font-bold text-primary">{t("العقار غير متاح")}</h1><Link to="/" className={`${btnOutline} mt-6`}>{t("الرئيسية")}</Link></div></PageShell>;
   const { p, broker, sourceUrl, coBroke } = q.data;
+  // «موثّق» (release 82), read apart from the listing so an older database just shows no badge.
+  const accountVerified = !!broker && verifiedAccounts.has(broker.id);
   return (
     <PageShell>
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 pt-6 md:px-6 lg:grid-cols-[1fr_360px]">
@@ -170,8 +175,9 @@ function PropertyPage() {
             <div className="rounded-2xl border bg-card p-5">
               <div className="flex items-center gap-3">
                 <Avatar name={broker.name} url={broker.photo_url} size="size-12" />
-                <div className="min-w-0"><p className="truncate font-bold text-primary">{broker.name}</p><span className="text-xs font-bold text-muted-foreground">{t(ACCOUNT_LABEL[broker.account_type] ?? "وسيط عقاري")}</span><Link to="/brokers/$slug" params={{ slug: broker.slug }} className="text-xs font-bold text-teal">{t("عرض الملف")}</Link></div>
+                <div className="min-w-0"><p className="flex min-w-0 items-center gap-1.5 font-bold text-primary"><span className="truncate">{broker.name}</span>{accountVerified && <AccountVerifiedBadge />}</p><span className="text-xs font-bold text-muted-foreground">{t(ACCOUNT_LABEL[broker.account_type] ?? "وسيط عقاري")}</span><Link to="/brokers/$slug" params={{ slug: broker.slug }} className="text-xs font-bold text-teal">{t("عرض الملف")}</Link></div>
               </div>
+              {accountVerified && <p className="mt-3 rounded-xl bg-teal-soft/50 px-3 py-2 text-xs text-primary">{t("«موثّق» = فاليو عقار راجعت مستندات الهوية أو الشركة.")}</p>}
               <ContactActions who={broker} message={listingMessage(p)} onContact={() => { if (!p.isDemo) trackContact(p.id); }} />
             </div>
           )}

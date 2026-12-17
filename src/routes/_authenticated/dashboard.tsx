@@ -30,6 +30,8 @@ import { ListingPlan, useMyListingPlan } from "@/components/dash/ListingPlan";
 import { ListingStats } from "@/components/dash/ListingStats";
 import { Referrals, CoBrokeShare } from "@/components/dash/Referrals";
 import { OwnerChats, useOwnerThreads } from "@/components/dash/OwnerChats";
+import { AccountStatusCard, VerifyAccount } from "@/components/dash/VerifyAccount";
+import { canVerify } from "@/lib/verification";
 import { Factory, FileSpreadsheet, Store } from "lucide-react";
 import { Stat, Tabs, Field, inputCls, btnPrimary, btnOutline, Avatar } from "@/components/site/ui";
 import { STAGES_WITH_DATA, PRICE_UNIT_LABEL, listingTerm, leadNo, ACCOUNT_LABEL, LEAD_KINDS, REVIEW, STAGES, formatPrice, formatDate, uploadImage, waLink, type BrokerRow, type PropertyRow, leadKindLabel } from "@/components/site/data";
@@ -109,7 +111,7 @@ function Dashboard() {
   return <BrokerDash broker={me.broker} isAdmin={me.isAdmin} role={me.memberRole ?? "owner"} memberName={me.memberName} />;
 }
 
-const TABS = ["services", "overview", "projects", "compounds", "properties", "plan", "referrals", "leads", "wa", "team", "routing", "profile", "stats"] as const;
+const TABS = ["services", "overview", "projects", "compounds", "properties", "plan", "referrals", "leads", "wa", "team", "routing", "profile", "stats", "verify"] as const;
 type Tab = (typeof TABS)[number];
 const TEAM_ACCOUNTS = ["office", "company", "developer"];
 
@@ -150,6 +152,8 @@ function BrokerDash({ broker, isAdmin, role, memberName }: { broker: BrokerRow; 
     queryFn: async () => (await supabase.from("company_members").select("id", { count: "exact", head: true }).eq("company_id", broker.id)).count ?? 0,
   });
   const hasTeam = (team.data ?? 0) > 0;
+  // Account verification (release 82): the owner of a broker / company / developer account.
+  const verifiable = isOwner && canVerify(broker.account_type);
   const P = props.data ?? [];
   const L = leads.data ?? [];
   const count = (s: string) => P.filter((p) => p.review_status === s).length;
@@ -174,6 +178,7 @@ function BrokerDash({ broker, isAdmin, role, memberName }: { broker: BrokerRow; 
         ...(isOwner && TEAM_ACCOUNTS.includes(broker.account_type) ? [{ id: "team" as const, label: "الفريق" }] : []),
         ...(canList && TEAM_ACCOUNTS.includes(broker.account_type) ? [{ id: "routing" as const, label: "مين يستلم الرسايل" }] : []),
         ...(isOwner ? [{ id: "profile" as const, label: "الملف الشخصي" }] : []),
+        ...(verifiable ? [{ id: "verify" as const, label: broker.verified_at ? "موثّق ✓" : "توثيق الحساب" }] : []),
       ]} />
       {tab === "overview" && (
         <div className="space-y-4">
@@ -185,6 +190,7 @@ function BrokerDash({ broker, isAdmin, role, memberName }: { broker: BrokerRow; 
               <button className={`web-only ${btnPrimary}`} onClick={() => setTab("plan")}>{plan.data.expired ? "اختار باقة" : "شوف الباقات"}</button>
             </div>
           )}
+          {verifiable && <AccountStatusCard broker={broker} onVerify={() => setTab("verify")} onProfile={() => setTab("profile")} />}
           {isOwner && (
             <BrokerGuide brokerId={broker.id} steps={[
               { done: !!(broker.photo_url && broker.bio), title: "كمّل ملفك", hint: "صورة أو لوجو ونبذة قصيرة — ده اللي العملاء بيشوفوه.", action: "الملف الشخصي", onClick: () => setTab("profile") },
@@ -236,6 +242,7 @@ function BrokerDash({ broker, isAdmin, role, memberName }: { broker: BrokerRow; 
         </div>
       ))}
       {tab === "profile" && isOwner && <ProfileForm broker={broker} />}
+      {tab === "verify" && verifiable && <VerifyAccount broker={broker} />}
     </DashShell>
   );
 }
